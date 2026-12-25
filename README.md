@@ -2,12 +2,16 @@
 
 iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、全局復盤、計時和終局計分。
 
+**交付狀態**　已驗證安裝檔解出的程式。Windows 實際安裝、升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
+
+[操作指南](docs/USER_GUIDE.md) · [疑難排解與限制](docs/KNOWN_ISSUES.md) · [版本紀錄](CHANGELOG.md) · [後續規劃](ROADMAP.md)
+
 ## Windows 安裝
 
 1. 執行 `release/windows/iGo-Setup-0.6.0-x64.exe`，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
 2. 安裝完成後從開始功能表開啟「iGo 圍棋」。本機建置未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
 3. 也可以開啟 `release/windows/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
-4. 可在 Windows「已安裝的應用程式」中解除安裝。預設保留使用者資料。棋譜庫位於 `%APPDATA%\iGo 圍棋\igo.sqlite`，備份前請先關閉程式。
+4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/RELEASE.md)。棋譜庫位於 `%APPDATA%\iGo 圍棋\igo.sqlite`，備份前請先關閉程式。
 
 ![Windows 對局畫面](docs/desktop-preview.png)
 
@@ -35,7 +39,6 @@ iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 - 首選吻合優先判為最佳手，損失記為零。其餘下法以行棋方角度比較推薦目差與實戰落子後的預估目差，負損失以零計。勝率變化以百分點表示。
 - 預設分界為 1、3、6 目，達到分界分別判為疑問手、失誤和大失誤。低於 1 目為好手。展開「失誤門檻」可調整分界。
 - 復盤採用獨立的本機 KataGo 程序，預設每局面 30 次搜尋，可選 10 至 3,000 次。低搜尋量適合初看，重要局面建議提高精度核對。完成的局面會寫入 SQLite，再次以相同模型和精度分析時可沿用結果。
-
 - 進度列下方顯示執行引擎、平均每秒處理局面數與預估剩餘秒數。速度包含啟動成本，排除快取，切換引擎時重新計算。預估假設後續局面都要搜尋，若命中快取會提早完成。全部沿用既有結果時只顯示快取。
 
 ![OpenCL 全局復盤畫面](docs/gpu-review.png)
@@ -69,7 +72,7 @@ iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 ## AI 對弈
 
 1. 開啟「新對局」→「AI 對弈」，選擇自己執黑或執白。讓子後白先。
-2. 選擇 20 級至 9 段的人類棋風，或切至「進階搜尋」指定搜尋次數及執行緒。預設我執黑，AI 模擬 5 級，每手搜尋上限 3 秒。引擎啟動、載入模型及調校時間另計。
+2. 選擇 20 級至 9 段的人類棋風，或切至「進階搜尋」指定搜尋次數及執行緒。預設我執黑，AI 模擬 5 級，每手搜尋上限 3 秒。此上限不含引擎啟動、載入模型及調校時間，這些時間仍計入對局時鐘。
 3. 選擇運算方式與棋盤規則，按「開始對弈」。自動模式優先使用 OpenCL。首次 GPU 調校可能持續數分鐘，等待時由 CPU 應手，GPU 準備完成後再切換。手動選擇 GPU 時會等待調校完成。
 4. 對弈中可在右側開啟「AI 設定」調整棋力。悔棋退回玩家上一手前。研究模式暫停實戰，返回後再續下。匯出 SGF 時會註明 KataGo 所執顏色。
 5. 若引擎失敗，可重新啟動、切換 CPU 或改為雙人對弈。模型路徑套用至所有後端，若選錯模型，請先在「自訂檔案」重設。只選擇可信任的 KataGo 程式，自訂路徑選定後立即記住。
@@ -108,4 +111,8 @@ iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 桌面測試預設以 CPU 驗證停止復盤及恢復分析。若本機已有該 GPU 的調校資料放在 `.tools/opencltuning`，可在 PowerShell 執行 `$env:IGO_TEST_GPU="1"; pnpm test:e2e`，額外核對 OpenCL 復盤與自動模式死子判定。
 
-[完整產品規格與交付階段](.scratch/igo/spec.md) · [架構決策](docs/adr/0001-cross-platform-desktop.md)
+## 專案文件
+
+- [產品規格](.scratch/igo/spec.md) · [任務進度](.scratch/igo/map.md) · [術語表](GLOSSARY.md)
+- [架構與決策](docs/ARCHITECTURE.md) · [審查準則](CODING_STANDARDS.md) · [測試與驗收](docs/TESTING.md)
+- [打包、升級與復原](docs/RELEASE.md) · [第三方元件](THIRD_PARTY_NOTICES.md)

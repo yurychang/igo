@@ -10,4 +10,4 @@ Use these canonical roles as local issue status values.
 | ready-for-human   | Requires human implementation        |
 | wontfix           | Will not be actioned                 |
 
-Record the corresponding label in the issue's `Status:` line.
+Use `Status:` to classify open work. Track execution separately in `Progress:` as described in [issue tracking](issue-tracker.md).

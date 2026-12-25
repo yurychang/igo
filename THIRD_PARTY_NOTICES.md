@@ -1,0 +1,21 @@
+# 第三方元件與來源
+
+這份清單依 v0.6.0 本機套件及[鎖定檔](pnpm-lock.yaml)整理，供發布前盤點。完整隨附聲明與模型條款仍待[發布審核](.scratch/igo/issues/11-release-readiness.md)。iGo 自身的授權方式尚未決定。
+
+## 執行與介面
+
+| 元件 | 本機版本 | 宣告與查核位置 |
+| --- | --- | --- |
+| Electron | 41.10.7 | MIT。免安裝版根目錄有 LICENSE.electron.txt 和 LICENSES.chromium.html |
+| React、React DOM | 19.3.1 | MIT。各套件 LICENSE |
+| Zustand | 5.1.1 | MIT。套件 LICENSE |
+| Lucide React | 0.560.0 | ISC。套件 LICENSE 另列 Feather 部分的 MIT 聲明 |
+| Tailwind CSS | 4.3.5 | MIT。建置時產生樣式 |
+| KataGo | 1.19.0 | 見[上游授權及例外](engines/LICENSE.txt)與[兩個 Windows 發行包來源](engines/SOURCES.md) |
+| 一般與人類棋風模型 | g170e b20、b18c384nbt-humanv0 | [下載版本與校驗值](engines/SOURCES.md)，各模型分發條款待確認 |
+
+## 建置與測試
+
+Vite 7.3.8、electron-builder 26.18.0 與 Vitest 4.1.12 的套件宣告為 MIT。TypeScript 5.9.3 與 Playwright Test 1.66.1 的套件宣告為 Apache-2.0。完整開發依賴見 [package.json](package.json)。
+
+發布前逐一比對實際分發內容，包含打入前端的程式碼、原生 DLL、模型及安裝工具附帶元件。核對各版本著作權和授權原文、確認所需文件已包含在產物中，記錄尚未確認的項目。本清單尚未隨 v0.6.0 安裝檔打包。

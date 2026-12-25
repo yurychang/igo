@@ -1,0 +1,25 @@
+# iGo 架構
+
+## 從落子到續弈
+
+1. [棋盤](../src/Board.tsx)將滑鼠位置轉回原始棋盤座標。旋轉和鏡射只影響顯示。
+2. 實戰經 [Zustand 狀態](../src/store.ts)、[計時](../src/clock.ts)及[棋規](../src/game.ts)產生下一個局面。歷史透過 previous 串接，供悔棋、計時還原和棋譜匯出使用。
+3. [紀錄轉換](../src/records.ts)將歷史攤平成快照及 SGF，經 [preload](../preload.cjs) 送往 [Electron 主程序](../main.ts)。[SQLite](../archive.ts) 的 games 以識別碼更新同一局。未結束且有快照的紀錄才可續弈。
+4. 研究模式操作獨立的[棋譜樹](../src/study.ts)。[SGF 模組](../src/sgf.ts)處理文字結構，主程序負責選檔、解碼、修改時間檢查與暫存檔替換。研究副本的快照為空。
+
+## AI 請求
+
+| 入口 | 程序與資料 | 結束方式 |
+| --- | --- | --- |
+| AI 對弈 | [GTP](../engine.ts) 回傳一步，依目前局面驗證 | 暫停或換局取消舊應手 |
+| 即時分析與提示 | [JSON 分析](../analyzer.ts)串流，依請求識別碼分流 | 切換局面取消，關閉分析釋放程序 |
+| 全局復盤與死子建議 | 獨立分析程序，依模型、局面和搜尋深度查詢 evaluations | 完成、停止或離開即釋放 |
+
+主程序持有檔案、資料庫與子程序。渲染程序透過隔離的 preload 介面請求操作。運算偏好與顯示設定存於 localStorage，自訂引擎路徑由主程序保存在使用者資料目錄的 `katago/paths.json`。
+
+## 架構決策
+
+- [0001 桌面技術與平台界線](adr/0001-cross-platform-desktop.md)
+- [0002 實戰與研究分開保存](adr/0002-local-match-history.md)
+- [0003 運算偏好與資源管理](adr/0003-compute-preferences.md)
+- [0004 原生引擎與應用程式分開封裝](adr/0004-engine-packaging.md)

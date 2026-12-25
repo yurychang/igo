@@ -1,0 +1,20 @@
+# iGo 任務索引
+
+[規格](spec.md) · [產品路線](../../ROADMAP.md) · [測試與驗收](../../docs/TESTING.md)
+
+01–07 依現有實作與交付紀錄回補。Git 從 v0.5.1 才開始追蹤，早期階段共用同一個可查基準。進度以各任務檔為準。
+
+| 編號 | 階段 | 任務 | 進度 | 依賴 |
+| --- | --- | --- | --- | --- |
+| 01 | 1 | [雙人對弈與棋規](issues/01-core-game.md#answer) | resolved | none |
+| 02 | 2 | [SGF 與研究模式](issues/02-sgf-research.md#answer) | resolved | none |
+| 03 | 3 | [KataGo 對弈](issues/03-katago.md#answer) | resolved | none |
+| 04 | 4 | [即時分析](issues/04-live-analysis.md#answer) | resolved | none |
+| 05 | 5 | [全局復盤、棋譜庫與計時計分](issues/05-review-library.md#answer) | resolved | none |
+| 06 | 5.1 | [GPU 加速與程序管理](issues/06-gpu-acceleration.md#answer) | resolved | none |
+| 07 | 6 | [介面、效能和 Windows 打包](issues/07-windows-packaging.md#answer) | resolved | none |
+| 08 | 7 提案 | [全專案品質審查](issues/08-quality-review.md) | open | none |
+| 09 | 發布驗收 | [Windows 安裝與升級驗證](issues/09-installation-testing.md) | open | none |
+| 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
+| 11 | 發布前 | [授權、簽章和發布決策](issues/11-release-readiness.md) | open | 08, 09 |
+| 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |

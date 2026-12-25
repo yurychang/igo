@@ -8,7 +8,7 @@ Issues and specs live as Markdown files in `.scratch/`.
 - Store specifications in `spec.md`.
 - Store individual tickets in `issues/<NN>-<slug>.md`,
   numbered from 01.
-- Record triage state using a `Status:` line near the top.
+- For open tickets, use `Status:` for [triage](triage-labels.md) and `Progress:` for execution. Omit triage on resolved tickets. A spec may use `Progress: delivered` for a working delivery with separate acceptance tickets.
 - Append conversation history under `## Comments`.
 
 ## Publishing and fetching
@@ -22,7 +22,7 @@ Fetch tickets by their referenced path or issue number.
 - Store child tickets in `issues/NN-<slug>.md`.
 - Record ticket type using `Type:`.
 - Record dependencies using `Blocked by: NN, NN`.
-- Select the lowest-numbered open, unblocked, unclaimed ticket.
-- Set `Status: claimed` before starting work.
-- Append findings under `## Answer` and set `Status: resolved`.
+- For an authorized effort, start with the lowest-numbered `Progress: open` ticket that is `ready-for-agent` and has all dependencies resolved. Use `Blocked by: none` for independent tasks.
+- Set `Progress: claimed` before starting work.
+- Append findings under `## Answer` and set `Progress: resolved`.
 - Update the map with a summary and link to the answer.
