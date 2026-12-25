@@ -78,4 +78,6 @@ Progress: delivered
 第 6.1 階段整理交付文件與驗收任務。第 7 階段仍為提案，macOS 尚未排程。
 
 
-新增 Windows x64 自動更新。v0.6.2 起免登入，依公開 GitHub Releases 最新正式版下載及核對安裝檔，使用者確認後才安裝。未完成的跨版本實測見[任務 09](issues/09-installation-testing.md)。
+新增 Windows x64 自動更新。v0.6.2 起免登入，依公開 GitHub Releases 最新正式版下載及核對安裝檔，使用者確認後才安裝。
+
+v0.6.2 已於公開儲存庫發布未簽章正式版，Windows 11 本機安裝與雙人、AI 對弈通過。原始碼採 MIT 授權。未完成的跨版本實測見[任務 09](issues/09-installation-testing.md)。

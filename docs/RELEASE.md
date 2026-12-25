@@ -25,6 +25,15 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash
 
 本機 v0.6.0 未簽章安裝檔為 302,081,304 位元組。此次產物 SHA-256 為 `EFF3E7D0E902597F76E42AD97F66E0BDAE631DC8ACBA221DF0EC50DD0640F9E0`。
 
+## 發布後驗證
+
+v0.6.2 以 GitHub CLI 建立草稿、上傳安裝檔、`.sha256` 和 `THIRD-PARTY-NOTICES.txt`，核對後發布。使用者端更新不需要 GitHub CLI。
+
+1. `gh release view v<版本> --json isDraft,assets` 核對狀態、附件名稱與大小。
+2. 未登入狀態下載安裝檔，比對 SHA-256。
+3. 用打包版手動檢查更新。
+4. 更新 README 下載連結、版本紀錄與[任務 11](../.scratch/igo/issues/11-release-readiness.md)。
+
 ## 公開更新來源
 
 自 v0.6.1 起，打包輸出位於 `release/windows/<版本>/`。v0.6.2 直接透過匿名 HTTPS 讀取 yurychang/igo 的最新正式 Release。打包與 Git 提交均不發布版本。
@@ -37,7 +46,7 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash
 
 ## 升級與復原
 
-- 關閉 iGo 後，將整個 `%APPDATA%\iGo 圍棋` 複製到獨立的版本化備份目錄。另存外部 SGF 和前版程式。SQLite 使用 WAL，備份要包含尚存的附屬檔案。
+- 關閉 iGo 後，依[備份說明](BACKUP.md)將整個 `%APPDATA%\igo-desktop` 複製到獨立的版本化備份目錄。另存外部 SGF 和前版程式。SQLite 使用 WAL，備份要包含尚存的附屬檔案。
 - 在隔離環境重現升級。若失敗，先保存失敗現場，使用前版程式和升級前的資料副本驗證復原。不要直接用舊程式寫入唯一的新資料庫。
 - 安裝設定預期移除時保留使用者資料，實測狀態以[驗收矩陣](TESTING.md)為準。
 

@@ -2,7 +2,7 @@
 
 iGo v0.6.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、全局復盤、計時和終局計分。
 
-**交付狀態**　v0.6.2 改用免登入的 Windows 自動更新。Windows 實際安裝、升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
+**交付狀態**　v0.6.2 改用免登入的 Windows 自動更新。Windows 11 x64 的本機安裝、雙人對弈與 KataGo 實戰已通過。Windows 10、升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
 
 [操作指南](docs/USER_GUIDE.md) · [疑難排解與限制](docs/KNOWN_ISSUES.md) · [版本紀錄](CHANGELOG.md) · [後續規劃](ROADMAP.md)
 
@@ -11,7 +11,7 @@ iGo v0.6.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 1. 從 [GitHub Releases](https://github.com/yurychang/igo/releases/tag/v0.6.2) 下載並執行 [iGo-Setup-0.6.2-x64.exe](https://github.com/yurychang/igo/releases/download/v0.6.2/iGo-Setup-0.6.2-x64.exe)，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
 2. 安裝完成後從開始功能表開啟「iGo 圍棋」。此版本未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
 3. 自行建置後也可以開啟 `release/windows/0.6.2/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
-4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/RELEASE.md)。棋譜庫位於 `%APPDATA%\iGo 圍棋\igo.sqlite`，備份前請先關閉程式。
+4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/BACKUP.md)。棋譜庫位於 `%APPDATA%\igo-desktop\igo.sqlite`，備份前請先關閉程式。
 
 ![Windows 對局畫面](docs/desktop-preview.png)
 
@@ -121,4 +121,9 @@ iGo v0.6.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 - [產品規格](.scratch/igo/spec.md) · [任務進度](.scratch/igo/map.md) · [術語表](GLOSSARY.md)
 - [架構與決策](docs/ARCHITECTURE.md) · [審查準則](CODING_STANDARDS.md) · [測試與驗收](docs/TESTING.md)
-- [打包、升級與復原](docs/RELEASE.md) · [第三方元件](THIRD_PARTY_NOTICES.md)
+- [打包、升級與復原](docs/RELEASE.md) · [備份與復原](docs/BACKUP.md) · [第三方元件](THIRD_PARTY_NOTICES.md)
+- [參與貢獻](CONTRIBUTING.md) · [安全政策](SECURITY.md)
+
+## 授權
+
+iGo 自有程式碼以 [MIT 授權](LICENSE)釋出。KataGo、模型及其他第三方元件依各自條款，見[第三方元件](THIRD_PARTY_NOTICES.md)。

@@ -2,6 +2,11 @@
 
 版本依交付紀錄整理。Git 從 v0.5.1 開始。
 
+## 未發布
+
+- 原始碼採 MIT 授權，新增安全政策、貢獻指南、備份說明和 Issue 範本。
+- 更正文件記載的使用者資料目錄為 `%APPDATA%\igo-desktop`。
+
 ## [v0.6.2](https://github.com/yurychang/igo/releases/tag/v0.6.2) · Windows x64 正式發布
 
 - 首次發布未簽章安裝檔、SHA-256 校驗檔和第三方授權聲明。

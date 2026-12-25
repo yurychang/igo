@@ -1,6 +1,6 @@
 # 第三方元件與來源
 
-這份清單依 v0.6.2 本機套件及[鎖定檔](pnpm-lock.yaml)整理，供發布前盤點。完整隨附聲明與模型條款仍待[發布審核](.scratch/igo/issues/11-release-readiness.md)。iGo 自身的授權方式尚未決定。
+這份清單依 v0.6.2 本機套件及[鎖定檔](pnpm-lock.yaml)整理，供發布前盤點。完整隨附聲明與模型條款仍待[發布審核](.scratch/igo/issues/11-release-readiness.md)。iGo 自有程式碼採 [MIT 授權](LICENSE)，下列元件依各自條款。
 
 ## 執行與介面
 
@@ -18,4 +18,4 @@
 
 Vite 7.3.8、electron-builder 26.18.0 與 Vitest 4.1.12 的套件宣告為 MIT。TypeScript 5.9.3 與 Playwright Test 1.66.1 的套件宣告為 Apache-2.0。完整開發依賴見 [package.json](package.json)。
 
-發布前逐一比對實際分發內容，包含打入前端的程式碼、原生 DLL、模型及安裝工具附帶元件。核對各版本著作權和授權原文、確認所需文件已包含在產物中，記錄尚未確認的項目。本清單尚未隨 v0.6.0 安裝檔打包。
+發布前逐一比對實際分發內容，包含打入前端的程式碼、原生 DLL、模型及安裝工具附帶元件。核對各版本著作權和授權原文、確認所需文件已包含在產物中，記錄尚未確認的項目。[v0.6.2 正式版](https://github.com/yurychang/igo/releases/tag/v0.6.2)以獨立附件 `THIRD-PARTY-NOTICES.txt` 提供 React、React DOM、Zustand、Lucide React、Tailwind CSS 及 KataGo 的聲明。本清單未打包進安裝檔，附件也未涵蓋模型條款。v0.6.2 產物早於 MIT 授權決定，未內含 iGo 的 LICENSE。
