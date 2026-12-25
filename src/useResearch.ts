@@ -1,6 +1,6 @@
 import { metadata, studyEntry } from "./records";
 import { useMatch } from "./store";
-import { useState, useEffect, useReducer } from "react";
+import { useState, useEffect, useReducer, useMemo } from "react";
 import { fromMatch, Study } from "./study";
 import type { Game } from "./game";
 
@@ -24,12 +24,15 @@ export function useResearch(
   const liveStudy = () => fromMatch(live, komi, ai, metadata(config, date));
   const [doc, setDoc] = useState<Workspace>();
   const [active, setActive] = useState(false);
-  const [, refresh] = useReducer((n) => n + 1, 0);
+  const [revision, refresh] = useReducer((n) => n + 1, 0);
   const [tool, choose] = useState("move");
   const [label, setLabel] = useState("A");
   const [busy, setBusy] = useState(false);
   const study = active ? doc?.study : undefined;
-  const dirty = !!doc && doc.study.save() !== doc.saved;
+  const dirty = useMemo(
+    () => !!doc && doc.study.save() !== doc.saved,
+    [doc, revision],
+  );
   useEffect(() => {
     if (!dirty) return;
     const stop = (e: BeforeUnloadEvent) => e.preventDefault();

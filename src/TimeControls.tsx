@@ -101,8 +101,8 @@ export function Clocks({ beep }: { beep: () => void }) {
         (!clock.main || !clock.periods)
       )
         audio.current();
+      if (last !== sec) paint((i) => i + 1);
       last = sec;
-      paint((i) => i + 1);
     }, 150);
     const save = setInterval(checkpoint, 5000);
     return () => {
@@ -119,7 +119,16 @@ export function Clocks({ beep }: { beep: () => void }) {
             ? debit(g.clocks![color], elapsed(s))
             : g.clocks![color];
         return (
-          <b key={color} className={g.turn === color ? "moving" : ""}>
+          <b
+            key={color}
+            className={
+              g.turn === color
+                ? (c.main || c.remaining) <= 10000
+                  ? "moving urgent"
+                  : "moving"
+                : ""
+            }
+          >
             <i className={"stone c" + color} />
             {display(c.lost ? 0 : c.main || c.remaining)}
             {s.config.timer?.mode === "byo" && <small>× {c.periods}</small>}

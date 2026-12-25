@@ -485,3 +485,61 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await app.close();
   }
 });
+test("小視窗操作與偏好保存，滑鼠預覽沿用畫布", async ({}, info) => {
+  test.setTimeout(45000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].setSize(920, 680),
+    );
+    const canvas = w.locator("canvas");
+    await expect(canvas).toBeVisible();
+    await w.getByTitle("關閉音效").click();
+    await w.getByTitle("切換主題").click();
+    await w.getByTitle("棋盤設定").click();
+    await w.getByText("顯示座標", { exact: true }).click();
+    await w.getByRole("button", { name: "關閉", exact: true }).click();
+    await w.reload();
+    await expect(w.getByTitle("開啟音效")).toBeVisible();
+    await expect(w.locator(".shell.light")).toBeVisible();
+    await w.getByTitle("棋盤設定").click();
+    await expect(w.getByLabel("顯示座標")).not.toBeChecked();
+    await w.getByRole("button", { name: "關閉", exact: true }).click();
+    await canvas.click();
+    await w.waitForTimeout(200);
+    await canvas.evaluate((c) => {
+      const events = new MutationObserver((list) => {
+        c.dataset.changes = String(list.length);
+      });
+      events.observe(c, {
+        attributes: true,
+        attributeFilter: ["width", "height"],
+      });
+    });
+    await canvas.hover({ position: { x: 92, y: 92 } });
+    await canvas.hover({ position: { x: 120, y: 92 } });
+    await expect(canvas).not.toHaveAttribute("data-changes", /./);
+    await w.screenshot({ path: info.outputPath("compact.png") });
+    await w.getByTitle("收合面板").click();
+    for (const name of ["虛手", "悔棋", "認輸", "提示一手"]) {
+      const btn = w.getByRole("button", { name, exact: true });
+      await expect(btn).toBeInViewport({ ratio: 0.99 });
+    }
+    await expect(w.getByTitle("旋轉棋盤")).toBeVisible();
+    await w.getByRole("button", { name: "研究模式", exact: true }).click();
+    expect(
+      await w.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  } finally {
+    await app.close();
+  }
+});

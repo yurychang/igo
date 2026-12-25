@@ -36,6 +36,7 @@ function openWindow() {
 }
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  if (process.platform === "win32") app.setAppUserModelId("org.igo.desktop");
   openWindow();
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) openWindow();
@@ -109,6 +110,14 @@ import { KataGo, type Paths } from "./engine.js";
 import { join } from "node:path";
 import { mkdirSync, readFileSync } from "node:fs";
 import { Analyzer } from "./analyzer.js";
+function engineRoot() {
+  return join(
+    app.getAppPath().endsWith(".asar")
+      ? process.resourcesPath
+      : app.getAppPath(),
+    "engines",
+  );
+}
 function connectEngine(win: BrowserWindow) {
   const sender = win.webContents;
   const cwd = join(app.getPath("userData"), "katago");
@@ -121,8 +130,8 @@ function connectEngine(win: BrowserWindow) {
     /* First launch */
   }
   connectArchive(win, cwd, () => paths);
-  const engine = new KataGo(join(app.getAppPath(), "engines"), cwd);
-  const analyzer = new Analyzer(join(app.getAppPath(), "engines"), cwd);
+  const engine = new KataGo(engineRoot(), cwd);
+  const analyzer = new Analyzer(engineRoot(), cwd);
   sender.ipc.handle("analysis:start", (_, job) =>
     analyzer.start(job, paths, (update) => {
       if (!sender.isDestroyed()) sender.send("analysis:update", update);
@@ -189,7 +198,7 @@ function connectArchive(
     db.list(name, date, result),
   );
   ipc.handle("library:get", (_, id) => db.get(id));
-  const root = join(app.getAppPath(), "engines");
+  const root = engineRoot();
   // A short review or dead-stone query may finish on CPU before a tuned GPU loads.
   const worker = new Analyzer(root, cwd, 15000);
   let owner: string | undefined;

@@ -5,6 +5,7 @@ export { coordinate } from "./coordinates";
 import { variation, type Candidate } from "./analysis";
 export type Overlay = {
   candidates: Candidate[];
+  grades?: number[];
   ownership?: number[];
   metric: "rate" | "lead";
   preview?: Candidate;
@@ -42,11 +43,14 @@ function draw(
   }
   const side = canvas.clientWidth;
   if (!side) return;
-  canvas.width = canvas.height = Math.round(side * devicePixelRatio);
+  const pixels = Math.round(side * devicePixelRatio);
+  if (canvas.width !== pixels || canvas.height !== pixels)
+    canvas.width = canvas.height = pixels;
   const c = canvas.getContext("2d")!;
   const n = g.size,
     d = side / (n + 1);
-  c.scale(canvas.width / side, canvas.width / side);
+  c.reset();
+  c.scale(pixels / side, pixels / side);
   const xy = (p: number) =>
     [((p % n) + 1) * d, (Math.floor(p / n) + 1) * d] as const;
   function disk(x: number, y: number, r: number) {
@@ -177,12 +181,17 @@ function draw(
     overlay.candidates.forEach((m, i) => {
       if (typeof m.point !== "number") return;
       const [x, y] = xy(project(m.point, n, v));
-      c.fillStyle = i ? "#137858" : "#1263c0";
+      const grade = overlay.grades?.[i] ?? 0;
+      c.fillStyle = ["#1263c0", "#137858", "#f6d576", "#ffaf69", "#ac332d"][
+        grade
+      ];
       disk(x, y, d * 0.47);
-      c.strokeStyle = i ? "#8be8c9" : "#b9e3ff";
+      c.strokeStyle = ["#b9e3ff", "#8be8c9", "#956600", "#a14b05", "#ffaaa3"][
+        grade
+      ];
       c.lineWidth = Math.max(1, d * 0.038);
       c.stroke();
-      c.fillStyle = "white";
+      c.fillStyle = grade === 2 || grade === 3 ? "#301e0c" : "white";
       c.font = "bold " + Math.min(18, d * 0.325) + "px Segoe UI";
       const text =
         overlay.metric === "rate"
@@ -206,14 +215,20 @@ export function Board({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [hover, setHover] = useState(-1);
+  const paint = useRef(() => {});
+  useLayoutEffect(() => {
+    paint.current = () => draw(ref.current!, game, view, hover, marks, overlay);
+    paint.current();
+  }, [game, view, hover, marks, overlay]);
   useLayoutEffect(() => {
     const canvas = ref.current!;
-    const render = () => draw(canvas, game, view, hover, marks, overlay);
-    render();
-    const resize = new ResizeObserver(render);
-    resize.observe(canvas);
+    const resize = new ResizeObserver(() => {
+      if (canvas.width !== Math.round(canvas.clientWidth * devicePixelRatio))
+        paint.current();
+    });
+    resize.observe(canvas, { box: "device-pixel-content-box" });
     return () => resize.disconnect();
-  }, [game, view, hover, marks, overlay]);
+  }, []);
   function point(e: MouseEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect(),
       n = game.size;
@@ -221,7 +236,11 @@ export function Board({
     const x = index(e.clientX - rect.left),
       y = index(e.clientY - rect.top);
     if (x < 0 || y < 0 || x >= n || y >= n) return -1;
-    return game.board.findIndex((_, p) => project(p, n, view) === y * n + x);
+    // Undo the rotation before undoing the reflection.
+    let col = x,
+      row = y;
+    for (let i = 0; i < view.rotation; i++) [col, row] = [row, n - 1 - col];
+    return row * n + (view.flip ? n - 1 - col : col);
   }
   return (
     <canvas

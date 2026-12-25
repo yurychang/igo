@@ -17,13 +17,19 @@ export function useScore() {
     [id],
   );
   useEffect(() => {
-    set([]);
-    exclude([]);
+    set((old) => (old.length ? [] : old));
+    exclude((old) => (old.length ? [] : old));
     report("");
     wait(false);
     return () => window.archive.cancel(id);
   }, [g, id]);
-  const result = score(g, config.komi, dead, neutral);
+  const result = useMemo(
+    () =>
+      g.status === "待計分" ? score(g, config.komi, dead, neutral) : undefined,
+    [g, config.komi, dead, neutral],
+  );
+  if (!result)
+    return { busy, marks: undefined, toggle: () => {}, panel: null, result };
   const marks: Record<number, string> = {};
 
   for (const p of dead) marks[p] = "×";

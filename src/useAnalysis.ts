@@ -1,3 +1,4 @@
+import { candidateGrade, reviewLimits } from "./review";
 import { useMatch } from "./store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Job, Update } from "../analyzer";
@@ -53,8 +54,11 @@ export function useAnalysis(
   const data = snapshot?.game === game ? snapshot : undefined;
   const frame = data?.frame;
   const job = useMemo(
-    () => trendJobs(game, history.current, node),
-    [game, node, attempt, active],
+    () =>
+      active && !single
+        ? trendJobs(game, history.current, node)
+        : { positions: new Map<number, Game>(), samples: [], start: 0 },
+    [game, node, attempt, active, single],
   );
   useEffect(() => {
     ask(undefined);
@@ -135,7 +139,11 @@ export function useAnalysis(
   const candidates = active
     ? (frame?.candidates.slice(0, single ? 1 : 5) ?? [])
     : [];
+  const limits = useMemo(reviewLimits, [suspended]);
+  const leads = candidates.map((c) => c.lead);
+  const grades = candidates.map((_, i) => candidateGrade(leads, i, limits));
   return {
+    grades,
     on,
     panel,
     show,

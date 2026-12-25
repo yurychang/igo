@@ -97,3 +97,11 @@ test("續弈保留雙方時鐘、歷史和棋手，超時寫入 SGF", () => {
     pack("x", row.date, timeout(g, 30000)!, unpack(row).config).sgf,
   ).toContain("RE[B+T]");
 });
+import { candidateGrade } from "./review";
+test("候選手顏色以首選為基準，沿用復盤分界", () => {
+  const leads = [2, 2.1, 1, -1, -4];
+  expect(leads.map((_, i) => candidateGrade(leads, i, [1, 3, 6]))).toEqual([
+    0, 1, 2, 3, 4,
+  ]);
+  expect(candidateGrade(leads, 2, [2, 4, 8])).toBe(1);
+});

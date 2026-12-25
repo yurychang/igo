@@ -145,10 +145,6 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #41bf98;
-}
-.suggestion i.blue {
-  background: #519dfa;
 }
 .inspector p {
   font-size: 13px;
@@ -234,17 +230,49 @@
     margin: 3px 0;
   }
 }
-@container (width < 600px) {
-  footer:has(.actions) .ai-buttons button[aria-pressed="false"]:last-child {
-    display: none;
-  }
-  footer:has(.actions) button[title] {
-    display: none;
-  }
-}
 .hint {
   overflow-wrap: anywhere;
 }
 .inspector .progress small {
   font-size: 12px;
+}
+
+@container (width < 690px) or (height < 740px) {
+  article:has(footer.with-controls) .board {
+    width: min(100cqw - 40px, 100cqh - 140px);
+  }
+  article.timed:has(footer.with-controls) .board {
+    width: min(100cqw - 40px, 100cqh - 185px);
+  }
+  footer.with-controls {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    width: min(100cqw - 36px, 600px);
+  }
+  footer.with-controls .actions {
+    order: 2;
+    flex-basis: 100%;
+  }
+  footer.with-controls .actions button {
+    height: 34px;
+  }
+}
+@container (width < 620px) or (height < 665px) {
+  article footer,
+  article.timed footer {
+    width: min(100cqw - 34px, 595px);
+    gap: 2px;
+    font-size: 13px;
+  }
+  footer button[title] {
+    min-width: 30px;
+  }
+  footer .ai-buttons {
+    gap: 3px;
+    margin: 0;
+  }
+  footer .ai-buttons button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
 }

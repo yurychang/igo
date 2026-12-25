@@ -24,7 +24,7 @@ export function judge(
   };
 }
 export type Judgement = ReturnType<typeof judge>;
-export function grade(row: Judgement, limits: number[]) {
+export function grade(row: Pick<Judgement, "hit" | "loss">, limits: number[]) {
   return row.hit ? 0 : 1 + limits.filter((n) => row.loss >= n).length;
 }
 export function summary(rows: Judgement[]) {
@@ -37,4 +37,15 @@ export function summary(rows: Judgement[]) {
     white: avg(2),
     match: (rows.filter((r) => r.hit).length * 100) / Math.max(1, rows.length),
   };
+}
+
+export function candidateGrade(
+  leads: number[],
+  index: number,
+  limits: number[],
+) {
+  return grade({ hit: index === 0, loss: leads[0] - leads[index] }, limits);
+}
+export function reviewLimits() {
+  return JSON.parse(localStorage.thresholds ?? "[1,3,6]") as number[];
 }

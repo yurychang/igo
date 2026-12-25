@@ -1,5 +1,6 @@
 import { BackendSelect } from "./BackendSelect";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import logo from "../build/icon.png";
+import { memo, useState, useRef, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Plus,
@@ -47,7 +48,7 @@ function Modal({
   }, []);
   return (
     <dialog ref={ref} onCancel={close}>
-      <div className="flex items-center justify-between mb-5">
+      <div className="dialog-heading flex items-center justify-between mb-5">
         <h2>{title}</h2>
         <button aria-label="關閉" onClick={close}>
           <X />
@@ -158,7 +159,7 @@ function Setup({ close }: { close: () => void }) {
     </Modal>
   );
 }
-function HistoryList({ game }: { game: Game }) {
+const HistoryList = memo(function HistoryList({ game }: { game: Game }) {
   const rows = [];
   for (let g: Game | undefined = game; g?.previous; g = g.previous) {
     if (g.moves === g.previous.moves) continue;
@@ -185,13 +186,13 @@ function HistoryList({ game }: { game: Game }) {
         ) : (
           <div className="empty">
             <Grid2x2 size={31} />
-            尚未落子
+            尚未落子<span>點選棋盤交叉點開始對局</span>
           </div>
         )}
       </div>
     </section>
   );
-}
+});
 let audio: AudioContext | undefined;
 function stoneSound() {
   const ctx = (audio ??= new AudioContext());
@@ -217,16 +218,24 @@ function App() {
   const { game: live, config, move, undo } = useMatch();
   const [modal, setModal] = useState("");
   const [light, setLight] = useState(localStorage.theme === "light");
-  const [sound, setSound] = useState(true);
+  const [sound, setSound] = useState(localStorage.sound !== "off");
   const [collapsed, collapse] = useState(false);
   const [view, change] = useState({
-    coords: true,
-    mark: true,
-    preview: true,
+    coords: localStorage.coords !== "off",
+    mark: localStorage.mark !== "off",
+    preview: localStorage.preview !== "off",
     rotation: 0,
     flip: false,
-    numbers: 0,
+    numbers: [5, 10, 99999].includes(+localStorage.numbers)
+      ? +localStorage.numbers
+      : 0,
   });
+  useEffect(() => {
+    localStorage.sound = sound ? "on" : "off";
+    for (const k of ["coords", "mark", "preview"] as const)
+      localStorage[k] = view[k] ? "on" : "off";
+    localStorage.numbers = String(view.numbers);
+  }, [view, sound]);
   const [message, tell] = useState("");
   const timer = useRef<number>(0);
   const close = () => setModal("");
@@ -259,7 +268,9 @@ function App() {
   });
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
   const a = useAnalysis(g, komi, s?.current, modal === "review" || scoring);
-  const [width, resize] = useState(370);
+  const [width, resize] = useState(() =>
+    Math.max(335, Math.min(560, Number(localStorage.dockWidth) || 370)),
+  );
   const open = a.on && a.panel;
   const allowOverlay = (!s || r.tool === "move") && active;
   function act(a: Action) {
@@ -311,12 +322,7 @@ function App() {
   return (
     <div className={light ? "shell light" : "shell"}>
       <header>
-        <div className="logo">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
+        <img className="brand-icon" src={logo} alt="" />
         <strong>iGo</strong>
         <b>圍棋</b>
         <span className="mode">
@@ -324,7 +330,7 @@ function App() {
           {s ? "研究模式" : config.ai ? "AI 對弈" : "本機雙人對弈"}
         </span>
         <div className="grow" />
-        <div className="recordbar">
+        <div className="recordbar" role="group" aria-label="棋譜與研究">
           <button onClick={() => setModal("library")}>
             <LibraryBig />
             棋譜庫
@@ -333,11 +339,20 @@ function App() {
             <ChartNoAxesCombined />
             全局復盤
           </button>
-          <button disabled={r.busy} onClick={() => r.open()}>
+          <button
+            aria-keyshortcuts="Control+O"
+            disabled={r.busy}
+            onClick={() => r.open()}
+          >
             <FolderOpen />
             開啟棋譜
           </button>
-          <button disabled={r.busy} onClick={() => r.save()}>
+          <button
+            aria-keyshortcuts="Control+S"
+            className={s && r.dirty ? "unsaved" : ""}
+            disabled={r.busy}
+            onClick={() => r.save()}
+          >
             <Save />
             儲存棋譜
           </button>
@@ -404,13 +419,14 @@ function App() {
                   ? {
                       metric: "rate",
                       candidates: [],
-                      ownership: tally.result.owner.map((c) =>
+                      ownership: tally.result!.owner.map((c) =>
                         c === 1 ? 1 : c === 2 ? -1 : 0,
                       ),
                     }
                   : a.on || a.single
                     ? {
                         candidates: allowOverlay ? a.candidates : [],
+                        grades: a.grades,
                         preview: a.preview,
                         metric: a.metric,
                         ownership:
@@ -442,7 +458,11 @@ function App() {
               }}
             />
           )}
-          <footer>
+          <footer
+            className={
+              !s && !open && !scoring && collapsed ? "with-controls" : ""
+            }
+          >
             <span className="flex items-center gap-2">
               <i className={"stone c" + g.turn} />
               {!s && bot.thinking
@@ -489,6 +509,9 @@ function App() {
           <div className="analysis-dock" style={{ width }}>
             <div
               className="handle"
+              onLostPointerCapture={() =>
+                (localStorage.dockWidth = String(width))
+              }
               onPointerDown={(e) =>
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
@@ -525,7 +548,7 @@ function App() {
               {collapsed ? <ChevronLeft /> : <ChevronRight />}
             </button>
             {!collapsed && (
-              <aside>
+              <aside className="match-panel">
                 <div className="flex justify-between items-center">
                   <h2>對局資訊</h2>
                   <em>{g.status}</em>
@@ -546,14 +569,24 @@ function App() {
                     }
                   >
                     <i className={"stone c" + color} />
-                    <strong>
+                    <strong
+                      title={
+                        config.ai?.color === color
+                          ? "KataGo"
+                          : color === 1
+                            ? config.black
+                            : config.white
+                      }
+                    >
                       {config.ai?.color === color
                         ? "KataGo"
                         : color === 1
                           ? config.black || "黑棋"
                           : config.white || "白棋"}
                     </strong>
-                    {active && color === g.turn && <small>行棋中</small>}
+                    {active && color === g.turn && (
+                      <small>{bot.thinking ? "思考中" : "行棋中"}</small>
+                    )}
                     <span>
                       提子 <b>{g.captures[color]}</b>
                     </span>
@@ -662,6 +695,19 @@ function App() {
               <option value="99999">全部</option>
             </select>
           </label>
+          <details className="shortcuts">
+            <summary>鍵盤快速鍵</summary>
+            {["開啟棋譜", "儲存棋譜", "另存新檔", "研究模式前後手"].map(
+              (name, i) => (
+                <div key={name}>
+                  {name}
+                  <kbd>
+                    {["Ctrl + O", "Ctrl + S", "Ctrl + Shift + S", "← / →"][i]}
+                  </kbd>
+                </div>
+              ),
+            )}
+          </details>
         </Modal>
       )}
     </div>

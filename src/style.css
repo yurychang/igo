@@ -17,6 +17,7 @@
     "Microsoft JhengHei",
     sans-serif;
   user-select: none;
+  accent-color: var(--accent);
 }
 .light {
   color-scheme: light;
@@ -77,24 +78,10 @@ header {
   gap: 5px;
   border-bottom: 1px solid var(--line);
 }
-.logo {
-  background: #83d8b9;
-  padding: 5px;
-  border-radius: 9px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  margin-right: 6px;
-}
-.logo i {
-  width: 10px;
-  height: 10px;
-  background: #14362c;
-  border-radius: 50%;
-}
-.logo i:nth-child(2),
-.logo i:nth-child(3) {
-  background: white;
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  margin-right: 5px;
 }
 header strong {
   font-size: 25px;
@@ -368,7 +355,7 @@ select {
   background: var(--tile);
   border-radius: 6px;
   padding: 6px;
-  width: 110px;
+  width: 140px;
 }
 input[type="checkbox"] {
   width: 18px;
@@ -648,5 +635,140 @@ dialog:has(.engineOptions) select {
   }
   aside:has(.bot) .meta {
     margin: 8px 0;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+button,
+select {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+button[title]:not(.primary, .node):hover {
+  background: var(--tile);
+  color: var(--text);
+}
+.recordbar button.unsaved::after {
+  content: "";
+  height: 7px;
+  width: 7px;
+  border-radius: 100%;
+  background: #eea642;
+}
+.dialog-heading {
+  position: sticky;
+  top: -25px;
+  background: var(--panel);
+  margin: -25px -25px 16px;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--line);
+  z-index: 3;
+}
+.dialog-heading button {
+  border: 0;
+  background: transparent;
+  min-width: 32px;
+  padding: 0;
+  color: var(--muted);
+}
+dialog {
+  box-shadow: 0 20px 68px #0004;
+}
+.shortcuts summary {
+  cursor: pointer;
+  margin-top: 18px;
+  color: var(--accent);
+}
+.shortcuts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 14px;
+}
+kbd {
+  font: 13px "Segoe UI";
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--tile);
+}
+.match-panel {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.match-panel .log {
+  min-height: 108px;
+}
+.player .stone,
+.player small,
+.player span {
+  flex: none;
+}
+.player.current {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.player small {
+  font-size: 12px;
+}
+.player span {
+  white-space: nowrap;
+}
+.row {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+.row:first-child {
+  border: 0;
+}
+.empty {
+  padding-bottom: 0;
+  gap: 7px;
+  font-weight: 600;
+}
+.empty span {
+  font-size: 13px;
+  font-weight: 400;
+}
+.empty svg {
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+footer {
+  white-space: nowrap;
+}
+@media (max-height: 740px) {
+  header {
+    height: 56px;
+  }
+  main {
+    height: calc(100vh - 56px);
+  }
+  .match-panel {
+    padding: 14px;
+  }
+  .match-panel .player {
+    padding: 10px 12px;
+  }
+  .match-panel .meta {
+    margin: 8px 0 12px;
+  }
+  .log {
+    margin: 8px 0;
+  }
+  .log h3 {
+    padding: 8px 0;
+  }
+  .empty svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  select {
+    transition: none;
   }
 }

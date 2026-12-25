@@ -274,7 +274,14 @@ export function AnalysisPanel({
                 }}
               >
                 <span>
-                  <i className={i ? "green" : "blue"} />
+                  <i
+                    className={"g" + a.grades[i]}
+                    title={
+                      ["最佳手", "好手", "疑問手", "失誤", "大失誤"][
+                        a.grades[i]
+                      ]
+                    }
+                  />
                   {location(c.point, g.size)}
                 </span>
                 <span>{pct(c.rate)}</span>

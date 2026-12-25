@@ -223,3 +223,19 @@ div.cols {
     padding: 0 8px;
   }
 }
+.clocks b.moving.urgent {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 9%, var(--tile));
+}
+.review-list .cols:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+.review .filters {
+  flex-wrap: wrap;
+}
+.review progress {
+  min-width: 90px;
+}

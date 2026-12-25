@@ -1,10 +1,13 @@
 {
   "name": "igo-desktop",
-  "version": "0.5.1",
+  "version": "0.6.0",
+  "description": "iGo 圍棋 · 本機對弈、研究與 KataGo 分析",
+  "author": "iGo",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
+    "package:win": "node verify-engines.mjs && pnpm build && electron-builder --win nsis --x64 --publish never",
     "preview:win": "pnpm build && node preview.mjs",
     "build": "tsc --noEmit && tsc -p tsconfig.main.json && vite build",
     "start": "pnpm build && electron .",
@@ -24,6 +27,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "electron": "^41",
+    "electron-builder": "^26.18.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4",
     "typescript": "~5.9.3",

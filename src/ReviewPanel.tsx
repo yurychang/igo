@@ -5,7 +5,14 @@ import type { Research } from "./useResearch";
 import { fromMatch, type Position } from "./study";
 import { metadata } from "./records";
 import { queryFor, readAnalysis } from "./analysis";
-import { grade, summary, judge, type Eval, type Judgement } from "./review";
+import {
+  reviewLimits,
+  grade,
+  summary,
+  judge,
+  type Eval,
+  type Judgement,
+} from "./review";
 import { coordinate } from "./coordinates";
 import type { Game } from "./game";
 
@@ -32,9 +39,7 @@ export function ReviewPanel({ r, close }: { r: Research; close: () => void }) {
   );
   const [steps] = useState(() => line(study.current));
   const [visits, setVisits] = useState(30);
-  const [limits, adjust] = useState<number[]>(() =>
-    JSON.parse(localStorage.thresholds ?? "[1,3,6]"),
-  );
+  const [limits, adjust] = useState(reviewLimits);
   const [rows, set] = useState<Row[]>([]);
   const [busy, wait] = useState(false),
     [status, say] = useState("");
