@@ -19,19 +19,21 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash
 "$hash  $($file.Name)" | Set-Content -Encoding ascii -LiteralPath "$($file.FullName).sha256"
 ```
 
+本機 v0.6.2 未簽章安裝檔為 306,837,367 位元組。SHA-256 為 `4D044B19406B9CB78ABB86BD6A9CF26F115B982BD76C758F2A096978961FED66`。
+
 本機 v0.6.1 未簽章安裝檔為 302,085,193 位元組。SHA-256 為 `62D378DB09CAAEFA35CF24C077EB2A9D7822EFDBDECAD2FABEE4FDDF2CB763A8`。
 
 本機 v0.6.0 未簽章安裝檔為 302,081,304 位元組。此次產物 SHA-256 為 `EFF3E7D0E902597F76E42AD97F66E0BDAE631DC8ACBA221DF0EC50DD0640F9E0`。
 
-## 私人更新來源
+## 公開更新來源
 
-自 v0.6.1 起，打包輸出位於 `release/windows/<版本>/`。更新功能只讀取 yurychang/igo 的最新正式 Release。打包與 Git 提交均不發布版本。
+自 v0.6.1 起，打包輸出位於 `release/windows/<版本>/`。v0.6.2 直接透過匿名 HTTPS 讀取 yurychang/igo 的最新正式 Release。打包與 Git 提交均不發布版本。
 
 1. 取得發布授權後，核對要發布的提交、package.json 版本及安裝檔版本。建立對應的 GitHub Release 草稿，標籤使用 `v主版.次版.修訂版`。
 2. 上傳 `iGo-Setup-<版本>-x64.exe`，核對 GitHub 的 asset digest 和本機 SHA-256。更新程式僅下載大小不超過 1 GiB 且有 SHA-256 的完整安裝檔。未使用 latest.yml 或差分更新。
 3. 確認資料與升級測試後才發布為 Latest 正式版。既有版本只接受更高版本，修復問題請增加版本號。限制可發布此儲存庫 Release 的帳號。摘要驗證無法取代發行者簽章。
 
-參考 [GitHub 取得最新正式版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)、[發行附件 API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) 與 [GitHub CLI](https://cli.github.com/manual/gh_api)。
+參考 [GitHub 取得最新正式版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)與[發行附件 API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)。
 
 ## 升級與復原
 

@@ -52,7 +52,7 @@ export function SoftwareUpdate({
   const busy = s.phase === "checking" || s.phase === "downloading";
   const locked = waiting || s.phase === "verifying";
   const text = {
-    idle: "私人 GitHub Releases · yurychang/igo",
+    idle: "公開 GitHub Releases · yurychang/igo",
     checking: "正在檢查更新…",
     current: "已是最新版本",
     empty: "目前尚無正式版本",

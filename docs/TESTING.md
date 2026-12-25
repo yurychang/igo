@@ -16,7 +16,7 @@
 在新的 PowerShell 視窗執行。若要測試安裝後版本，把第一行替換為實際安裝路徑。測試輸出位於 test-results，下一次執行前請先保存需要的畫面。
 
 ```powershell
-$env:IGO_EXE = (Resolve-Path 'release/windows/0.6.1/win-unpacked/iGo.exe').Path
+$env:IGO_EXE = (Resolve-Path 'release/windows/0.6.2/win-unpacked/iGo.exe').Path
 pnpm exec playwright test
 ```
 
@@ -24,11 +24,13 @@ pnpm exec playwright test
 
 ## 更新驗證
 
+v0.6.2 通過 11 項打包版桌面測試（含 OpenCL）及 35 項單元與整合測試，包括匿名請求、附件轉址限制、取消及摘要驗證。安裝檔與免安裝版 128 個檔案逐一比對相符。完整與正式依賴的 `pnpm audit` 都沒有已知漏洞。
+
 v0.6.1 已通過 32 項單元及整合測試與 11 項打包版桌面測試。自動及手動檢查使用真實私人儲存庫，當時沒有正式版。下載內容及損壞案例使用模擬資料。安裝檔解出的 128 個檔案與免安裝版逐檔核對一致。
 
 - `pnpm exec vitest run src/updates.test.ts` 使用模擬發行來源檢查版本排序、平台檔名、摘要、檔案遭更改、取消、重試與無權存取。
-- 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試使用本機 GitHub CLI 自動和手動查詢，可能下載新版，不按安裝。
-- 先用 v0.6.0 到 v0.6.1 驗證手動升級。自動安裝需以已安裝的 v0.6.1 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
+- 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試以匿名 HTTPS 自動和手動查詢，可能下載新版，不按安裝。
+- 先用 舊版到 v0.6.2 驗證手動升級。自動安裝需以已安裝的 v0.6.2 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
 
 ## v0.6.0 歷史證據
 

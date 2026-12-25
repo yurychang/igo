@@ -134,3 +134,59 @@ test("下載中取消會移除暫存檔，無法啟動安裝", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+import { vi, afterEach } from "vitest";
+import { github } from "../updates";
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+test("公開更新不傳憑證，僅跟隨 GitHub 附件的 HTTPS 轉址", async () => {
+  const cdn = "https://release-assets.githubusercontent.com/example";
+  const mock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(release))
+    .mockResolvedValueOnce(Response.redirect(cdn, 302))
+    .mockResolvedValueOnce(new Response("abc"));
+  vi.stubGlobal("fetch", mock);
+  const signal = new AbortController().signal;
+  expect(await github.latest(signal)).toEqual(release);
+  const chunks: Buffer[] = [];
+  for await (const chunk of github.download(45, signal)) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString()).toBe("abc");
+  expect(mock.mock.calls.map(([url]) => url)).toEqual([
+    "https://api.github.com/repos/yurychang/igo/releases/latest",
+    "https://api.github.com/repos/yurychang/igo/releases/assets/45",
+    cdn,
+  ]);
+  for (const [, options] of mock.mock.calls) {
+    expect(options).toMatchObject({ credentials: "omit", redirect: "manual" });
+    expect(new Headers(options?.headers).has("authorization")).toBe(false);
+  }
+});
+test("拒絕第三方更新轉址", async () => {
+  const mock = vi
+    .fn()
+    .mockResolvedValue(Response.redirect("https://example.com/", 302));
+  vi.stubGlobal("fetch", mock);
+  await expect(
+    github
+      .download(45, new AbortController().signal)
+      [Symbol.asyncIterator]()
+      .next(),
+  ).rejects.toThrow("來源不符");
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+test("公開來源分辨尚未發布、無法存取及流量限制", async () => {
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", mock);
+  const signal = new AbortController().signal;
+  expect(await github.latest(signal)).toBeNull();
+  await expect(github.latest(signal)).rejects.toThrow("無法存取");
+  await expect(github.latest(signal)).rejects.toThrow("上限");
+});

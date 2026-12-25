@@ -183,77 +183,74 @@ export class Updates {
     }
   }
 }
-import { execFile, spawn } from "node:child_process";
-import { promisify } from "node:util";
-const cli = join(
-  process.env.ProgramFiles ?? "C:\\Program Files",
-  "GitHub CLI",
-  "gh.exe",
-);
-const api = ["api", "--hostname", "github.com"];
-const repo = "repos/yurychang/igo";
-const env = {
-  ...process.env,
-  GH_PROMPT_DISABLED: "1",
-  GH_NO_UPDATE_NOTIFIER: "1",
-};
-const accessError =
-  "無法存取私人更新。請確認網路、GitHub CLI 登入與 yurychang/igo 讀取權限。";
+
+const releases = "https://api.github.com/repos/yurychang/igo/releases";
+const accessError = "無法存取公開更新，請確認網路後重試。";
+
+async function request(url: string, signal: AbortSignal, binary = false) {
+  const response = await fetch(url, {
+    signal,
+    credentials: "omit",
+    redirect: "manual",
+    headers: {
+      "User-Agent": "iGo-desktop",
+      Accept: binary
+        ? "application/octet-stream"
+        : "application/vnd.github+json",
+    },
+  }).catch(() => {
+    throw Error(accessError);
+  });
+  if (response.status !== 200) {
+    await response.body?.cancel();
+    if (
+      response.status === 429 ||
+      (response.headers.get("x-ratelimit-remaining") === "0" &&
+        response.status === 403)
+    )
+      throw Error("GitHub 查詢次數已達上限，請稍後再試。");
+  }
+  return response;
+}
+
 export const github: Source = {
-  async latest(signal) {
-    const get = (path: string) =>
-      promisify(execFile)(cli, [...api, repo + path], {
-        env,
-        signal,
-        timeout: 30000,
-        windowsHide: true,
-        encoding: "utf8",
-        maxBuffer: 4 * 1024 * 1024,
-      });
-    try {
-      const { stdout } = await get("/releases/latest");
-      return JSON.parse(stdout);
-    } catch (e) {
-      const err = e as { code?: string; stderr?: string };
-      if (err.code === "ENOENT")
-        throw Error(
-          "找不到 GitHub CLI。請安裝至 Program Files 並執行 gh auth login。",
-        );
-      if (!signal.aborted && err.stderr?.includes("404")) {
-        // A private repo without read access also returns 404.
-        const list = await get("/releases?per_page=1").catch(() => null);
-        if (list) return null;
-      }
-      throw Error(accessError);
+  async latest(cancel) {
+    const signal = AbortSignal.any([cancel, AbortSignal.timeout(30000)]);
+    const r = await request(releases + "/latest", signal);
+    if (r.status === 404) {
+      // A missing or inaccessible repository also returns 404.
+      const list = await request(releases + "?per_page=1", signal);
+      if (list.ok && Array.isArray(await list.json())) return null;
     }
+    if (r.status !== 200) throw Error(accessError);
+    return (await r.json()) as Release;
   },
-  async *download(id, signal) {
-    const child = spawn(
-      cli,
-      [
-        ...api,
-        repo + "/releases/assets/" + id,
-        "-H",
-        "Accept: application/octet-stream",
-      ],
-      {
-        env,
-        signal,
-        timeout: 30 * 60 * 1000,
-        windowsHide: true,
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    );
-    const done = new Promise<boolean>((resolve) => {
-      child.on("error", () => resolve(false));
-      child.once("close", (code) => resolve(code === 0));
-    });
+  async *download(id, cancel) {
+    const signal = AbortSignal.any([
+      cancel,
+      AbortSignal.timeout(30 * 60 * 1000),
+    ]);
+    let r = await request(releases + "/assets/" + id, signal, true);
+    if (r.status === 302) {
+      const url = new URL(r.headers.get("location") ?? "");
+      if (
+        url.origin !== "https://release-assets.githubusercontent.com" ||
+        url.username ||
+        url.password
+      )
+        throw Error("更新檔來源不符");
+      r = await request(url.href, signal, true);
+    }
+    if (r.status !== 200 || !r.body) throw Error(accessError);
+    const reader = r.body.getReader();
     try {
-      for await (const chunk of child.stdout) yield chunk as Buffer;
-      if (!(await done))
-        throw Error("下載失敗，請確認網路與 GitHub 權限後重試");
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        yield Buffer.from(value);
+      }
     } finally {
-      if (child.exitCode === null) child.kill();
+      await reader.cancel().catch(() => {});
     }
   },
 };

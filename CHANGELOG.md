@@ -2,6 +2,11 @@
 
 版本依交付紀錄整理。Git 從 v0.5.1 開始，以下為本機建置紀錄。正式發布與 Git 標籤需另行確認。
 
+## v0.6.2 · 本機建置
+
+- Windows 直接查詢公開 GitHub Releases，移除 GitHub CLI 和帳號需求。限制下載轉址，保留安裝前 SHA-256 複驗。
+- 升級 Electron 至 42.11.18，修補 tar、minimatch 與 semver 依賴。
+
 ## v0.6.1 · 本機建置
 
 - 新增私人 GitHub Releases 自動檢查、下載、取消、SHA-256 驗證與確認安裝。棋盤設定開啟時暫停實戰。

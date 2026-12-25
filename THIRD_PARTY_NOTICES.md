@@ -1,12 +1,12 @@
 # 第三方元件與來源
 
-這份清單依 v0.6.0 本機套件及[鎖定檔](pnpm-lock.yaml)整理，供發布前盤點。完整隨附聲明與模型條款仍待[發布審核](.scratch/igo/issues/11-release-readiness.md)。iGo 自身的授權方式尚未決定。
+這份清單依 v0.6.2 本機套件及[鎖定檔](pnpm-lock.yaml)整理，供發布前盤點。完整隨附聲明與模型條款仍待[發布審核](.scratch/igo/issues/11-release-readiness.md)。iGo 自身的授權方式尚未決定。
 
 ## 執行與介面
 
 | 元件 | 本機版本 | 宣告與查核位置 |
 | --- | --- | --- |
-| Electron | 41.10.7 | MIT。免安裝版根目錄有 LICENSE.electron.txt 和 LICENSES.chromium.html |
+| Electron | 42.11.18 | MIT。免安裝版根目錄有 LICENSE.electron.txt 和 LICENSES.chromium.html |
 | React、React DOM | 19.3.1 | MIT。各套件 LICENSE |
 | Zustand | 5.1.1 | MIT。套件 LICENSE |
 | Lucide React | 0.560.0 | ISC。套件 LICENSE 另列 Feather 部分的 MIT 聲明 |

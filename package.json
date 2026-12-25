@@ -1,6 +1,6 @@
 {
   "name": "igo-desktop",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "iGo 圍棋 · 本機對弈、研究與 KataGo 分析",
   "author": "iGo",
   "private": true,
@@ -20,13 +20,20 @@
     "react-dom": "^19",
     "zustand": "^5"
   },
+  "pnpm": {
+    "overrides": {
+      "minimatch@>=7 <11.0.8": "11.0.23",
+      "semver@>=7 <7.8.6": "7.8.6",
+      "tar@<8.0.2": "8.2.1"
+    }
+  },
   "devDependencies": {
     "@playwright/test": "^1.58",
     "@tailwindcss/vite": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "electron": "^41",
+    "electron": "42.11.18",
     "electron-builder": "^26.18.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4",

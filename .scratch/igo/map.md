@@ -19,3 +19,4 @@
 | 11 | 發布前 | [授權、簽章和發布決策](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
 | 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |
+| 14 | 0.6.2 | [公開前檢查與免登入更新](issues/14-public-updates.md#answer) | resolved | none |

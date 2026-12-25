@@ -543,7 +543,7 @@ test("小視窗操作與偏好保存，滑鼠預覽沿用畫布", async ({}, inf
     await app.close();
   }
 });
-test("軟體更新可停用並記住偏好，手動檢查私人發行來源", async ({}, info) => {
+test("軟體更新可停用並記住偏好，手動檢查公開發行來源", async ({}, info) => {
   test.setTimeout(90000);
   const app = await _electron.launch({
     executablePath: process.env.IGO_EXE,
