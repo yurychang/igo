@@ -31,9 +31,10 @@ import "./phase5.css";
 import { Clocks, TimeControls } from "./TimeControls";
 import { useScore } from "./Adjudication";
 import { useReview } from "./ReviewPanel";
+import { useEstimate, EstimatePanel } from "./Estimate";
 import { Library } from "./Library";
 import { Winner } from "./Winner";
-import { LibraryBig, Lightbulb } from "lucide-react";
+import { LibraryBig, Lightbulb, Scale } from "lucide-react";
 
 function Modal({
   locked = false,
@@ -292,6 +293,7 @@ function App() {
   });
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
   const a = useAnalysis(g, komi, s?.current, review.busy || scoring);
+  const judge = useEstimate(g, komi, review.busy || scoring || tally.busy);
   const [width, resize] = useState(() =>
     Math.max(335, Math.min(560, Number(localStorage.dockWidth) || 370)),
   );
@@ -436,7 +438,15 @@ function App() {
                   ? { ...view, preview: false }
                   : view
               }
-              move={scoring ? tally.toggle : s ? r.point : act}
+              move={
+                scoring
+                  ? tally.toggle
+                  : (p) => {
+                      if ((!s || r.tool === "move") && judge.flip(p)) return;
+                      if (s) r.point(p);
+                      else act(p);
+                    }
+              }
               overlay={
                 scoring
                   ? {
@@ -446,18 +456,21 @@ function App() {
                         c === 1 ? 1 : c === 2 ? -1 : 0,
                       ),
                     }
-                  : a.on || a.single
+                  : a.on || a.single || judge.overlay
                     ? {
                         candidates: allowOverlay ? a.candidates : [],
                         grades: a.grades,
                         preview: a.preview,
                         metric: a.metric,
-                        ownership:
-                          a.territory && a.on ? a.frame?.ownership : undefined,
+                        ownership: judge.overlay,
                       }
                     : undefined
               }
-              marks={scoring ? tally.marks : s ? marks(s.current) : undefined}
+              marks={
+                scoring
+                  ? tally.marks
+                  : { ...(s ? marks(s.current) : undefined), ...judge.marks }
+              }
             />
             {a.single && (
               <button className="hint" role="status" onClick={() => a.hint()}>
@@ -659,19 +672,29 @@ function App() {
                     {g.status === "待計分" && <p>雙方已虛手。</p>}
                   </aside>
                 )}
+                {judge.active && <EstimatePanel e={judge} />}
                 <div className="dock-bottom">
                   {!s && controls}
-                  {!a.on && (
+                  <div className="tools-row">
                     <button
-                      className="ask"
-                      disabled={!active || (bot.turn && !s)}
-                      aria-pressed={a.single}
-                      onClick={a.hint}
+                      disabled={review.busy}
+                      aria-pressed={judge.on}
+                      onClick={judge.toggle}
                     >
-                      <Lightbulb />
-                      提示一手
+                      <Scale />
+                      形勢判斷
                     </button>
-                  )}
+                    {!a.on && (
+                      <button
+                        disabled={!active || (bot.turn && !s)}
+                        aria-pressed={a.single}
+                        onClick={a.hint}
+                      >
+                        <Lightbulb />
+                        提示一手
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

@@ -234,8 +234,8 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
       /\d \d/,
       { timeout: 15000 },
     );
-    await click("地盤預測");
-    await expect(button("地盤預測")).toHaveAttribute("aria-pressed", "true");
+    await click("形勢判斷");
+    await expect(button("形勢判斷")).toHaveAttribute("aria-pressed", "true");
     await click("目差");
     await w.screenshot({ path: info.outputPath("analysis.png") });
     await w.locator(".suggestion").first().hover();
@@ -286,7 +286,7 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
       /^(\S+ ){6}\S+$/,
       { timeout: 40000 },
     );
-    await click("地盤預測");
+    await click("形勢判斷");
     await w.screenshot({ path: info.outputPath("curve.png") });
     await w.getByRole("tab", { name: "棋譜樹" }).click();
     await click("第 4 手 白 C3");
@@ -644,6 +644,14 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     ).toEqual([0, 0]);
     await w.getByTitle("展開面板").click();
     await w.locator("canvas").click();
+    await click("形勢判斷");
+    const estimate = w.getByLabel("形勢判斷結果");
+    await expect(estimate).toContainText("領先", { timeout: 45000 });
+    await expect(estimate).toContainText("中國規則數子");
+    await w.getByLabel("判定鬆緊").selectOption("嚴格");
+    await w.screenshot({ path: info.outputPath("estimate.png") });
+    await click("形勢判斷");
+    await expect(estimate).toHaveCount(0);
     await click("認輸");
     await click("確認認輸");
     await expect(w.locator(".research")).toBeVisible();

@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMatch } from "./store";
+import { queryFor } from "./analysis";
+import { chain, estimate } from "./scoring";
+import type { Game } from "./game";
+
+const levels = { 寬鬆: 0.3, 標準: 0.5, 嚴格: 0.7 };
+type Level = keyof typeof levels;
+type Reply = { game: Game; ownership?: number[]; error?: string };
+
+export function useEstimate(g: Game, komi: number, blocked: boolean) {
+  const backend = useMatch((s) => s.backend);
+  const [on, enable] = useState(false);
+  const [level, choose] = useState<Level>(() =>
+    localStorage.strictness in levels ? localStorage.strictness : "標準",
+  );
+  const [reply, set] = useState<Reply>();
+  const [toggled, mark] = useState<number[]>([]);
+  const id = useRef("");
+  const active = on && !blocked;
+  // 開啟期間沿用同一識別碼，換手時不必重啟引擎
+  useEffect(() => {
+    if (!active) return;
+    const session = (id.current = crypto.randomUUID());
+    return () => window.archive.cancel(session);
+  }, [active]);
+  useEffect(() => {
+    mark([]);
+    if (!active) return;
+    let current = true;
+    window.archive
+      .evaluate(id.current, queryFor(g, komi), 50, backend)
+      .then(({ packet }) => {
+        if (!packet.ownership) throw Error("引擎缺少地盤資料");
+        if (current) set({ game: g, ownership: packet.ownership });
+      })
+      .catch((e) => current && set({ game: g, error: e.message }));
+    return () => {
+      current = false;
+    };
+  }, [active, g, komi, backend]);
+  const data = active && reply?.game === g ? reply : undefined;
+  const result = useMemo(
+    () =>
+      data?.ownership
+        ? estimate(g, komi, data.ownership, levels[level], toggled)
+        : undefined,
+    [data, komi, level, toggled],
+  );
+  return {
+    on,
+    active,
+    level,
+    result,
+    error: data?.error,
+    rule: g.rule,
+    komi,
+    toggle: () => enable(!on),
+    pick(next: Level) {
+      localStorage.strictness = next;
+      choose(next);
+    },
+    // 點棋子切換整串死活，回傳是否已處理
+    flip(p: number) {
+      if (!result || !g.board[p]) return false;
+      const group = chain(g, p);
+      const dead = result.dead.includes(p);
+      const next = new Set(toggled);
+      for (const i of group)
+        if (result.dead.includes(i) === dead) {
+          if (next.has(i)) next.delete(i);
+          else next.add(i);
+        }
+      mark([...next]);
+      return true;
+    },
+    overlay: result?.owner.map((c) => (c === 1 ? 1 : c === 2 ? -1 : 0)),
+    marks: Object.fromEntries((result?.dead ?? []).map((p) => [p, "×"])),
+  };
+}
+
+export function EstimatePanel({ e }: { e: ReturnType<typeof useEstimate> }) {
+  const r = e.result;
+  const lead = r ? r.black - r.white : 0;
+  const rows = [
+    ["黑", 1],
+    ["白", 2],
+  ] as const;
+  return (
+    <section className="estimate" aria-label="形勢判斷結果">
+      <div>
+        <strong>
+          {e.error ??
+            (!r
+              ? "判斷中…"
+              : lead
+                ? (lead > 0 ? "黑" : "白") + "領先 " + Math.abs(lead) + " 目"
+                : "雙方持平")}
+        </strong>
+        <select
+          aria-label="判定鬆緊"
+          value={e.level}
+          onChange={(event) => e.pick(event.target.value as Level)}
+        >
+          {Object.keys(levels).map((name) => (
+            <option key={name} value={name}>
+              判定{name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {r &&
+        rows.map(([name, color]) => (
+          <div key={color}>
+            <i className={"stone c" + color} />
+            <span>
+              {name} {color === 1 ? r.black : r.white} 目
+            </span>
+            <small>
+              地 {r.territory[color]} ＋ {e.rule === "中國" ? "子" : "提子"}{" "}
+              {r.extra[color]}
+              {color === 2 && " ＋ 貼 " + e.komi}
+            </small>
+          </div>
+        ))}
+      <p>
+        {e.rule}規則{e.rule === "中國" ? "數子" : "數目"}
+        。盤上點棋子可切換死活。
+      </p>
+    </section>
+  );
+}

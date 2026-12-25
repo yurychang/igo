@@ -41,7 +41,6 @@ export function useAnalysis(
     choose(value === "custom");
     if (value !== "custom") useMatch.getState().setBackend(value);
   }
-  const [territory, shade] = useState(false);
   const [metric, display] = useState<"rate" | "lead">("rate");
   const [preview, hover] = useState<{ game: Game; c: Candidate }>();
   const [attempt, retry] = useState(0);
@@ -155,8 +154,6 @@ export function useAnalysis(
     adjust,
     metric,
     display,
-    territory,
-    shade,
     frame,
     candidates,
     curve,

@@ -75,3 +75,36 @@ export function score(
       : (black > white ? "黑" : "白") + "勝 " + Math.abs(black - white) + " 目";
   return { black, white, result, status, territory, extra, owner };
 }
+
+// 對局中的地盤大多尚未封閉，改以各點的歸屬預測點目
+export function estimate(
+  g: Game,
+  komi: number,
+  ownership: number[],
+  threshold: number,
+  toggled: number[] = [],
+) {
+  const dead = new Set(suggestDead(g, ownership));
+  for (const p of toggled) {
+    if (dead.has(p)) dead.delete(p);
+    else dead.add(p);
+  }
+  const owner = g.board.map((stone, p) => {
+    if (dead.has(p)) return 3 - stone;
+    if (stone) return 0;
+    const value = ownership[p] ?? 0;
+    return Math.abs(value) < threshold ? 0 : value > 0 ? 1 : 2;
+  });
+  const territory = [0, 0, 0],
+    extra = g.rule === "中國" ? [0, 0, 0] : g.captures.slice();
+  owner.forEach((color) => color && territory[color]++);
+  g.board.forEach((stone, p) => {
+    if (!stone) return;
+    if (g.rule === "中國") {
+      if (!dead.has(p)) extra[stone]++;
+    } else if (dead.has(p)) extra[3 - stone]++;
+  });
+  const black = territory[1] + extra[1],
+    white = territory[2] + extra[2] + komi;
+  return { black, white, territory, extra, owner, dead: [...dead] };
+}

@@ -105,3 +105,20 @@ test("候選手顏色以首選為基準，沿用復盤分界", () => {
   ]);
   expect(candidateGrade(leads, 2, [2, 4, 8])).toBe(1);
 });
+import { estimate } from "./scoring";
+test("形勢判斷依歸屬預測點目，死子依規則計入", () => {
+  const g = start(9);
+  g.board[0] = 1;
+  g.board[1] = 2;
+  const own = Array(81).fill(0);
+  own[0] = own[1] = 1; // 白子落在黑方地盤
+  own[2] = 0.6;
+  own[80] = -0.6;
+  const japan = estimate({ ...g, rule: "日本" }, 6.5, own, 0.5);
+  expect(japan.dead).toEqual([1]);
+  expect([japan.black, japan.white]).toEqual([3, 7.5]);
+  const china = estimate(g, 7.5, own, 0.5);
+  expect([china.black, china.white]).toEqual([3, 8.5]);
+  expect(estimate(g, 7.5, own, 0.7).territory).toEqual([0, 1, 0]);
+  expect(estimate(g, 7.5, own, 0.5, [1]).dead).toEqual([]);
+});

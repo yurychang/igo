@@ -23,3 +23,4 @@
 | 15 | 0.6.2 | [公開專案文件與狀態同步](issues/15-public-project-docs.md#answer) | resolved | none |
 | 16 | 未發布 | [對局介面調整與研究自動儲存](issues/16-match-ui-autosave.md#answer) | resolved | none |
 | 17 | 未發布 | [側邊欄分頁與全局復盤整合](issues/17-sidebar-tabs.md#answer) | resolved | 16 |
+| 18 | 未發布 | [形勢判斷](issues/18-position-estimate.md#answer) | resolved | 17 |

@@ -2,7 +2,6 @@ import { useState, type MouseEvent, type ReactNode } from "react";
 import {
   Activity,
   ChartNoAxesCombined,
-  Layers,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -230,15 +229,7 @@ export function AnalysisPanel({
                         Math.abs(lead).toFixed(1) +
                         " 目"}
                 </b>
-                <button
-                  aria-pressed={a.territory}
-                  onClick={() => a.shade(!a.territory)}
-                >
-                  <Layers />
-                  地盤預測
-                </button>
               </div>
-              {a.territory && <p>方塊越大，黑白歸屬越確定。</p>}
             </div>
           </>
         )}
