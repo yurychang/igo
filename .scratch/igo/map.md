@@ -24,3 +24,4 @@
 | 16 | 未發布 | [對局介面調整與研究自動儲存](issues/16-match-ui-autosave.md#answer) | resolved | none |
 | 17 | 未發布 | [側邊欄分頁與全局復盤整合](issues/17-sidebar-tabs.md#answer) | resolved | 16 |
 | 18 | 未發布 | [形勢判斷](issues/18-position-estimate.md#answer) | resolved | 17 |
+| 19 | 未發布 | [盤面標記、棋譜瀏覽與棋譜庫標題](issues/19-board-browse.md#answer) | resolved | 18 |

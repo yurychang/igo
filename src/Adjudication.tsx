@@ -29,10 +29,16 @@ export function useScore() {
     [g, config.komi, dead, neutral],
   );
   if (!result)
-    return { busy, marks: undefined, toggle: () => {}, panel: null, result };
+    return {
+      busy,
+      marks: undefined,
+      dead,
+      toggle: () => {},
+      panel: null,
+      result,
+    };
   const marks: Record<number, string> = {};
 
-  for (const p of dead) marks[p] = "×";
   for (const p of neutral) if (!g.board[p]) marks[p] = "·";
   function toggle(p: number) {
     if (busy) return;
@@ -103,7 +109,7 @@ export function useScore() {
         </tbody>
       </table>
       <p>
-        點棋子切換整串死活，紅叉為死子。點空點可排除或恢復整片地，例如日本規則的雙活眼位。
+        點棋子切換整串死活，半透明棋子為死子。點空點可排除或恢復整片地，例如日本規則的雙活眼位。
       </p>
       <button disabled={busy} onClick={suggest}>
         AI 判斷死子
@@ -133,5 +139,5 @@ export function useScore() {
       </div>
     </aside>
   );
-  return { busy, marks, toggle, panel, result };
+  return { busy, marks, dead, toggle, panel, result };
 }

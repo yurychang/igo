@@ -75,7 +75,7 @@ export function useEstimate(g: Game, komi: number, blocked: boolean) {
       return true;
     },
     overlay: result?.owner.map((c) => (c === 1 ? 1 : c === 2 ? -1 : 0)),
-    marks: Object.fromEntries((result?.dead ?? []).map((p) => [p, "×"])),
+    dead: result?.dead,
   };
 }
 

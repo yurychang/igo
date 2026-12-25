@@ -145,6 +145,7 @@ export function useResearch(
       if (!result) return;
       const { text, ...file } = result;
       const s = new Study(text);
+      s.jump(Infinity);
       const entry = studyEntry(s, crypto.randomUUID());
       // 重複匯入相同內容時沿用同一筆紀錄
       entry.id = (await window.archive.find(entry.sgf)) ?? entry.id;

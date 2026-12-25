@@ -276,7 +276,18 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     const click = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
     await click("開啟棋譜");
-    await click("末手");
+    // 開啟後停在最後一手，滾輪前後移動
+    const footer = w.locator("footer");
+    await expect(footer).toContainText(/第 [1-9]\d* 手/);
+    const last = (await footer.innerText()).match(/第 (\d+) 手/)![1];
+    await expect(
+      w.getByRole("button", { name: "末手", exact: true }),
+    ).toBeDisabled();
+    await w.locator("canvas").hover();
+    await w.mouse.wheel(0, -100);
+    await expect(footer).toContainText("第 " + (+last - 1) + " 手");
+    await w.mouse.wheel(0, 100);
+    await expect(footer).toContainText("第 " + last + " 手");
     await w.getByRole("tab", { name: "AI 分析" }).click();
     await click("即時分析");
     await w.getByLabel("分析引擎").selectOption("cpu");
@@ -644,6 +655,10 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     ).toEqual([0, 0]);
     await w.getByTitle("展開面板").click();
     await w.locator("canvas").click();
+    // 固定用 CPU，避免新設定檔的 GPU 調校拖慢判斷
+    await w.getByTitle("棋盤設定").click();
+    await w.getByLabel("全域運算引擎").selectOption("cpu");
+    await click("關閉");
     await click("形勢判斷");
     const estimate = w.getByLabel("形勢判斷結果");
     await expect(estimate).toContainText("領先", { timeout: 45000 });

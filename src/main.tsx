@@ -251,6 +251,7 @@ function App() {
   }, [view, sound]);
   const [message, tell] = useState("");
   const timer = useRef<number>(0);
+  const wheel = useRef(0);
   const id = useMatch((state) => state.id);
   const close = () => setModal("");
   function notify(msg: string) {
@@ -430,7 +431,21 @@ function App() {
       </header>
       <main>
         <article className={live.clocks ? "timed" : ""}>
-          <div className="board">
+          <div
+            className="board"
+            onWheel={(e) => {
+              if (!s) return;
+              // 觸控板會送出多個小位移，累積到一定量才走一手
+              wheel.current += e.deltaY;
+              if (Math.abs(wheel.current) < 50) return;
+              const forward = wheel.current > 0;
+              wheel.current = 0;
+              r.edit(() => {
+                if (forward) s.current = s.current.children[0] ?? s.current;
+                else s.back();
+              });
+            }}
+          >
             <Board
               game={g}
               view={
@@ -452,6 +467,7 @@ function App() {
                   ? {
                       metric: "rate",
                       candidates: [],
+                      dead: tally.dead,
                       ownership: tally.result!.owner.map((c) =>
                         c === 1 ? 1 : c === 2 ? -1 : 0,
                       ),
@@ -463,14 +479,11 @@ function App() {
                         preview: a.preview,
                         metric: a.metric,
                         ownership: judge.overlay,
+                        dead: judge.dead,
                       }
                     : undefined
               }
-              marks={
-                scoring
-                  ? tally.marks
-                  : { ...(s ? marks(s.current) : undefined), ...judge.marks }
-              }
+              marks={scoring ? tally.marks : s ? marks(s.current) : undefined}
             />
             {a.single && (
               <button className="hint" role="status" onClick={() => a.hint()}>

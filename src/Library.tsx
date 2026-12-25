@@ -31,11 +31,12 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
       if (live) {
         r.leave();
         useMatch.getState().load(row);
-      } else if (
+      } else {
+        const study = new Study(row.sgf);
+        study.jump(Infinity);
         // 實戰紀錄另存研究副本，避免試下覆蓋實戰
-        !r.loadStudy(new Study(row.sgf), row.snapshot ? undefined : row.id)
-      )
-        return;
+        if (!r.loadStudy(study, row.snapshot ? undefined : row.id)) return;
+      }
       close();
     } catch (e) {
       report((e as Error).message);
@@ -92,9 +93,10 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
         <div className="entry" key={row.id}>
           <div>
             <strong>
-              {row.black}
+              <span>{row.black}</span>
               <Winner won={row.result.startsWith("B")} />
-              　對　{row.white}
+              <small>vs</small>
+              <span>{row.white}</span>
               <Winner won={row.result.startsWith("W")} />
             </strong>
             <p>

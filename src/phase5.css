@@ -48,10 +48,19 @@ dialog:has(.library) {
   border-radius: 10px;
 }
 .entry strong {
-  display: block;
+  display: flex;
+  align-items: center;
   white-space: nowrap;
+}
+.entry strong span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.entry strong small {
+  margin: 0 8px;
+  color: var(--muted);
+  font-weight: 400;
 }
 .entry p {
   margin: 6px 0 0;

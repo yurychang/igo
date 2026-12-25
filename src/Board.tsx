@@ -7,6 +7,7 @@ export type Overlay = {
   candidates: Candidate[];
   grades?: number[];
   ownership?: number[];
+  dead?: number[];
   metric: "rate" | "lead";
   preview?: Candidate;
 };
@@ -112,14 +113,7 @@ function draw(
       if (n === 19 || (x === m) === (y === m))
         disk(x * d, y * d, Math.max(3, d * 0.1));
     }
-  if (!preview)
-    overlay?.ownership?.forEach((owner, p) => {
-      if (Math.abs(owner) < 0.08) return;
-      const [x, y] = xy(project(p, n, v));
-      const w = d * 0.8 * Math.sqrt(Math.abs(owner));
-      c.fillStyle = owner > 0 ? "rgba(17,25,34,.63)" : "rgba(255,255,255,.86)";
-      c.fillRect(x - w / 2, y - w / 2, w, w);
-    });
+  const dead = new Set(preview ? [] : overlay?.dead);
   g.board.forEach((stone, p) => {
     const ghost = !stone && p === hover && v.preview && g.status === "對弈中";
     if (!stone && !ghost) return;
@@ -139,13 +133,14 @@ function draw(
     fill.addColorStop(1, black ? "#070809" : "#c0bdb6");
     c.save();
     if (ghost) c.globalAlpha = 0.44;
+    if (dead.has(p)) c.globalAlpha = 0.5;
     c.shadowColor = "#28160680";
     c.shadowBlur = r * 0.32;
     c.shadowOffsetY = r * 0.18;
     c.fillStyle = fill;
     disk(x, y, r);
     c.restore();
-    if (!stone) return;
+    if (!stone || dead.has(p)) return;
     if (marks?.[p]) return;
     if (labels.has(p)) {
       c.fillStyle = black ? "white" : "black";
@@ -159,6 +154,24 @@ function draw(
       c.stroke();
     }
   });
+  // 地盤以小方塊標在交叉點上，死子上的方塊表示該點歸對方
+  if (!preview) {
+    const territory = (p: number, black: boolean) => {
+      const [x, y] = xy(project(p, n, v));
+      const w = d * 0.3;
+      c.fillStyle = black ? "#1b1d20" : "#fdfcf9";
+      c.strokeStyle = black ? "#fff5" : "#0007";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.roundRect(x - w / 2, y - w / 2, w, w, w * 0.18);
+      c.fill();
+      c.stroke();
+    };
+    overlay?.ownership?.forEach((owner, p) => {
+      if (owner && !g.board[p]) territory(p, owner > 0);
+    });
+    dead.forEach((p) => territory(p, g.board[p] === 2));
+  }
   for (const [index, label] of Object.entries(marks ?? {})) {
     const p = Number(index),
       [x, y] = xy(project(p, n, v));
