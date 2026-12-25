@@ -1,3 +1,4 @@
+import { useUpdates, SoftwareUpdate } from "./SoftwareUpdate";
 import { BackendSelect } from "./BackendSelect";
 import logo from "../build/icon.png";
 import { memo, useState, useRef, useEffect, type ReactNode } from "react";
@@ -34,10 +35,12 @@ import { Library } from "./Library";
 import { LibraryBig, ChartNoAxesCombined } from "lucide-react";
 
 function Modal({
+  locked = false,
   title,
   close,
   children,
 }: {
+  locked?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -47,10 +50,16 @@ function Modal({
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!locked) close();
+      }}
+    >
       <div className="dialog-heading flex items-center justify-between mb-5">
         <h2>{title}</h2>
-        <button aria-label="關閉" onClick={close}>
+        <button disabled={locked} aria-label="關閉" onClick={close}>
           <X />
         </button>
       </div>
@@ -215,6 +224,8 @@ import { FolderOpen, Save, GitBranch, ArrowLeft } from "lucide-react";
 import { useAnalysis } from "./useAnalysis";
 import { AnalysisPanel, AnalysisButtons, location } from "./AnalysisPanel";
 function App() {
+  const updates = useUpdates();
+  const [installing, lockSettings] = useState(false);
   const { game: live, config, move, undo } = useMatch();
   const [modal, setModal] = useState("");
   const [light, setLight] = useState(localStorage.theme === "light");
@@ -248,7 +259,8 @@ function App() {
   const s = r.study;
   const g = s?.current.game ?? live;
   const active = g.status === "對弈中";
-  const paused = !!s || ["new", "ai", "review", "library"].includes(modal);
+  const paused =
+    !!s || ["new", "ai", "review", "library", "settings"].includes(modal);
   const scoring = !s && live.status === "待計分";
   const tally = useScore();
   useEffect(() => {
@@ -389,7 +401,11 @@ function App() {
         >
           {light ? <Moon /> : <Sun />}
         </button>
-        <button title="棋盤設定" onClick={() => setModal("settings")}>
+        <button
+          className={updates?.phase === "ready" ? "update-ready" : ""}
+          title="棋盤設定"
+          onClick={() => setModal("settings")}
+        >
           <SlidersHorizontal />
         </button>
         <button
@@ -657,7 +673,16 @@ function App() {
         </Modal>
       )}
       {modal === "settings" && (
-        <Modal title="棋盤設定" close={close}>
+        <Modal title="棋盤設定" close={close} locked={installing}>
+          {updates && (
+            <SoftwareUpdate
+              info={updates}
+              lock={lockSettings}
+              blocked={
+                r.dirty || r.busy || live.status === "待計分" || tally.busy
+              }
+            />
+          )}
           <BackendSelect disabled={tally.busy} />
           <p>
             套用至 AI 對弈、即時分析、復盤與死子判定。自訂引擎僅限個別功能。GPU

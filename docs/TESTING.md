@@ -16,11 +16,19 @@
 在新的 PowerShell 視窗執行。若要測試安裝後版本，把第一行替換為實際安裝路徑。測試輸出位於 test-results，下一次執行前請先保存需要的畫面。
 
 ```powershell
-$env:IGO_EXE = (Resolve-Path 'release/windows/win-unpacked/iGo.exe').Path
+$env:IGO_EXE = (Resolve-Path 'release/windows/0.6.1/win-unpacked/iGo.exe').Path
 pnpm exec playwright test
 ```
 
 有相符的本機 GPU 調校資料時，確認 `.tools/opencltuning` 可用，再於同一視窗設定 `$env:IGO_TEST_GPU = '1'` 並重跑。檢查復盤、停止後恢復分析及死子判定顯示 OpenCL。結束後關閉測試用 PowerShell，避免後續開發測試沿用舊程式。
+
+## 更新驗證
+
+v0.6.1 已通過 32 項單元及整合測試與 11 項打包版桌面測試。自動及手動檢查使用真實私人儲存庫，當時沒有正式版。下載內容及損壞案例使用模擬資料。安裝檔解出的 128 個檔案與免安裝版逐檔核對一致。
+
+- `pnpm exec vitest run src/updates.test.ts` 使用模擬發行來源檢查版本排序、平台檔名、摘要、檔案遭更改、取消、重試與無權存取。
+- 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試使用本機 GitHub CLI 自動和手動查詢，可能下載新版，不按安裝。
+- 先用 v0.6.0 到 v0.6.1 驗證手動升級。自動安裝需以已安裝的 v0.6.1 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
 
 ## v0.6.0 歷史證據
 
@@ -34,7 +42,7 @@ pnpm exec playwright test
 | --- | --- | --- |
 | 乾淨安裝到含空格和中文的路徑，從開始功能表離線啟動並完成 CPU 應手 | 待測 | 待測 |
 | 建立計時實戰和研究分支，關閉後重啟，核對原實戰可續弈 | 待測 | 待測 |
-| 由舊版安裝程式升級，核對棋譜、剩餘時間、偏好和研究副本 | 缺前版安裝基準 | 缺前版安裝基準 |
+| 由舊版安裝程式升級，核對棋譜、剩餘時間、偏好和研究副本 | 待測 | 待測 |
 | 解除安裝，核對程式與捷徑移除，重裝後核對棋譜庫仍在 | 待測 | 待測 |
 
 從 v0.5.1 免安裝版接續資料可另作相容性測試，仍需兩個可安裝版本驗證升級。

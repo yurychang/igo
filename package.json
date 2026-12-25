@@ -1,6 +1,6 @@
 {
   "name": "igo-desktop",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "iGo 圍棋 · 本機對弈、研究與 KataGo 分析",
   "author": "iGo",
   "private": true,

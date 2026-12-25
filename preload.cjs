@@ -35,3 +35,15 @@ contextBridge.exposeInMainWorld("archive", {
   },
   cancel: (id) => ipcRenderer.send("library:cancel", id),
 });
+contextBridge.exposeInMainWorld("updates", {
+  get: () => ipcRenderer.invoke("updates:get"),
+  enable: (flag) => ipcRenderer.invoke("updates:enable", flag),
+  check: () => ipcRenderer.send("updates:check"),
+  cancel: () => ipcRenderer.send("updates:cancel"),
+  install: () => ipcRenderer.invoke("updates:install"),
+  subscribe: (cb) => {
+    const listener = (_, s) => cb(s);
+    ipcRenderer.on("updates:state", listener);
+    return () => ipcRenderer.off("updates:state", listener);
+  },
+});

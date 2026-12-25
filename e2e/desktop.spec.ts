@@ -543,3 +543,49 @@ test("小視窗操作與偏好保存，滑鼠預覽沿用畫布", async ({}, inf
     await app.close();
   }
 });
+test("軟體更新可停用並記住偏好，手動檢查私人發行來源", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    await w.getByTitle("棋盤設定").click();
+    const toggle = w.getByLabel("自動檢查並下載更新");
+    await expect(toggle).toBeChecked();
+    if (process.env.IGO_TEST_RELEASES === "1" && process.env.IGO_EXE) {
+      await expect(w.locator(".software-update")).toContainText(
+        /尚無正式版本|已是最新版本|準備安裝|下載中/,
+        { timeout: 80000 },
+      );
+    }
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await w.reload();
+    await w.getByTitle("棋盤設定").click();
+    await expect(toggle).not.toBeChecked();
+    await expect(
+      w.getByText(
+        "iGo v" + (await app.evaluate(({ app }) => app.getVersion())),
+        { exact: true },
+      ),
+    ).toBeVisible();
+    if (
+      process.env.IGO_TEST_RELEASES === "1" &&
+      (await w.getByRole("button", { name: "檢查更新" }).isVisible())
+    ) {
+      await w.getByRole("button", { name: "檢查更新" }).click();
+      await expect(w.locator(".software-update")).toContainText(
+        /尚無正式版本|已是最新版本|準備安裝|下載中/,
+        { timeout: 65000 },
+      );
+    }
+    await w.screenshot({ path: info.outputPath("updates.png") });
+  } finally {
+    await app.close();
+  }
+});

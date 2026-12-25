@@ -30,6 +30,7 @@ function openWindow() {
       event.preventDefault();
   });
   connectEngine(window);
+  connectUpdates(window);
   void window.loadFile(
     fileURLToPath(new URL("../dist/index.html", import.meta.url)),
   );
@@ -280,5 +281,103 @@ function connectArchive(
   });
   win.webContents.on("render-process-gone", () => {
     cancel();
+  });
+}
+
+import { Updates, github } from "./updates.js";
+import { spawn } from "node:child_process";
+import { existsSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+function connectUpdates(win: BrowserWindow) {
+  const web = win.webContents;
+  const ipc = web.ipc;
+  const dir = join(app.getPath("userData"), "updates");
+  const disabled = join(dir, "disabled");
+  const installed = existsSync(
+    join(dirname(process.execPath), "Uninstall iGo.exe"),
+  );
+  const supported = process.platform === "win32" && process.arch === "x64";
+  const snapshot = () => ({
+    ...updates.state,
+    current: updates.current,
+    auto: !existsSync(disabled),
+    installed,
+    supported,
+  });
+  function publish() {
+    if (!web.isDestroyed()) web.send("updates:state", snapshot());
+  }
+  const updates = new Updates(app.getVersion(), dir, github, publish);
+  void updates.clean();
+  ipc.handle("updates:get", snapshot);
+  ipc.handle("updates:enable", async (_, flag: boolean) => {
+    if (typeof flag !== "boolean") throw Error("偏好設定錯誤");
+    if (flag)
+      await unlink(disabled).catch((e) => {
+        if (e.code !== "ENOENT") throw e;
+      });
+    else {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(disabled, "");
+      updates.cancel();
+    }
+    publish();
+    if (flag) autoCheck();
+  });
+  ipc.on("updates:check", () => {
+    if (supported) void updates.check();
+  });
+  ipc.on("updates:cancel", () => updates.cancel());
+  function autoCheck() {
+    if (
+      supported &&
+      app.isPackaged &&
+      !existsSync(disabled) &&
+      updates.state.phase !== "ready"
+    )
+      void updates.check();
+  }
+  const first = setTimeout(autoCheck, 15000);
+  const periodic = setInterval(autoCheck, 6 * 60 * 60 * 1000);
+  win.once("closed", () => {
+    clearTimeout(first);
+    clearInterval(periodic);
+    updates.cancel();
+  });
+  let confirming = false;
+  ipc.handle("updates:install", async () => {
+    if (confirming || !supported || updates.state.phase !== "ready") return;
+    confirming = true;
+    try {
+      const choice = await dialog.showMessageBox(win, {
+        type: "question",
+        message: "安裝 iGo v" + updates.state.version + "？",
+        detail: installed
+          ? "將關閉 iGo 並執行更新，完成後重新啟動。"
+          : "目前為免安裝版。將關閉 iGo 並開啟安裝精靈，原資料夾不會被替換。",
+        buttons: ["稍後", "立即安裝"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      if (choice.response !== 1 || win.isDestroyed()) return;
+      const file = await updates.installer();
+      if (win.isDestroyed()) return;
+      const child = spawn(
+        file,
+        installed ? ["/S", "--updated", "--force-run"] : [],
+        { detached: true, stdio: "ignore", windowsHide: false },
+      );
+      await new Promise<void>((resolve, reject) => {
+        child.once("error", reject);
+        child.once("spawn", resolve);
+      });
+      child.unref();
+      app.quit();
+    } catch {
+      updates.restore();
+      throw Error("無法啟動安裝，請重新檢查更新。");
+    } finally {
+      confirming = false;
+    }
   });
 }

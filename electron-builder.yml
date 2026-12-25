@@ -1,13 +1,14 @@
 appId: org.igo.desktop
 productName: iGo 圍棋
 directories:
-  output: release/windows
+  output: release/windows/${version}
 electronDist: node_modules/electron/dist
 asar: true
 npmRebuild: false
 files:
   - dist/**/*
   - dist-electron/main.js
+  - dist-electron/updates.js
   - dist-electron/archive.js
   - dist-electron/analyzer.js
   - dist-electron/engine.js

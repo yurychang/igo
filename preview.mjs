@@ -30,3 +30,5 @@ cpSync("dist-electron/engine.js", join(app, "dist-electron/engine.js"));
 cpSync("engines", join(app, "engines"), { recursive: true });
 cpSync("dist-electron/analyzer.js", join(app, "dist-electron/analyzer.js"));
 cpSync("dist-electron/archive.js", join(app, "dist-electron/archive.js"));
+
+cpSync("dist-electron/updates.js", join(app, "dist-electron/updates.js"));

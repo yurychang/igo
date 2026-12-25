@@ -2,7 +2,7 @@
 
 Progress: delivered
 
-**目前交付版本為 v0.6.0，Windows 發布驗收尚未完成。** 第 1 至 6 階段已交付可操作版本。原始需求保留作為驗收基準，個別功能落差見[已知限制](../../docs/KNOWN_ISSUES.md)。各項進度見[任務索引](map.md)。
+**目前交付版本為 v0.6.1，Windows 發布驗收尚未完成。** 第 1 至 6 階段已交付可操作版本。原始需求保留作為驗收基準，個別功能落差見[已知限制](../../docs/KNOWN_ISSUES.md)。各項進度見[任務索引](map.md)。
 
 ## 已確認範圍
 
@@ -76,3 +76,6 @@ Progress: delivered
 
 
 第 6.1 階段整理交付文件與驗收任務。第 7 階段仍為提案，macOS 尚未排程。
+
+
+新增 Windows x64 自動更新。依私人 GitHub Releases 最新正式版下載及核對安裝檔，使用者確認後才安裝。未完成的跨版本實測見[任務 09](issues/09-installation-testing.md)。

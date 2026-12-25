@@ -1,19 +1,25 @@
 # iGo 圍棋
 
-iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、全局復盤、計時和終局計分。
+iGo v0.6.1 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、全局復盤、計時和終局計分。
 
-**交付狀態**　已驗證安裝檔解出的程式。Windows 實際安裝、升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
+**交付狀態**　v0.6.1 加入 Windows 自動更新。Windows 實際安裝、升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
 
 [操作指南](docs/USER_GUIDE.md) · [疑難排解與限制](docs/KNOWN_ISSUES.md) · [版本紀錄](CHANGELOG.md) · [後續規劃](ROADMAP.md)
 
 ## Windows 安裝
 
-1. 執行 `release/windows/iGo-Setup-0.6.0-x64.exe`，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
+1. 執行 `release/windows/0.6.1/iGo-Setup-0.6.1-x64.exe`，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
 2. 安裝完成後從開始功能表開啟「iGo 圍棋」。本機建置未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
-3. 也可以開啟 `release/windows/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
+3. 也可以開啟 `release/windows/0.6.1/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
 4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/RELEASE.md)。棋譜庫位於 `%APPDATA%\iGo 圍棋\igo.sqlite`，備份前請先關閉程式。
 
 ![Windows 對局畫面](docs/desktop-preview.png)
+
+## 自動更新
+
+v0.6.0 和更早版本請先手動安裝 v0.6.1。Windows x64 打包版預設於啟動 15 秒後、之後每 6 小時向 [私人 Releases](https://github.com/yurychang/igo/releases) 檢查最新正式版。更新使用本機 `%ProgramFiles%\GitHub CLI\gh.exe`，需以 `gh auth login` 登入能讀取 yurychang/igo 的帳號。離線對弈與本機 AI 不需要 GitHub CLI。
+
+在「棋盤設定」可手動檢查、取消或停用自動下載。找到新版後會下載完整安裝檔，依 GitHub 提供的大小與 SHA-256 驗證。完成後設定圖示會出現提示點。先儲存研究棋譜並完成終局計分，再選「更新並重啟」。程式會先保存實戰並請你確認。免安裝版會開啟安裝精靈，原資料夾保留。詳見[更新來源與復原](docs/RELEASE.md)。
 
 ## 操作
 
@@ -53,7 +59,7 @@ iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 ## 計時與終局
 
 - 「新對局」預設不限時，可選日本式讀秒或 Fischer 每手加秒。時間欄位單位為秒，兩人各自計時。合法落子或虛手才完成一手。悔棋還原當手開始前的時鐘。
-- 進入研究、全局復盤、棋譜庫、新局設定或 AI 設定時暫停。AI 的引擎啟動也計入對局用時，短時限對弈可先選 CPU。讀秒提示音可在棋盤設定關閉。
+- 進入研究、全局復盤、棋譜庫、新局設定、棋盤設定或 AI 設定時暫停。AI 的引擎啟動也計入對局用時，短時限對弈可先選 CPU。讀秒提示音可在棋盤設定關閉。
 - 連續兩次虛手後，可按「AI 判斷死子」。程式以虛手前局面的地盤預測提出建議。點棋子切換整串死活，點空點排除或恢復整片地，適用於雙活眼位。請雙方核對，有爭議可恢復對弈。
 - 中國規則計算地加活子，日本規則計算地加俘虜，白方另加貼目。確認後結果會保存在棋譜庫和匯出的 SGF。
 
@@ -107,7 +113,7 @@ iGo v0.6.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 | `pnpm package:win` | 驗證引擎與模型、建置前端與主程序，以 electron-builder 產生 NSIS 安裝程式和免安裝資料夾。首次打包需下載工具，未設定簽章憑證時產生未簽章版本。 |
 | `pnpm preview:win` | 在 Windows 產生本機預覽資料夾，重建前先關閉預覽版 |
 
-打包後可在 PowerShell 設定 `$env:IGO_EXE=(Resolve-Path release/windows/win-unpacked/iGo.exe).Path`，執行 `pnpm exec playwright test` 測試打包版。使用 `node verify-engines.mjs release/windows/win-unpacked/resources/engines` 可再次驗證部署的模型。
+打包後可在 PowerShell 設定 `$env:IGO_EXE=(Resolve-Path release/windows/0.6.1/win-unpacked/iGo.exe).Path`，執行 `pnpm exec playwright test` 測試打包版。使用 `node verify-engines.mjs release/windows/0.6.1/win-unpacked/resources/engines` 可再次驗證部署的模型。
 
 桌面測試預設以 CPU 驗證停止復盤及恢復分析。若本機已有該 GPU 的調校資料放在 `.tools/opencltuning`，可在 PowerShell 執行 `$env:IGO_TEST_GPU="1"; pnpm test:e2e`，額外核對 OpenCL 復盤與自動模式死子判定。
 

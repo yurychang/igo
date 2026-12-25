@@ -138,7 +138,7 @@ export const useMatch = create<State>((set, get) => ({
   },
 }));
 let lastSaved = "";
-export function checkpoint() {
+export async function saveCheckpoint() {
   const s = useMatch.getState();
   if (
     !s.game.previous &&
@@ -149,13 +149,12 @@ export function checkpoint() {
     return;
   lastSaved = s.id;
   const row = pack(s.id, s.date, s.game, s.config, elapsed(s));
-  window.archive
-    .save(row)
-    .catch((e) =>
-      window.dispatchEvent(
-        new CustomEvent("save-error", { detail: e.message }),
-      ),
-    );
+  await window.archive.save(row);
+}
+export function checkpoint() {
+  saveCheckpoint().catch((e) =>
+    window.dispatchEvent(new CustomEvent("save-error", { detail: e.message })),
+  );
 }
 useMatch.subscribe((s, prev) => {
   if (

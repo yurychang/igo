@@ -18,3 +18,4 @@
 | 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
 | 11 | 發布前 | [授權、簽章和發布決策](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
+| 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |

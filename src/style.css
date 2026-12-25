@@ -772,3 +772,46 @@ footer {
     transition: none;
   }
 }
+.software-update {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--base);
+}
+.software-update > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.software-update label {
+  min-height: 42px;
+  border: 0;
+  font-size: 14px;
+}
+.software-update p {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.software-update progress {
+  width: 100%;
+}
+.software-update button {
+  min-height: 32px;
+  font-size: 13px;
+}
+header button.update-ready {
+  position: relative;
+}
+.update-ready::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  background: var(--accent);
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+}
