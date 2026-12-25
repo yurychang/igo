@@ -367,9 +367,11 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await expect(w.getByLabel("復盤效能")).toContainText("快取");
     await click("虛手");
     await click("虛手");
-    await click("AI 判斷死子");
     await expect(w.getByText(/AI 建議/)).toBeVisible({ timeout: 35000 });
     await expect(w.getByText(/AI 建議/)).toContainText("CPU");
+    await expect(
+      w.getByRole("button", { name: /判斷死子|清除標記/ }),
+    ).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("score.png") });
     await click("確認結果");
     await click("棋譜庫");
@@ -501,7 +503,6 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
       await click("關閉");
       await click("虛手");
       await click("虛手");
-      await click("AI 判斷死子");
       await expect(w.getByText(/AI 建議/)).toContainText("OpenCL", {
         timeout: 45000,
       });

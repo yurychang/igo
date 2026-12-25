@@ -8,6 +8,7 @@ export function useScore() {
   const [neutral, exclude] = useState<number[]>([]);
   const [msg, report] = useState("");
   const [busy, wait] = useState(false);
+  const [failed, fail] = useState(false);
   const id = useMemo(() => crypto.randomUUID(), [g]);
   useEffect(
     () =>
@@ -21,6 +22,9 @@ export function useScore() {
     exclude((old) => (old.length ? [] : old));
     report("");
     wait(false);
+    fail(false);
+    // 未標死子前，混有死子的空地不屬任何一方，所以進入計分即自動判斷
+    if (g.status === "待計分") void suggest();
     return () => window.archive.cancel(id);
   }, [g, id]);
   const result = useMemo(
@@ -53,6 +57,7 @@ export function useScore() {
   }
   async function suggest() {
     wait(true);
+    fail(false);
     report("KataGo 判斷中…");
     try {
       const before = g.previous?.previous ?? g;
@@ -73,7 +78,9 @@ export function useScore() {
           (cached ? "快取" : status),
       );
     } catch (e) {
-      if (useMatch.getState().game === g) report((e as Error).message);
+      if (useMatch.getState().game !== g) return;
+      report("自動判斷死子失敗: " + (e as Error).message);
+      fail(true);
     } finally {
       window.archive.cancel(id);
       if (useMatch.getState().game === g) wait(false);
@@ -85,7 +92,7 @@ export function useScore() {
       <p>
         {g.rule}規則 · 白貼 {config.komi} 目
       </p>
-      <h2 className="verdict">{result.status}</h2>
+      <h2 className="verdict">{busy ? "判斷死子中…" : result.status}</h2>
       <table>
         <thead>
           <tr>
@@ -111,20 +118,8 @@ export function useScore() {
       <p>
         點棋子切換整串死活，半透明棋子為死子。點空點可排除或恢復整片地，例如日本規則的雙活眼位。
       </p>
-      <button disabled={busy} onClick={suggest}>
-        AI 判斷死子
-      </button>
       {msg && <p>{msg}</p>}
-      <button
-        onClick={() => {
-          set([]);
-          exclude([]);
-          report("");
-        }}
-        disabled={busy}
-      >
-        清除標記
-      </button>
+      {failed && <button onClick={suggest}>重試</button>}
       <div className="grow" />
       <button
         className="primary"
