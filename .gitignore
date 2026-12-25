@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-electron/
+test-results/
+playwright-report/
+*.log
+release/
+.tools/
+# Downloaded KataGo assets (see engines/SOURCES.md)
+/engines/eigen/
+/engines/opencl/
+/engines/*.bin.gz
+/opencltuning/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example

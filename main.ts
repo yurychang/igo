@@ -1,0 +1,275 @@
+import { app, BrowserWindow, Menu } from "electron";
+import { fileURLToPath } from "node:url";
+function openWindow() {
+  const window = new BrowserWindow({
+    title: "iGo 圍棋",
+    width: 1240,
+    height: 870,
+    minWidth: 920,
+    minHeight: 680,
+    backgroundColor: "#151c1b",
+    webPreferences: {
+      preload: fileURLToPath(new URL("../preload.cjs", import.meta.url)),
+      backgroundThrottling: false,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.on("will-prevent-unload", (event) => {
+    if (
+      dialog.showMessageBoxSync(window, {
+        type: "warning",
+        message: "棋譜尚未儲存，確定離開？",
+        buttons: ["取消", "放棄變更"],
+        cancelId: 0,
+      }) === 1
+    )
+      event.preventDefault();
+  });
+  connectEngine(window);
+  void window.loadFile(
+    fileURLToPath(new URL("../dist/index.html", import.meta.url)),
+  );
+}
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  openWindow();
+  app.on("activate", () => {
+    if (!BrowserWindow.getAllWindows().length) openWindow();
+  });
+});
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
+import { dialog, ipcMain } from "electron";
+import { readFile, writeFile, stat, rename, unlink } from "node:fs/promises";
+import { basename, extname } from "node:path";
+import { randomUUID } from "node:crypto";
+const filters = [{ name: "SGF 圍棋棋譜", extensions: ["sgf"] }];
+const files = new Map<string, { path: string; owner: number; mtime: number }>();
+async function remember(path: string, owner: number) {
+  const id = randomUUID();
+  files.set(id, { path, owner, mtime: (await stat(path)).mtimeMs });
+  return { id, name: basename(path) };
+}
+const maxSize = 4 * 1024 * 1024;
+ipcMain.handle("sgf:open", async ({ sender }) => {
+  const win = BrowserWindow.fromWebContents(sender)!;
+  const result = await dialog.showOpenDialog(win, {
+    filters,
+    properties: ["openFile"],
+  });
+  if (result.canceled) return;
+  const path = result.filePaths[0];
+  if (extname(path).toLowerCase() !== ".sgf") throw Error("請選擇 SGF 檔案");
+  if ((await stat(path)).size > maxSize) throw Error("棋譜超過 4 MB");
+  const bytes = await readFile(path);
+  const charset =
+    bytes
+      .subarray(0, 4096)
+      .toString("latin1")
+      .match(/CA\[([\w.-]+)\]/i)?.[1] ?? "utf-8";
+  const text = new TextDecoder(charset, { fatal: true }).decode(bytes);
+  return { ...(await remember(path, sender.id)), text };
+});
+ipcMain.handle("sgf:save", async ({ sender }, text: string, id?: string) => {
+  if (typeof text !== "string" || Buffer.byteLength(text) > maxSize)
+    throw Error("棋譜超過 4 MB");
+  const existing = id && files.get(id);
+  let path: string;
+  if (existing && existing.owner === sender.id) {
+    path = existing.path;
+    if ((await stat(path)).mtimeMs !== existing.mtime)
+      throw Error("原檔已變更，請另存新檔");
+  } else {
+    const result = await dialog.showSaveDialog(
+      BrowserWindow.fromWebContents(sender)!,
+      { filters, defaultPath: "iGo.sgf" },
+    );
+    if (result.canceled || !result.filePath) return;
+    path = result.filePath;
+    if (extname(path).toLowerCase() !== ".sgf")
+      throw Error("請使用 .sgf 副檔名");
+  }
+  const tmp = path + "." + randomUUID() + ".tmp";
+  try {
+    await writeFile(tmp, text, { flag: "wx" });
+    await rename(tmp, path);
+  } catch (e) {
+    await unlink(tmp).catch(() => {});
+    throw e;
+  }
+  if (id) files.delete(id);
+  return remember(path, sender.id);
+});
+import { KataGo, type Paths } from "./engine.js";
+import { join } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { Analyzer } from "./analyzer.js";
+function connectEngine(win: BrowserWindow) {
+  const sender = win.webContents;
+  const cwd = join(app.getPath("userData"), "katago");
+  mkdirSync(cwd, { recursive: true });
+  const preferences = join(cwd, "paths.json");
+  let paths: Paths = {};
+  try {
+    paths = JSON.parse(readFileSync(preferences, "utf8"));
+  } catch {
+    /* First launch */
+  }
+  connectArchive(win, cwd, () => paths);
+  const engine = new KataGo(join(app.getAppPath(), "engines"), cwd);
+  const analyzer = new Analyzer(join(app.getAppPath(), "engines"), cwd);
+  sender.ipc.handle("analysis:start", (_, job) =>
+    analyzer.start(job, paths, (update) => {
+      if (!sender.isDestroyed()) sender.send("analysis:update", update);
+    }),
+  );
+  sender.ipc.on("analysis:cancel", (_, id) => analyzer.cancel(id));
+  sender.ipc.on("analysis:close", () => analyzer.close());
+  sender.on("render-process-gone", () => analyzer.close());
+  win.on("closed", () => analyzer.close());
+  sender.ipc.handle("ai:generate", (_, query, settings) =>
+    engine.generate(query, settings, paths),
+  );
+  sender.ipc.on("ai:stop", () => engine.stop());
+  sender.ipc.on("ai:cancel", () => engine.cancel());
+  sender.ipc.handle("ai:paths", () => paths);
+  sender.ipc.handle(
+    "ai:choose",
+    async (_, key: "executable" | "model", reset: boolean) => {
+      if (key !== "model" && key !== "executable") throw Error("未知路徑");
+      const next = { ...paths };
+      if (reset) delete next[key];
+      else {
+        const model = key === "model";
+        const pick = await dialog.showOpenDialog(win, {
+          title: model
+            ? "選擇 KataGo 神經網路模型"
+            : "請僅選擇信任的 KataGo 執行檔",
+          properties: ["openFile"],
+          filters: [
+            {
+              name: model ? "KataGo 模型" : "KataGo",
+              extensions: model
+                ? ["gz", "bin", "txt"]
+                : process.platform === "win32"
+                  ? ["exe"]
+                  : ["*"],
+            },
+          ],
+        });
+        if (pick.canceled) return paths;
+        next[key] = pick.filePaths[0];
+      }
+      await writeFile(preferences, JSON.stringify(next));
+      engine.stop();
+      paths = next;
+      return paths;
+    },
+  );
+  sender.on("render-process-gone", () => engine.stop());
+  win.on("closed", () => engine.stop());
+}
+import { Archive } from "./archive.js";
+import { statSync } from "node:fs";
+import type { AnalysisQuery } from "./src/analysis.js";
+function connectArchive(
+  win: BrowserWindow,
+  cwd: string,
+  getPaths: () => Paths,
+) {
+  const ipc = win.webContents.ipc;
+  const db = new Archive(join(app.getPath("userData"), "igo.sqlite"));
+  ipc.handle("library:save", (_, row) => db.save(row));
+  ipc.handle("library:list", (_, name, date, result) =>
+    db.list(name, date, result),
+  );
+  ipc.handle("library:get", (_, id) => db.get(id));
+  const root = join(app.getAppPath(), "engines");
+  // A short review or dead-stone query may finish on CPU before a tuned GPU loads.
+  const worker = new Analyzer(root, cwd, 15000);
+  let owner: string | undefined;
+  let running: { id: string; reject: (e: Error) => void } | undefined;
+  function cancel(id?: string) {
+    if (id && owner !== id) return;
+    owner = undefined;
+    worker.close();
+    running?.reject(Error("已停止"));
+    running = undefined;
+  }
+  ipc.on("library:cancel", (_, id) => cancel(id));
+  ipc.handle(
+    "library:evaluate",
+    (
+      _,
+      id: string,
+      query: AnalysisQuery,
+      visits: number,
+      backend: "auto" | "gpu" | "cpu",
+    ) => {
+      if (
+        !["auto", "gpu", "cpu"].includes(backend) ||
+        !Number.isInteger(visits) ||
+        visits < 1 ||
+        visits > 3000
+      )
+        throw Error("復盤參數錯誤");
+      if (owner !== id || running) cancel();
+      owner = id;
+      const paths = getPaths();
+      const model = paths.model || join(root, "model.bin.gz");
+      const key = JSON.stringify([
+        1,
+        paths.model ?? "default",
+        statSync(model).mtimeMs,
+        query,
+      ]);
+      const cached = db.lookup(key, visits);
+      if (cached) return { packet: JSON.parse(cached), cached: true };
+      return new Promise((resolve, reject) => {
+        running = { id, reject };
+        let status = "";
+        const request = randomUUID();
+        worker.start(
+          { id: request, query, limit: visits, backend, samples: [] },
+          paths,
+          (event) => {
+            if (running?.id !== id) return;
+            if (event.status) {
+              status = event.status;
+              win.webContents.send("library:status", { id, status });
+            }
+            if (event.error) {
+              running = undefined;
+              reject(Error(event.error));
+              return;
+            }
+            if (!event.data || event.data.isDuringSearch) return;
+            running = undefined;
+            try {
+              const packet = event.data;
+              packet.moveInfos = packet.moveInfos
+                .sort((a, b) => a.order - b.order)
+                .slice(0, 8);
+              db.putEval(key, visits, JSON.stringify(packet));
+              resolve({ packet, cached: false, status });
+            } catch (e) {
+              reject(e);
+            }
+          },
+        );
+      });
+    },
+  );
+  win.on("closed", () => {
+    cancel();
+    db.close();
+  });
+  win.webContents.on("render-process-gone", () => {
+    cancel();
+  });
+}

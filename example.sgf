@@ -1,0 +1,1 @@
+(;FF[4]GM[1]CA[UTF-8]SZ[19]RU[Chinese]KM[7.5]PB[黑方]PW[白方]GN[星位與小目]C[按右方向鍵逐手瀏覽。點擊棋譜樹的不同節點，切換白棋的應手。];B[pd];W[dd];B[qp]C[白棋可以選擇 A 或 B。]LB[dp:A][cq:B](;W[dp]TR[dp]C[白棋占左下星位。];B[fc];W[cf])(;W[cq]SQ[cq]C[另一條分支，白棋選擇小目。];B[eq];W[cn]))

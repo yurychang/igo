@@ -1,0 +1,225 @@
+.shell dialog {
+  max-height: 90vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+dialog:has(.library),
+dialog:has(.review) {
+  width: min(760px, 92vw);
+}
+.library,
+.review,
+.adjudication,
+.clocks {
+  font-variant-numeric: tabular-nums;
+}
+.filters,
+.names,
+.entry,
+.totals,
+.clocks,
+.clocks b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filters,
+.entry,
+.totals {
+  margin: 12px 0;
+}
+.filters input,
+.filters select,
+.filters progress,
+.entry > div,
+.totals span {
+  flex: 1;
+  min-width: 0;
+}
+.filters label {
+  gap: 8px;
+}
+.filters select {
+  width: auto;
+  max-width: 200px;
+}
+.entry {
+  padding: 12px 14px;
+  background: var(--tile);
+  border-radius: 10px;
+}
+.entry strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entry p {
+  margin: 6px 0 0;
+}
+.names {
+  justify-content: space-between;
+}
+.names input {
+  margin-left: 6px;
+  width: 93px;
+}
+.review summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.review progress {
+  accent-color: var(--accent);
+}
+.totals span {
+  background: var(--tile);
+  border-radius: 10px;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.totals b {
+  display: block;
+  color: var(--text);
+  font-size: 22px;
+  margin-top: 5px;
+}
+.review-list {
+  max-height: 35vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.cols {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
+  padding: 8px 6px;
+  margin-bottom: 4px;
+  align-items: center;
+  gap: 4px;
+}
+div.cols {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 13px;
+}
+.grade {
+  border-radius: 5px;
+  padding: 4px;
+  color: #101817;
+  font-size: 13px;
+}
+.g0 {
+  background: #8fc7ff;
+}
+.g1 {
+  background: #89dcbb;
+}
+.g2 {
+  background: #f6d576;
+}
+.g3 {
+  background: #ffaf69;
+}
+.g4 {
+  background: #ff8e87;
+}
+.adjudication {
+  overflow: auto;
+  gap: 15px;
+}
+.adjudication p {
+  line-height: 1.65;
+  margin: 0;
+}
+.verdict {
+  padding: 15px;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--accent);
+}
+.adjudication table {
+  text-align: right;
+}
+.adjudication th,
+.adjudication td {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adjudication th {
+  color: var(--muted);
+}
+.timed .board,
+.timed footer,
+.clocks {
+  width: min(100cqw - 60px, 100cqh - 134px);
+}
+.clocks {
+  margin-top: 11px;
+  justify-content: center;
+}
+.clocks b {
+  flex: 1;
+  font-size: 18px;
+  justify-content: center;
+  border: 1px solid var(--line);
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--tile);
+}
+.clocks b.moving {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.clocks small {
+  color: var(--muted);
+}
+.player strong {
+  max-width: 100px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 1320px) {
+  .mode {
+    display: none;
+  }
+  header {
+    padding: 0 15px;
+  }
+  .recordbar button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 1120px) {
+  .recordbar svg {
+    display: none;
+  }
+  .recordbar {
+    margin-right: 0;
+  }
+  .recordbar button {
+    padding: 0 5px;
+  }
+  header .ml-4 {
+    margin-left: 0;
+  }
+}
+@media (max-width: 990px) {
+  header b {
+    display: none;
+  }
+  .recordbar {
+    gap: 0;
+  }
+  .recordbar button {
+    font-size: 13px;
+  }
+  header {
+    gap: 2px;
+    padding: 0 8px;
+  }
+}

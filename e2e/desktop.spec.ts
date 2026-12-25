@@ -1,0 +1,487 @@
+import { test, expect, _electron } from "@playwright/test";
+test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", async ({}, info) => {
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    const board = w.locator("canvas");
+    await expect(board).toBeVisible({ timeout: 4000 });
+    const side = (await board.boundingBox())!.width;
+    const click = (x: number, y: number) =>
+      board.click({ position: { x: (side * x) / 20, y: (side * y) / 20 } });
+    const action = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click();
+    await click(4, 4);
+    await click(16, 16);
+    await expect(w.getByText("Q4", { exact: true })).toBeVisible();
+    await w.screenshot({ path: info.outputPath("board.png") });
+    await action("悔棋");
+    await expect(w.getByText("Q4", { exact: true })).toHaveCount(0);
+    await action("虛手");
+    await action("虛手");
+    await action("恢復對弈");
+    await action("新對局");
+    await action("9 路");
+    await action("開始對弈");
+    await expect(w.getByText("9 × 9", { exact: true })).toBeVisible();
+    await click(4, 2);
+    await click(2, 2);
+    await click(2, 4);
+    await expect(w.locator(".player").first()).toContainText("提子 1");
+    await click(2, 2);
+    await expect(w.getByRole("alert")).toContainText("禁止自殺");
+    await action("悔棋");
+    await expect(w.locator(".player").first()).toContainText("提子 0");
+    await action("認輸");
+    await action("確認認輸");
+    await expect(w.getByText("白勝（黑認輸）").first()).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+import { readFile, writeFile } from "node:fs/promises";
+test("研究分支、存檔、重開及返回實戰", async ({}, info) => {
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const path = info.outputPath("雙人.sgf");
+    await app.evaluate(({ dialog }, path) => {
+      Object.assign(dialog, {
+        showSaveDialog: async () => ({ filePath: path, canceled: false }),
+        showOpenDialog: async () => ({ filePaths: [path], canceled: false }),
+        showMessageBoxSync: () => 1,
+      });
+    }, path);
+    const w = await app.firstWindow();
+    const action = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click({ timeout: 2500 });
+    const board = w.locator("canvas");
+    async function click(x: number, y: number) {
+      const side = (await board.boundingBox())!.width;
+      await board.click({
+        position: { x: (x * side) / 20, y: (y * side) / 20 },
+      });
+    }
+    await click(4, 4);
+    await action("研究模式");
+    await click(16, 16);
+    await action("上一手");
+    await click(10, 10);
+    await w.getByLabel("節點註解").fill("中央變化");
+    await action("三角形");
+    await click(4, 4);
+    await w.screenshot({ path: info.outputPath("study.png") });
+    await w.getByTitle("旋轉棋盤").click();
+    await w.getByTitle("鏡射棋盤").click();
+    await action("方形");
+    await click(6, 5);
+    await action("棋譜資訊");
+    await w.getByLabel("黑棋姓名").fill("黑棋測試");
+    await action("關閉");
+    await action("另存新檔");
+    await expect
+      .poll(async () => readFile(path, "utf8").catch(() => ""))
+      .toContain("TR[dd]");
+    const saved = await readFile(path, "utf8");
+    expect(saved).toContain("中央變化");
+    expect(saved).toContain("SQ[ef]");
+    expect(saved).toContain("PB[黑棋測試]");
+    await action("返回實戰");
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await action("開啟棋譜");
+    await w.getByLabel("跳至手數").fill("1");
+    await w.getByLabel("跳至手數").press("Enter");
+    await expect(w.getByText("第 1 手", { exact: true })).toBeVisible();
+    await action("末手");
+    await expect(w.getByText("第 2 手", { exact: true })).toBeVisible();
+    await action("上一手");
+    await action("下一手");
+    await w.getByLabel("節點註解").fill("主線");
+    await action("儲存棋譜");
+    await expect.poll(() => readFile(path, "utf8")).toContain("主線");
+    await writeFile(path, "(;SZ[9];B[zz])", "utf8");
+    await action("開啟棋譜");
+    await expect(w.getByRole("alert")).toContainText("座標");
+    await expect(w.getByLabel("節點註解")).toHaveValue("主線");
+    await action("儲存棋譜");
+    await expect(w.getByRole("alert")).toContainText("原檔已變更");
+    expect(await readFile(path, "utf8")).toBe("(;SZ[9];B[zz])");
+  } finally {
+    await app.close();
+  }
+});
+test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    const action = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
+    const board = w.locator("canvas");
+    await action("新對局");
+    await action("AI 對弈");
+    await action("9 路");
+    await w.getByLabel("運算方式").selectOption("cpu");
+    await action("開始對弈");
+    await board.click();
+    await action("悔棋");
+    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await board.click();
+    await action("研究模式");
+    await expect(w.getByText("第 1 手", { exact: true })).toBeVisible();
+    await action("返回實戰");
+    await expect(w.getByText("2 手", { exact: true })).toBeVisible({
+      timeout: 40000,
+    });
+    await w.screenshot({ path: info.outputPath("ai.png") });
+    await action("悔棋");
+    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await action("新對局");
+    await action("我執白");
+    await w.getByLabel("棋力設定").selectOption("");
+    await w.getByLabel("搜尋次數").fill("5");
+    await action("開始對弈");
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible({
+      timeout: 30000,
+    });
+    await action("虛手");
+    await action("新對局");
+    await action("雙人對弈");
+    await action("開始對弈");
+    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await board.click();
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+test("找不到自訂引擎時保留棋局並切換 CPU", async ({}, info) => {
+  test.setTimeout(60000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    const action = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
+    await action("新對局");
+    await action("AI 對弈");
+    await w.getByLabel("運算方式").selectOption("custom");
+    await w.getByLabel("棋力設定").selectOption("");
+    await w.getByLabel("搜尋次數").fill("2");
+    await action("開始對弈");
+    await w.locator("canvas").click();
+    await expect(w.getByRole("alert")).toContainText("找不到");
+    await action("重新啟動");
+    await expect(w.getByRole("alert")).toContainText("找不到");
+    await action("切換 CPU");
+    await expect(w.getByText("2 手", { exact: true })).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(w.getByText("K10", { exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }) => {
+      Object.assign(dialog, { showMessageBoxSync: () => 1 });
+    });
+    const w = await app.firstWindow();
+    const button = (name: string) =>
+      w.getByRole("button", { name, exact: true });
+    const click = (name: string) => button(name).click({ timeout: 3500 });
+    const board = w.locator("canvas");
+    await board.click();
+    await click("AI 分析");
+    await w.getByLabel("分析引擎").selectOption("cpu");
+    await w.getByLabel("搜尋精度").selectOption("100");
+    await expect(w.locator(".suggestion").first()).toBeVisible({
+      timeout: 35000,
+    });
+    await expect(w.locator(".trend polyline").first()).toHaveAttribute(
+      "points",
+      /\d \d/,
+      { timeout: 15000 },
+    );
+    await click("地盤預測");
+    await expect(button("地盤預測")).toHaveAttribute("aria-pressed", "true");
+    await click("目差");
+    await w.screenshot({ path: info.outputPath("analysis.png") });
+    await w.locator(".suggestion").first().hover();
+    await expect(w.getByText(/變化預覽/)).toBeVisible();
+    await w.locator(".suggestion").first().click();
+    await expect(button("返回實戰")).toBeVisible();
+    await expect(w.getByText("第 2 手", { exact: true })).toBeVisible();
+    await click("返回實戰");
+    await click("AI 分析");
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await click("提示一手");
+    await expect(w.getByRole("status")).toContainText("推薦", {
+      timeout: 30000,
+    });
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+import { resolve } from "node:path";
+test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }, path) => {
+      Object.assign(dialog, {
+        showOpenDialog: async () => ({ filePaths: [path], canceled: false }),
+      });
+    }, resolve("example.sgf"));
+    const w = await app.firstWindow();
+    const click = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
+    await click("開啟棋譜");
+    await click("末手");
+    await click("AI 分析");
+    await w.getByLabel("分析引擎").selectOption("cpu");
+    await w.getByLabel("搜尋精度").selectOption("0");
+    await expect(w.locator(".trend polyline").first()).toHaveAttribute(
+      "points",
+      /^(\S+ ){6}\S+$/,
+      { timeout: 40000 },
+    );
+    await click("地盤預測");
+    await w.screenshot({ path: info.outputPath("curve.png") });
+    await click("棋譜樹");
+    await click("第 4 手 白 C3");
+    await click("展開分析");
+    await w.getByLabel("搜尋精度").selectOption("custom");
+    await w.getByLabel("搜尋次數上限").fill("20");
+    await expect(w.getByText(/分析完成/)).toBeVisible({ timeout: 25000 });
+    await expect(w.locator(".trend .line").first()).toContainText("第 4 手");
+    await click("AI 分析");
+    await expect(w.getByLabel("節點註解")).toHaveValue(/小目/);
+  } finally {
+    await app.close();
+  }
+});
+test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", async ({}, info) => {
+  test.setTimeout(120000);
+  const launch = () =>
+    _electron.launch({
+      executablePath: process.env.IGO_EXE,
+      args: [
+        ...(process.env.IGO_EXE ? [] : ["."]),
+        "--user-data-dir=" + info.outputPath("profile"),
+      ],
+    });
+  let app = await launch();
+  try {
+    let w = await app.firstWindow();
+    const click = (name: string) =>
+      w
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click({ timeout: 5000 });
+    await click("新對局");
+    await click("9 路");
+    await w.getByLabel("黑棋姓名").fill("秋山", { timeout: 3000 });
+    await click("開始對弈");
+    await w.locator("canvas").click();
+    await click("全局復盤");
+    await w.getByLabel("全域運算引擎").selectOption("cpu");
+    await w.getByLabel("復盤精度").selectOption("10");
+    await click("開始復盤");
+    await expect(w.getByText("復盤完成", { exact: true })).toBeVisible({
+      timeout: 35000,
+    });
+    await expect(w.getByLabel("復盤效能")).toContainText("CPU");
+    await expect(w.getByLabel("復盤效能")).toContainText("局面／秒");
+    await w.screenshot({ path: info.outputPath("review.png") });
+    await click("查看第 1 手");
+    await expect(w.getByText("第 0 手", { exact: true })).toBeVisible();
+    await click("返回實戰");
+    await app.close();
+    app = await launch();
+    w = await app.firstWindow();
+    await click("棋譜庫");
+    await w.getByLabel("搜尋棋手").fill("秋山");
+    await click("續弈");
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await click("全局復盤");
+    await w.getByLabel("復盤精度").selectOption("10");
+    await click("開始復盤");
+    await expect(w.getByText("快取 2 局面")).toBeVisible();
+    await expect(w.getByLabel("全域運算引擎")).toHaveValue("cpu");
+    await expect(w.getByLabel("復盤效能")).toHaveText("快取");
+    await click("關閉");
+    await click("虛手");
+    await click("虛手");
+    await click("AI 判斷死子");
+    await expect(w.getByText(/AI 建議/)).toBeVisible({ timeout: 35000 });
+    await expect(w.getByText(/AI 建議/)).toContainText("CPU");
+    await w.screenshot({ path: info.outputPath("score.png") });
+    await click("確認結果");
+    await click("棋譜庫");
+    await expect(w.getByRole("button", { name: "續弈" })).toHaveCount(0);
+    await click("關閉");
+    await click("新對局");
+    await w.getByLabel("計時方式").selectOption("fischer");
+    await w.getByLabel("基本時間（秒）").fill("2");
+    await click("開始對弈");
+    await expect(w.getByText("白勝（黑超時）").first()).toBeVisible({
+      timeout: 6000,
+    });
+  } finally {
+    await app.close();
+  }
+});
+test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回失誤前", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }, path) => {
+      Object.assign(dialog, {
+        showOpenDialog: async () => ({ filePaths: [path], canceled: false }),
+      });
+    }, resolve("example.sgf"));
+    const w = await app.firstWindow();
+    const click = (name: string) =>
+      w
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click({ timeout: 5000 });
+    await w.locator("canvas").click();
+    await click("悔棋");
+    await click("棋譜庫");
+    await expect(w.locator(".entry p").first()).toContainText("0 手");
+    await click("關閉");
+    await click("開啟棋譜");
+    await click("第 4 手 白 C3");
+    await click("全局復盤");
+    await w.getByLabel("復盤精度").selectOption("10");
+    await click("開始復盤");
+    await expect(w.getByText("復盤完成", { exact: true })).toBeVisible({
+      timeout: 45000,
+    });
+    await expect(w.locator("button.cols")).toHaveCount(6);
+    await expect(w.getByRole("button", { name: "查看第 4 手" })).toContainText(
+      "C3",
+    );
+    await w.screenshot({ path: info.outputPath("branch-review.png") });
+    await click("查看第 5 手");
+    await expect(w.getByLabel("節點註解")).toHaveValue(/小目/);
+  } finally {
+    await app.close();
+  }
+});
+import { cpSync } from "node:fs";
+test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
+  test.setTimeout(150000);
+  const gpu = process.env.IGO_TEST_GPU === "1";
+  const mode = gpu ? "gpu" : "cpu";
+  const label = gpu ? "OpenCL" : "CPU";
+  if (gpu)
+    cpSync(
+      ".tools/opencltuning",
+      info.outputPath("profile", "katago", "opencltuning"),
+      { recursive: true },
+    );
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    const click = (name: string) =>
+      w
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click({ timeout: 6000 });
+    await w.locator("canvas").click();
+    await w.getByTitle("棋盤設定").click();
+    await w.getByLabel("全域運算引擎").selectOption(mode);
+    await click("關閉");
+    await click("AI 分析");
+    await expect(w.getByLabel("分析引擎")).toHaveValue(mode);
+    await w.getByLabel("搜尋精度").selectOption("0");
+    await expect(w.locator(".suggestion").first()).toBeVisible({
+      timeout: 45000,
+    });
+    await click("全局復盤");
+    await expect(w.locator(".suggestion")).toHaveCount(0);
+    await expect(w.getByLabel("全域運算引擎")).toHaveValue(mode);
+    await w.getByLabel("復盤精度").selectOption("3000");
+    await click("開始復盤");
+    await expect(w.getByLabel("復盤效能")).toContainText("預估剩餘");
+    await click("停止復盤");
+    await w.getByLabel("復盤精度").selectOption("10");
+    await click("開始復盤");
+    await expect(w.getByText("復盤完成", { exact: true })).toBeVisible({
+      timeout: 45000,
+    });
+    await expect(w.getByLabel("復盤效能")).toContainText(label);
+    await w.screenshot({ path: info.outputPath("acceleration.png") });
+    await click("關閉");
+    await expect(w.locator(".suggestion").first()).toBeVisible({
+      timeout: 45000,
+    });
+    await expect(w.locator(".line.progress")).toContainText(label);
+    if (gpu) {
+      await click("AI 分析");
+      await w.getByTitle("棋盤設定").click();
+      await w.getByLabel("全域運算引擎").selectOption("auto");
+      await click("關閉");
+      await click("虛手");
+      await click("虛手");
+      await click("AI 判斷死子");
+      await expect(w.getByText(/AI 建議/)).toContainText("OpenCL", {
+        timeout: 45000,
+      });
+    }
+  } finally {
+    await app.close();
+  }
+});

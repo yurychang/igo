@@ -1,0 +1,110 @@
+import { test, expect } from "vitest";
+import { KataGo } from "../engine";
+import { start, play } from "./game";
+import { requestFor, reply, defaultAI } from "./ai";
+import { resolve } from "node:path";
+test.runIf(process.platform === "win32")(
+  "實際 CPU 進程可切換棋盤、處理讓子，並拒絕失效模型",
+  async () => {
+    const engine = new KataGo(resolve("engines"), process.cwd());
+    const opt = {
+      ...defaultAI,
+      backend: "cpu" as const,
+      rank: "",
+      visits: 2,
+      seconds: 1,
+    };
+    try {
+      for (const g of [start(9, "日本", 2), play(start(13), 0)]) {
+        const result = await engine.generate(requestFor(g, 0.5), opt);
+        expect(result.backend).toBe("CPU");
+        expect(play(g, reply(result.move, g.size)).moves).toBe(g.moves + 1);
+      }
+      await expect(
+        engine.generate(requestFor(start(19), 7.5), opt, {
+          model: resolve("missing.bin.gz"),
+        }),
+      ).rejects.toThrow(/模型/);
+    } finally {
+      engine.stop();
+    }
+  },
+  40000,
+);
+test.runIf(process.platform === "win32")(
+  "取消舊請求後可以在同一局面重新啟動人類棋風對弈",
+  async () => {
+    const engine = new KataGo(resolve("engines"), process.cwd());
+    const opt = {
+      ...defaultAI,
+      backend: "cpu" as const,
+      visits: 4,
+      seconds: 1,
+    };
+    const g = start(9);
+    try {
+      const stale = engine.generate(requestFor(g, 7.5), opt);
+      engine.cancel();
+      await expect(stale).rejects.toThrow("取消");
+      const result = await engine.generate(requestFor(g, 7.5), opt);
+      expect(play(g, reply(result.move, 9)).moves).toBe(1);
+    } finally {
+      engine.stop();
+    }
+  },
+  40000,
+);
+import { Analyzer } from "../analyzer";
+import { queryFor } from "./analysis";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+test.runIf(process.platform === "win32").each(["auto", "gpu"] as const)(
+  "%s在缺少 OpenCL 時改用 CPU 完成應手及分析",
+  async (backend) => {
+    const dir = mkdtempSync(resolve("test-results-gtp-"));
+    const engine = new KataGo(dir, dir);
+    try {
+      cpSync(resolve("engines/eigen"), resolve(dir, "eigen"), {
+        recursive: true,
+      });
+      cpSync(resolve("engines/igo.cfg"), resolve(dir, "igo.cfg"));
+      cpSync(resolve("engines/analysis.cfg"), resolve(dir, "analysis.cfg"));
+      const game = start(9);
+      const result = await engine.generate(
+        requestFor(game, 7.5),
+        { ...defaultAI, backend, rank: "", visits: 2 },
+        { model: resolve("engines/model.bin.gz") },
+      );
+      expect(result.backend).toBe("CPU");
+      expect(result.note).toContain("GPU 無法使用");
+      const analyzer = new Analyzer(dir, dir);
+      try {
+        const status = await new Promise<string>((resolveStatus, reject) => {
+          let latest = "";
+          analyzer.start(
+            {
+              id: "fallback",
+              backend,
+              query: queryFor(game, 7.5),
+              limit: 5,
+              samples: [],
+            },
+            { model: resolve("engines/model.bin.gz") },
+            (e) => {
+              if (e.error) reject(Error(e.error));
+              if (e.status) latest = e.status;
+              if (e.data && !e.data.isDuringSearch) resolveStatus(latest);
+            },
+          );
+        });
+        expect(status).toContain("CPU · GPU 不可用");
+      } finally {
+        analyzer.close();
+      }
+      expect(play(game, reply(result.move, 9)).moves).toBe(1);
+    } finally {
+      engine.stop();
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    }
+  },
+  40000,
+);

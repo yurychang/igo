@@ -1,0 +1,40 @@
+import type { Color } from "./game";
+export type Eval = {
+  black: number;
+  lead: number;
+  best?: number | "pass";
+  bestLead: number;
+};
+export function judge(
+  color: Color,
+  move: number | "pass",
+  before: Eval,
+  after: Eval,
+) {
+  const hit = move === before.best;
+  const sign = color === 1 ? 1 : -1;
+  const loss = hit ? 0 : Math.max(0, (before.bestLead - after.lead) * sign);
+  return {
+    color,
+    move,
+    hit,
+    loss,
+    delta: (after.black - before.black) * 100 * sign,
+    best: before.best,
+  };
+}
+export type Judgement = ReturnType<typeof judge>;
+export function grade(row: Judgement, limits: number[]) {
+  return row.hit ? 0 : 1 + limits.filter((n) => row.loss >= n).length;
+}
+export function summary(rows: Judgement[]) {
+  function avg(c: Color) {
+    const own = rows.filter((r) => r.color === c);
+    return own.reduce((v, r) => v + r.loss, 0) / Math.max(1, own.length);
+  }
+  return {
+    black: avg(1),
+    white: avg(2),
+    match: (rows.filter((r) => r.hit).length * 100) / Math.max(1, rows.length),
+  };
+}

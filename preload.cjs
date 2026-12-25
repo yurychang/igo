@@ -1,0 +1,37 @@
+const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("files", {
+  open: () => ipcRenderer.invoke("sgf:open"),
+  save: (text, id) => ipcRenderer.invoke("sgf:save", text, id),
+});
+contextBridge.exposeInMainWorld("ai", {
+  generate: (query, settings) =>
+    ipcRenderer.invoke("ai:generate", query, settings),
+  stop: () => ipcRenderer.send("ai:stop"),
+  cancel: () => ipcRenderer.send("ai:cancel"),
+  paths: () => ipcRenderer.invoke("ai:paths"),
+  choose: (key, reset) => ipcRenderer.invoke("ai:choose", key, reset),
+});
+contextBridge.exposeInMainWorld("analysis", {
+  start: (job) => ipcRenderer.invoke("analysis:start", job),
+  cancel: (id) => ipcRenderer.send("analysis:cancel", id),
+  close: () => ipcRenderer.send("analysis:close"),
+  subscribe: (cb) => {
+    const listener = (_, update) => cb(update);
+    ipcRenderer.on("analysis:update", listener);
+    return () => ipcRenderer.off("analysis:update", listener);
+  },
+});
+contextBridge.exposeInMainWorld("archive", {
+  save: (row) => ipcRenderer.invoke("library:save", row),
+  list: (name, date, result) =>
+    ipcRenderer.invoke("library:list", name, date, result),
+  get: (id) => ipcRenderer.invoke("library:get", id),
+  evaluate: (id, query, visits, backend) =>
+    ipcRenderer.invoke("library:evaluate", id, query, visits, backend),
+  subscribe: (cb) => {
+    const listener = (_, update) => cb(update);
+    ipcRenderer.on("library:status", listener);
+    return () => ipcRenderer.off("library:status", listener);
+  },
+  cancel: (id) => ipcRenderer.send("library:cancel", id),
+});

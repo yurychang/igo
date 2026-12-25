@@ -1,0 +1,33 @@
+{
+  "name": "igo-desktop",
+  "version": "0.5.1",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "preview:win": "pnpm build && node preview.mjs",
+    "build": "tsc --noEmit && tsc -p tsconfig.main.json && vite build",
+    "start": "pnpm build && electron .",
+    "test": "vitest run --dir src",
+    "test:e2e": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "lucide-react": "^0.560.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58",
+    "@tailwindcss/vite": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "electron": "^41",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4",
+    "typescript": "~5.9.3",
+    "vite": "^7",
+    "vitest": "^4"
+  }
+}
