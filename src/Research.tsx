@@ -6,6 +6,7 @@ import {
   ChevronsRight,
   GitBranch,
   FilePenLine,
+  LocateFixed,
 } from "lucide-react";
 import { coordinate } from "./Board";
 import { Winner } from "./Winner";
@@ -36,7 +37,15 @@ function title(n: Position) {
     );
   return n.parent ? "局面設定" : "起點";
 }
-function Tree({ s, select }: { s: Study; select: (p: Position) => void }) {
+function Tree({
+  s,
+  select,
+  locate,
+}: {
+  s: Study;
+  select: (p: Position) => void;
+  locate: number;
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   const rows = treeRows(s);
   const locations = new Map(
@@ -47,6 +56,10 @@ function Tree({ s, select }: { s: Study; select: (p: Position) => void }) {
   useLayoutEffect(() => {
     ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [s.current, width, height]);
+  useLayoutEffect(() => {
+    if (locate)
+      ref.current?.scrollIntoView({ block: "center", inline: "center" });
+  }, [locate]);
   return (
     <div className="tree" aria-label="棋譜樹">
       <div style={{ width, height, position: "relative" }}>
@@ -139,6 +152,7 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
     g = p.game,
     root = s.root.props;
   const [number, setNumber] = useState("");
+  const [locate, find] = useState(0);
   const go = (n: Position) => r.edit(() => (s.current = n));
   const parent = p.parent;
   const siblings = parent?.children ?? [];
@@ -149,10 +163,16 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
           <GitBranch size={19} />
           {g.moves} 手{r.dirty ? " *" : ""}
         </span>
-        <button onClick={details}>
-          <FilePenLine />
-          棋譜資訊
-        </button>
+        <div className="flex gap-1">
+          <button onClick={() => find(locate + 1)}>
+            <LocateFixed />
+            目前位置
+          </button>
+          <button onClick={details}>
+            <FilePenLine />
+            棋譜資訊
+          </button>
+        </div>
       </div>
       <div className="players" title={root.EV?.[0]}>
         {root.PB?.[0] || "黑棋"}
@@ -161,7 +181,7 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
         {root.PW?.[0] || "白棋"}
         <Winner won={!!root.RE?.[0]?.startsWith("W")} /> · {g.captures[2]} 提
       </div>
-      <Tree s={s} select={go} />
+      <Tree s={s} select={go} locate={locate} />
       <div className="nav">
         <button aria-label="首手" disabled={!parent} onClick={() => go(s.root)}>
           <ChevronsLeft />

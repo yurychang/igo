@@ -77,6 +77,15 @@ function Trend({
             strokeDasharray={t === 40 ? "4 3" : ""}
           />
         ))}
+        {curve.length > 1 && current >= from && current <= from + span && (
+          <path
+            className="now"
+            d={"M" + x(current) + " 2V78"}
+            stroke="var(--text)"
+            strokeWidth="1"
+            opacity="0.6"
+          />
+        )}
         {[true, false].map((black) => (
           <g
             key={String(black)}

@@ -423,6 +423,23 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
       timeout: 45000,
     });
     await w.getByRole("button", { name: /只看失誤/ }).click();
+    // 長清單只在側邊欄內捲動，頁面本身不跑版
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].setSize(920, 680),
+    );
+    await expect
+      .poll(() =>
+        w.evaluate(() => {
+          const d = document.documentElement;
+          const body = document.querySelector(".analysis-body")!;
+          return [
+            d.scrollHeight - d.clientHeight,
+            body.scrollHeight > body.clientHeight,
+          ];
+        }),
+      )
+      .toEqual([0, true]);
+    await expect(w.locator(".trend path.now")).toHaveCount(1);
     await expect(w.locator("button.cols")).toHaveCount(6);
     await expect(w.getByRole("button", { name: "查看第 4 手" })).toContainText(
       "C3",
