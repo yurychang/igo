@@ -8,7 +8,7 @@
 
 | 路徑 | 內容 |
 | --- | --- |
-| `igo.sqlite`、`igo.sqlite-wal`、`igo.sqlite-shm` | 棋譜庫、可續弈的實戰與復盤快取 |
+| `igo.sqlite`、`igo.sqlite-wal`、`igo.sqlite-shm` | 棋譜庫、可續弈的實戰、復盤結果與快取 |
 | `Local Storage` | 主題、音效、座標、運算引擎等偏好 |
 | `katago` | 自訂引擎與模型路徑（`paths.json`）及引擎工作檔 |
 | `updates` | 下載的安裝檔，不需備份 |

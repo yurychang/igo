@@ -57,6 +57,14 @@ test("復盤從實際行棋方判斷損失與勝率，最佳手優先，分界�
   expect(summary([hit, miss])).toEqual({ black: 0, white: 6, match: 50 });
 });
 import { Archive } from "../archive";
+test("復盤結果依路線保存並可覆寫", () => {
+  const db = new Archive(":memory:");
+  expect(db.review("a")).toBeUndefined();
+  db.saveReview("a", "1");
+  db.saveReview("a", "2");
+  expect(db.review("a")).toBe("2");
+  db.close();
+});
 test("SQLite 同局更新，依日期棋手與勝負查詢，復盤依局面及搜尋深度快取", () => {
   const db = new Archive(":memory:");
   const row = {

@@ -20,6 +20,7 @@ export class Archive {
    CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY,date TEXT,black TEXT,white TEXT,moves INTEGER,result TEXT,sgf TEXT,snapshot TEXT,updated INTEGER);
    CREATE INDEX IF NOT EXISTS played ON games(date,result);
    CREATE TABLE IF NOT EXISTS evaluations(position TEXT,visits INTEGER,data TEXT,PRIMARY KEY(position,visits));
+   CREATE TABLE IF NOT EXISTS reviews(line TEXT PRIMARY KEY, data TEXT);
   `);
   }
   save(row: Entry) {
@@ -55,6 +56,15 @@ export class Archive {
   get(id: string) {
     return this.db.prepare("SELECT * FROM games WHERE id=?").get(id) as
       Entry | undefined;
+  }
+  review(line: string) {
+    return this.db.prepare("SELECT data FROM reviews WHERE line=?").get(line)
+      ?.data as string | undefined;
+  }
+  saveReview(line: string, data: string) {
+    this.db
+      .prepare("INSERT OR REPLACE INTO reviews VALUES(?,?)")
+      .run(line, data);
   }
   lookup(key: string, visits: number) {
     return this.db

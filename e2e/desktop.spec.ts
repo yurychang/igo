@@ -359,6 +359,11 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await w.getByLabel("搜尋棋手").fill("秋山");
     await click("續弈");
     await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    // 重啟後不按開始復盤即顯示上次結果
+    await w.getByRole("tab", { name: "AI 分析" }).click();
+    await expect(w.getByText("已載入上次復盤 · 每局面 10 次")).toBeVisible();
+    await expect(w.getByText("1 / 1 手")).toBeVisible();
+    await w.getByRole("tab", { name: "對局資訊" }).click();
     await w.getByRole("tab", { name: "AI 分析" }).click();
     await w.getByLabel("復盤精度").selectOption("10");
     await click("開始復盤");

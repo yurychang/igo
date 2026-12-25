@@ -198,6 +198,8 @@ function connectArchive(
   ipc.handle("library:list", (_, name, date, result) =>
     db.list(name, date, result),
   );
+  ipc.handle("review:get", (_, line) => db.review(line));
+  ipc.handle("review:save", (_, line, data) => db.saveReview(line, data));
   ipc.handle("library:find", (_, sgf) => db.find(sgf));
   ipc.handle("library:get", (_, id) => db.get(id));
   const root = engineRoot();

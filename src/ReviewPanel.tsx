@@ -31,13 +31,19 @@ const names = ["最佳手", "好手", "疑問手", "失誤", "大失誤"];
 type Row = Judgement & { node: Position };
 // 復盤的對象：棋譜樹，以及它所屬的實戰局面
 type Subject = { study: Study; live?: Game };
+type Point = { move: number; black: number };
+type Saved = { visits: number; rows: Judgement[]; points: Point[] };
+// 以分支末端的完整棋步、規則與貼目識別一條路線
+function keyOf(end: Game, komi: number) {
+  return JSON.stringify(queryFor(end, komi));
+}
 export function useReview(r: Research, live: Game) {
   const { config, date, backend } = useMatch();
   const [subject, setSubject] = useState<Subject>();
   const [visits, setVisits] = useState(30);
   const [limits, adjust] = useState(reviewLimits);
   const [results, set] = useState<Row[]>([]);
-  const [points, plot] = useState<{ move: number; black: number }[]>([]);
+  const [points, plot] = useState<Point[]>([]);
   const [total, size] = useState(0);
   const [busy, wait] = useState(false),
     [message, say] = useState("");
@@ -71,6 +77,34 @@ export function useReview(r: Research, live: Game) {
   useEffect(() => {
     if (busy && !valid) cancel();
   }, [busy, valid]);
+  // 目前路線復盤過就直接載入，不必重算
+  useEffect(() => {
+    if (busy || valid) return;
+    const study =
+      r.study ??
+      fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
+    const steps = line(study.current);
+    if (!steps.length) return;
+    const komi = Number(study.root.props.KM?.[0] ?? 0);
+    let current = true;
+    window.archive
+      .review(keyOf(steps.at(-1)!.game, komi))
+      .then((data) => {
+        if (!current || !data) return;
+        const saved = JSON.parse(data) as Saved;
+        reset();
+        setSubject({ study, live: r.study ? r.source : live });
+        setVisits(saved.visits);
+        size(steps.length);
+        set(saved.rows.map((row, i) => ({ ...row, node: steps[i] })));
+        plot(saved.points);
+        say(`已載入上次復盤 · 每局面 ${saved.visits} 次`);
+      })
+      .catch((e) => say(e.message));
+    return () => {
+      current = false;
+    };
+  }, [busy, valid, live, r.study, r.study?.current]);
   function reset() {
     showEngine("");
     setSpeed(0);
@@ -107,9 +141,14 @@ export function useReview(r: Research, live: Game) {
       };
     });
     const total = new Set(plan.flatMap((p) => [p.before, p.g])).size;
+    const key = keyOf(steps.at(-1)!.game, komi);
     const evaluations = new Map<Game, Eval>();
     const output: Row[] = [],
-      curve: { move: number; black: number }[] = [];
+      curve: Point[] = [];
+    // 中途停止時，不以較短的結果蓋掉先前較完整的紀錄
+    const stored = await window.archive.review(key);
+    const kept = stored ? (JSON.parse(stored) as Saved).rows.length : 0;
+    if (id !== job.current) return;
     wait(true);
     say("分析中");
     async function evaluate(g: Game) {
@@ -156,6 +195,15 @@ export function useReview(r: Research, live: Game) {
         curve.push({ move: g.moves, black: after.black });
         set([...output]);
         plot([...curve]);
+        if (output.length >= kept)
+          await window.archive.saveReview(
+            key,
+            JSON.stringify({
+              visits,
+              rows: output.map(({ node, ...row }) => row),
+              points: curve,
+            } satisfies Saved),
+          );
       }
       say("復盤完成");
     } catch (e) {
@@ -203,7 +251,6 @@ export function useReview(r: Research, live: Game) {
     cancel,
     precision(v: number) {
       setVisits(v);
-      reset();
     },
     threshold(i: number, value: number) {
       const next = limits.slice();
