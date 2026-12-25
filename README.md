@@ -8,9 +8,9 @@ iGo v0.6.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 ## Windows 安裝
 
-1. 執行 `release/windows/0.6.2/iGo-Setup-0.6.2-x64.exe`，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
-2. 安裝完成後從開始功能表開啟「iGo 圍棋」。本機建置未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
-3. 也可以開啟 `release/windows/0.6.2/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
+1. 從 [GitHub Releases](https://github.com/yurychang/igo/releases/tag/v0.6.2) 下載並執行 [iGo-Setup-0.6.2-x64.exe](https://github.com/yurychang/igo/releases/download/v0.6.2/iGo-Setup-0.6.2-x64.exe)，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
+2. 安裝完成後從開始功能表開啟「iGo 圍棋」。此版本未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
+3. 自行建置後也可以開啟 `release/windows/0.6.2/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
 4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/RELEASE.md)。棋譜庫位於 `%APPDATA%\iGo 圍棋\igo.sqlite`，備份前請先關閉程式。
 
 ![Windows 對局畫面](docs/desktop-preview.png)

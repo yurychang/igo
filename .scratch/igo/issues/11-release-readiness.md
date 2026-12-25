@@ -15,4 +15,8 @@ Blocked by: 08, 09
 
 ## Comments
 
+依使用者決定暫不簽章。[v0.6.2](https://github.com/yurychang/igo/releases/tag/v0.6.2) 已由提交 `76237ee` 發布至 GitHub Releases，標記為 Latest，隨附校驗檔和第三方聲明。Windows x64 安裝檔 SHA-256 為 `4D044B19406B9CB78ABB86BD6A9CF26F115B982BD76C758F2A096978961FED66`。三項附件的大小和雜湊均與本機一致。
+
+打包版自動、手動查詢通過。使用 v0.6.2 更新模組模擬較低版號，實際匿名下載並通過安裝前複驗。未執行安裝。專案授權、完整第三方及模型條款審查與[安裝驗收](09-installation-testing.md)仍待完成。
+
 [返回任務索引](../map.md)

@@ -16,7 +16,7 @@
 | 08 | 7 提案 | [全專案品質審查](issues/08-quality-review.md) | open | none |
 | 09 | 發布驗收 | [Windows 安裝與升級驗證](issues/09-installation-testing.md) | open | none |
 | 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
-| 11 | 發布前 | [授權、簽章和發布決策](issues/11-release-readiness.md) | open | 08, 09 |
+| 11 | 發布追蹤 | [授權、簽章和發布決策（v0.6.2 已發布）](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
 | 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |
 | 14 | 0.6.2 | [公開前檢查與免登入更新](issues/14-public-updates.md#answer) | resolved | none |

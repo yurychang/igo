@@ -1,9 +1,10 @@
 # iGo 版本紀錄
 
-版本依交付紀錄整理。Git 從 v0.5.1 開始，以下為本機建置紀錄。正式發布與 Git 標籤需另行確認。
+版本依交付紀錄整理。Git 從 v0.5.1 開始。
 
-## v0.6.2 · 本機建置
+## [v0.6.2](https://github.com/yurychang/igo/releases/tag/v0.6.2) · Windows x64 正式發布
 
+- 首次發布未簽章安裝檔、SHA-256 校驗檔和第三方授權聲明。
 - Windows 直接查詢公開 GitHub Releases，移除 GitHub CLI 和帳號需求。限制下載轉址，保留安裝前 SHA-256 複驗。
 - 升級 Electron 至 42.11.18，修補 tar、minimatch 與 semver 依賴。
 
