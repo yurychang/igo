@@ -21,3 +21,4 @@
 | 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |
 | 14 | 0.6.2 | [公開前檢查與免登入更新](issues/14-public-updates.md#answer) | resolved | none |
 | 15 | 0.6.2 | [公開專案文件與狀態同步](issues/15-public-project-docs.md#answer) | resolved | none |
+| 16 | 未發布 | [對局介面調整與研究自動儲存](issues/16-match-ui-autosave.md#answer) | resolved | none |

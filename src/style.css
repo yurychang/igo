@@ -188,7 +188,7 @@ aside {
   flex-direction: column;
 }
 button.fold {
-  margin: auto -1px auto -20px !important;
+  margin: auto 0 auto -20px !important;
   background: var(--panel) !important;
   min-width: 20px;
   height: 56px;
@@ -226,13 +226,22 @@ em:before {
   content: "·";
   margin-right: 7px;
 }
+.versus {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  flex: none;
+}
 .player {
-  gap: 10px;
-  padding: 17px 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 8px;
+  line-height: 1.35;
   background: var(--tile);
   border-radius: 12px;
   border: 1px solid var(--line);
-  margin-bottom: 10px;
 }
 .player.current,
 button[aria-pressed="true"] {
@@ -240,7 +249,6 @@ button[aria-pressed="true"] {
   border-color: var(--accent);
 }
 .player span {
-  margin-left: auto;
   color: var(--muted);
   font-size: 14px;
 }
@@ -257,8 +265,9 @@ button[aria-pressed="true"] {
   box-shadow: 0 2px 4px #0005;
 }
 .player .stone {
-  width: 36px;
-  height: 36px;
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
 }
 .c1 {
   background: radial-gradient(
@@ -631,7 +640,7 @@ dialog:has(.engineOptions) select {
     padding-block: 12px;
   }
   aside:has(.bot) .player {
-    padding-block: 8px;
+    padding-block: 4px;
   }
   aside:has(.bot) .meta {
     margin: 8px 0;
@@ -704,16 +713,8 @@ kbd {
 .match-panel .log {
   min-height: 108px;
 }
-.player .stone,
-.player small,
-.player span {
-  flex: none;
-}
 .player.current {
-  box-shadow: inset 3px 0 var(--accent);
-}
-.player small {
-  font-size: 12px;
+  box-shadow: inset 0 3px var(--accent);
 }
 .player span {
   white-space: nowrap;
@@ -751,7 +752,7 @@ footer {
     padding: 14px;
   }
   .match-panel .player {
-    padding: 10px 12px;
+    padding: 6px 8px;
   }
   .match-panel .meta {
     margin: 8px 0 12px;

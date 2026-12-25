@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld("archive", {
   list: (name, date, result) =>
     ipcRenderer.invoke("library:list", name, date, result),
   get: (id) => ipcRenderer.invoke("library:get", id),
+  find: (sgf) => ipcRenderer.invoke("library:find", sgf),
   evaluate: (id, query, visits, backend) =>
     ipcRenderer.invoke("library:evaluate", id, query, visits, backend),
   subscribe: (cb) => {

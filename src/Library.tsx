@@ -30,7 +30,11 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
       if (live) {
         r.leave();
         useMatch.getState().load(row);
-      } else if (!r.loadStudy(new Study(row.sgf))) return;
+      } else if (
+        // 實戰紀錄另存研究副本，避免試下覆蓋實戰
+        !r.loadStudy(new Study(row.sgf), row.snapshot ? undefined : row.id)
+      )
+        return;
       close();
     } catch (e) {
       report((e as Error).message);

@@ -178,7 +178,7 @@ div.cols {
   color: var(--muted);
 }
 .player strong {
-  max-width: 100px;
+  max-width: 100%;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;

@@ -9,6 +9,7 @@ declare global {
       save: (row: Entry) => Promise<void>;
       list: (name: string, date: string, result: string) => Promise<Listing[]>;
       get: (id: string) => Promise<Entry>;
+      find: (sgf: string) => Promise<string | undefined>;
       evaluate: (
         id: string,
         q: AnalysisQuery,

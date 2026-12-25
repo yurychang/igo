@@ -198,6 +198,7 @@ function connectArchive(
   ipc.handle("library:list", (_, name, date, result) =>
     db.list(name, date, result),
   );
+  ipc.handle("library:find", (_, sgf) => db.find(sgf));
   ipc.handle("library:get", (_, id) => db.get(id));
   const root = engineRoot();
   // A short review or dead-stone query may finish on CPU before a tuned GPU loads.

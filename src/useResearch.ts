@@ -13,7 +13,20 @@ declare global {
     };
   }
 }
-type Workspace = { study: Study; source?: Game; file?: FileRef; saved: string };
+type Workspace = {
+  study: Study;
+  source?: Game;
+  end?: Study["current"];
+  file?: FileRef;
+  // 棋譜庫中的識別碼與已寫入的內容
+  id: string;
+  synced: string;
+  // 匯出檔案中的內容
+  saved: string;
+};
+export function finished(game: Game) {
+  return !["對弈中", "待計分"].includes(game.status);
+}
 export function useResearch(
   live: Game,
   komi: number,
@@ -29,10 +42,23 @@ export function useResearch(
   const [label, setLabel] = useState("A");
   const [busy, setBusy] = useState(false);
   const study = active ? doc?.study : undefined;
-  const dirty = useMemo(
-    () => !!doc && doc.study.save() !== doc.saved,
-    [doc, revision],
-  );
+  const [failed, fail] = useState(false);
+  const text = useMemo(() => doc?.study.save(), [doc, revision]);
+  useEffect(() => {
+    if (!doc || text === undefined || text === doc.synced) return;
+    doc.synced = text;
+    window.archive.save(studyEntry(doc.study, doc.id)).then(
+      () => fail(false),
+      (e) => {
+        fail(true);
+        window.dispatchEvent(
+          new CustomEvent("save-error", { detail: e.message }),
+        );
+      },
+    );
+  }, [doc, text]);
+  // 沒有匯出檔案的研究只靠棋譜庫保存，寫入成功即無待存內容
+  const dirty = !!doc && text !== doc.saved && (!!doc.file || failed);
   useEffect(() => {
     if (!dirty) return;
     const stop = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -53,16 +79,20 @@ export function useResearch(
       notify((e as Error).message);
     }
   }
-  function replace(next: Workspace) {
+  function replace(
+    next: Omit<Workspace, "id" | "synced">,
+    id: string = crypto.randomUUID(),
+  ) {
     if (dirty && !window.confirm("目前研究尚未儲存，確定放棄變更？"))
       return false;
-    setDoc(next);
+    fail(false);
+    setDoc({ ...next, id, synced: next.saved });
     setActive(true);
     choose("move");
     return true;
   }
-  function loadStudy(next: Study) {
-    return replace({ study: next, saved: next.save() });
+  function loadStudy(next: Study, id?: string) {
+    return replace({ study: next, saved: next.save() }, id);
   }
   function branch(p: number | "pass") {
     edit(() => {
@@ -84,9 +114,10 @@ export function useResearch(
         return;
       }
       const s = liveStudy();
-      const saved = s.save();
+      const saved = s.save(),
+        end = s.current;
       s.move(p);
-      replace({ study: s, source: live, saved });
+      replace({ study: s, source: live, end, saved });
     });
   }
   function enter() {
@@ -95,7 +126,7 @@ export function useResearch(
       return;
     }
     const s = liveStudy();
-    replace({ study: s, source: live, saved: s.save() });
+    replace({ study: s, source: live, end: s.current, saved: s.save() });
   }
   async function fileAction(fn: () => Promise<void>) {
     if (busy) return;
@@ -114,8 +145,11 @@ export function useResearch(
       if (!result) return;
       const { text, ...file } = result;
       const s = new Study(text);
-      if (replace({ study: s, file, saved: s.save() }))
-        await window.archive.save(studyEntry(s, crypto.randomUUID()));
+      const entry = studyEntry(s, crypto.randomUUID());
+      // 重複匯入相同內容時沿用同一筆紀錄
+      entry.id = (await window.archive.find(entry.sgf)) ?? entry.id;
+      if (replace({ study: s, file, saved: entry.sgf }, entry.id))
+        await window.archive.save(entry);
     });
   const save = (as = false) =>
     fileAction(async () => {
@@ -127,7 +161,6 @@ export function useResearch(
       if (!file) return;
       if (study) {
         setDoc({ ...doc!, file, saved: text });
-        await window.archive.save(studyEntry(study, crypto.randomUUID()));
       }
       notify("已儲存 " + file.name);
     });
@@ -170,6 +203,11 @@ export function useResearch(
   return {
     study,
     dirty,
+    ending:
+      !!study &&
+      doc!.source === live &&
+      finished(live) &&
+      study.current === doc!.end,
     tool,
     choose,
     label,

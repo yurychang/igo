@@ -37,6 +37,11 @@ export class Archive {
         Date.now(),
       );
   }
+  find(sgf: string) {
+    return this.db
+      .prepare("SELECT id FROM games WHERE sgf=? AND snapshot=''")
+      .get(sgf)?.id as string | undefined;
+  }
   list(player = "", date = "", result = "") {
     return this.db
       .prepare(

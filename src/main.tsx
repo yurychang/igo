@@ -218,7 +218,7 @@ function stoneSound() {
   o.stop(ctx.currentTime + 0.09);
 }
 import { Panel, Details } from "./Research";
-import { useResearch } from "./useResearch";
+import { useResearch, finished } from "./useResearch";
 import { marks } from "./study";
 import { FolderOpen, Save, GitBranch, ArrowLeft } from "lucide-react";
 import { useAnalysis } from "./useAnalysis";
@@ -249,6 +249,7 @@ function App() {
   }, [view, sound]);
   const [message, tell] = useState("");
   const timer = useRef<number>(0);
+  const id = useMatch((state) => state.id);
   const close = () => setModal("");
   function notify(msg: string) {
     clearTimeout(timer.current);
@@ -275,6 +276,15 @@ function App() {
     window.addEventListener("save-error", fn);
     return () => window.removeEventListener("save-error", fn);
   }, []);
+  const seen = useRef({ id, status: live.status });
+  useEffect(() => {
+    const prior = seen.current;
+    seen.current = { id, status: live.status };
+    if (prior.id !== id || prior.status === live.status || !finished(live) || s)
+      return;
+    r.enter();
+    notify("對局結束：" + live.status + "，已進入研究模式");
+  }, [id, live]);
   const bot = useOpponent(paused, () => {
     if (sound) stoneSound();
   });
@@ -481,11 +491,13 @@ function App() {
           >
             <span className="flex items-center gap-2">
               <i className={"stone c" + g.turn} />
-              {!s && bot.thinking
-                ? "AI 思考中…"
-                : active
-                  ? turn + "棋行棋"
-                  : g.status}
+              {r.ending
+                ? live.status
+                : !s && bot.thinking
+                  ? "AI 思考中…"
+                  : active
+                    ? turn + "棋行棋"
+                    : g.status}
             </span>
             <span className="grow" />
             <AnalysisButtons a={a} disabled={!active || (bot.turn && !s)} />
@@ -577,37 +589,37 @@ function App() {
                   <span>貼 {config.komi} 目</span>
                   {config.handicap > 0 && <span>讓 {config.handicap} 子</span>}
                 </div>
-                {[1, 2].map((color) => (
-                  <div
-                    key={color}
-                    className={
-                      "player " + (active && color === g.turn ? "current" : "")
-                    }
-                  >
-                    <i className={"stone c" + color} />
-                    <strong
-                      title={
-                        config.ai?.color === color
-                          ? "KataGo"
-                          : color === 1
-                            ? config.black
-                            : config.white
+                <div className="versus">
+                  {[1, 2].map((color) => (
+                    <div
+                      key={color}
+                      className={
+                        "player " +
+                        (active && color === g.turn ? "current" : "")
                       }
                     >
-                      {config.ai?.color === color
-                        ? "KataGo"
-                        : color === 1
-                          ? config.black || "黑棋"
-                          : config.white || "白棋"}
-                    </strong>
-                    {active && color === g.turn && (
-                      <small>{bot.thinking ? "思考中" : "行棋中"}</small>
-                    )}
-                    <span>
-                      提子 <b>{g.captures[color]}</b>
-                    </span>
-                  </div>
-                ))}
+                      <i className={"stone c" + color} />
+                      <strong
+                        title={
+                          config.ai?.color === color
+                            ? "KataGo"
+                            : color === 1
+                              ? config.black
+                              : config.white
+                        }
+                      >
+                        {config.ai?.color === color
+                          ? "KataGo"
+                          : color === 1
+                            ? config.black || "黑棋"
+                            : config.white || "白棋"}
+                      </strong>
+                      <span>
+                        提子 <b>{g.captures[color]}</b>
+                      </span>
+                    </div>
+                  ))}
+                </div>
                 {config.ai && (
                   <OpponentStatus state={bot} settings={() => setModal("ai")} />
                 )}

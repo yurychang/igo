@@ -589,3 +589,68 @@ test("軟體更新可停用並記住偏好，手動檢查公開發行來源", as
     await app.close();
   }
 });
+test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋譜自動儲存", async ({}, info) => {
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }, path) => {
+      Object.assign(dialog, {
+        showOpenDialog: async () => ({ filePaths: [path], canceled: false }),
+        showMessageBoxSync: () => 1,
+      });
+    }, resolve("example.sgf"));
+    const w = await app.firstWindow();
+    // 匯出檔尚未更新時開啟其他棋譜會先詢問
+    w.on("dialog", (dialog) => dialog.accept());
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].maximize(),
+    );
+    await expect(w.locator("canvas")).toBeVisible();
+    const click = (name: string) =>
+      w
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click({ timeout: 5000 });
+    const [black, white] = await Promise.all(
+      [0, 1].map((i) => w.locator(".player").nth(i).boundingBox()),
+    );
+    expect(white!.y).toBe(black!.y);
+    expect(white!.x).toBeGreaterThan(black!.x);
+    await w.getByTitle("收合面板").click();
+    expect(
+      await w.evaluate(() => {
+        const d = document.documentElement;
+        return [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight];
+      }),
+    ).toEqual([0, 0]);
+    await w.getByTitle("展開面板").click();
+    await w.locator("canvas").click();
+    await click("認輸");
+    await click("確認認輸");
+    await expect(w.locator(".research")).toBeVisible();
+    await expect(w.locator("footer")).toContainText("黑勝（白認輸）");
+    await click("返回實戰");
+    await expect(w.locator(".match-panel")).toBeVisible();
+
+    await click("開啟棋譜");
+    await w.getByLabel("節點註解").fill("自動儲存註解");
+    await click("返回實戰");
+    await click("開啟棋譜");
+    await click("棋譜庫");
+    // 實戰一筆、含註解的匯入一筆、原始內容重新匯入一筆
+    await expect(w.locator(".entry")).toHaveCount(3);
+    // 依更新時間排序：實戰（開啟棋譜庫時存檔）、重新匯入、含註解
+    await w.locator(".entry").nth(2).getByRole("button").last().click();
+    await expect(w.getByLabel("節點註解")).toHaveValue("自動儲存註解");
+    await click("開啟棋譜");
+    await click("棋譜庫");
+    await expect(w.locator(".entry")).toHaveCount(3);
+  } finally {
+    await app.close();
+  }
+});
