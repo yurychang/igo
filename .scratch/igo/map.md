@@ -14,7 +14,7 @@
 | 06 | 5.1 | [GPU 加速與程序管理](issues/06-gpu-acceleration.md#answer) | resolved | none |
 | 07 | 6 | [介面、效能和 Windows 打包](issues/07-windows-packaging.md#answer) | resolved | none |
 | 08 | 7 提案 | [全專案品質審查](issues/08-quality-review.md) | open | none |
-| 09 | 發布驗收 | [Windows 安裝與升級驗證](issues/09-installation-testing.md) | open | none |
+| 09 | 發布驗收 | [Windows 安裝與升級驗證（已驗證 Windows 11 本機安裝）](issues/09-installation-testing.md) | open | none |
 | 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
 | 11 | 發布追蹤 | [授權、簽章和發布決策（v0.6.2 已發布）](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
