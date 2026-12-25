@@ -634,8 +634,14 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await click("確認認輸");
     await expect(w.locator(".research")).toBeVisible();
     await expect(w.locator("footer")).toContainText("黑勝（白認輸）");
+    await expect(w.locator(".players .trophy")).toHaveCount(1);
     await click("返回實戰");
     await expect(w.locator(".match-panel")).toBeVisible();
+    await expect(w.locator(".player").nth(0).locator(".trophy")).toBeVisible();
+    await expect(w.locator(".player").nth(1).locator(".trophy")).toHaveCount(0);
+    await click("棋譜庫");
+    await expect(w.locator(".entry .trophy")).toHaveCount(1);
+    await click("關閉");
 
     await click("開啟棋譜");
     await w.getByLabel("節點註解").fill("自動儲存註解");

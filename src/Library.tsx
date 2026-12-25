@@ -4,6 +4,7 @@ import type { Listing } from "../archive";
 import { Study } from "./study";
 import type { Research } from "./useResearch";
 import { studyEntry } from "./records";
+import { Winner } from "./Winner";
 
 export function Library({ r, close }: { r: Research; close: () => void }) {
   const [rows, list] = useState<Listing[]>([]);
@@ -91,7 +92,10 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
         <div className="entry" key={row.id}>
           <div>
             <strong>
-              {row.black}　對　{row.white}
+              {row.black}
+              <Winner won={row.result.startsWith("B")} />
+              　對　{row.white}
+              <Winner won={row.result.startsWith("W")} />
             </strong>
             <p>
               {row.date} · {row.moves} 手 ·{" "}

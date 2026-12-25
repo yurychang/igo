@@ -32,6 +32,7 @@ import { Clocks, TimeControls } from "./TimeControls";
 import { useScore } from "./Adjudication";
 import { ReviewPanel } from "./ReviewPanel";
 import { Library } from "./Library";
+import { Winner } from "./Winner";
 import { LibraryBig, ChartNoAxesCombined } from "lucide-react";
 
 function Modal({
@@ -599,21 +600,28 @@ function App() {
                       }
                     >
                       <i className={"stone c" + color} />
-                      <strong
-                        title={
-                          config.ai?.color === color
+                      <div className="name">
+                        <strong
+                          title={
+                            config.ai?.color === color
+                              ? "KataGo"
+                              : color === 1
+                                ? config.black
+                                : config.white
+                          }
+                        >
+                          {config.ai?.color === color
                             ? "KataGo"
                             : color === 1
-                              ? config.black
-                              : config.white
-                        }
-                      >
-                        {config.ai?.color === color
-                          ? "KataGo"
-                          : color === 1
-                            ? config.black || "黑棋"
-                            : config.white || "白棋"}
-                      </strong>
+                              ? config.black || "黑棋"
+                              : config.white || "白棋"}
+                        </strong>
+                        <Winner
+                          won={g.status.startsWith(
+                            color === 1 ? "黑勝" : "白勝",
+                          )}
+                        />
+                      </div>
                       <span>
                         提子 <b>{g.captures[color]}</b>
                       </span>

@@ -264,6 +264,20 @@ button[aria-pressed="true"] {
   border-radius: 100%;
   box-shadow: 0 2px 4px #0005;
 }
+.player .name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.trophy {
+  display: inline;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  vertical-align: -2px;
+  color: #e5a93d;
+}
 .player .stone {
   grid-row: span 2;
   width: 30px;
