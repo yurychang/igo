@@ -10,6 +10,7 @@ export type Overlay = {
   dead?: number[];
   metric: "rate" | "lead";
   preview?: Candidate;
+  next?: { point: number | "pass"; color: 1 | 2 };
 };
 export type View = {
   coords: boolean;
@@ -212,6 +213,25 @@ function draw(
           : (m.lead > 0 ? "+" : "") + m.lead.toFixed(1);
       c.fillText(text, x, y, d * 0.81);
     });
+  // 原棋譜的下一手：虛線圈，沒有候選手時加上半透明棋子
+  const next = preview ? undefined : overlay?.next;
+  if (next && typeof next.point === "number") {
+    const [x, y] = xy(project(next.point, n, v));
+    c.save();
+    if (!overlay!.candidates.some((m) => m.point === next.point)) {
+      c.globalAlpha = 0.5;
+      c.fillStyle = next.color === 1 ? "#17191c" : "#ffffff";
+      disk(x, y, d * 0.44);
+      c.globalAlpha = 1;
+    }
+    c.strokeStyle = "#d6246e";
+    c.lineWidth = Math.max(2, d * 0.09);
+    c.setLineDash([d * 0.2, d * 0.11]);
+    c.beginPath();
+    c.arc(x, y, d * 0.52, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
 }
 export function Board({
   game,

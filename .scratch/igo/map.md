@@ -28,3 +28,4 @@
 | 20 | 未發布 | [終局自動判斷死子](issues/20-auto-dead-stones.md#answer) | resolved | 19 |
 | 21 | 未發布 | [分析面板跑版、手數線與目前位置](issues/21-panel-layout.md#answer) | resolved | 20 |
 | 22 | 未發布 | [保存全局復盤結果](issues/22-saved-reviews.md#answer) | resolved | 21 |
+| 23 | 未發布 | [AI 分析標示棋譜下一手](issues/23-next-move.md#answer) | resolved | 22 |

@@ -289,6 +289,12 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await w.mouse.wheel(0, 100);
     await expect(footer).toContainText("第 " + last + " 手");
     await w.getByRole("tab", { name: "AI 分析" }).click();
+    // 停在末手時沒有下一手，退一手後標出原棋譜的著點
+    await expect(w.getByText(/棋譜下一手/)).toHaveCount(0);
+    await w.keyboard.press("ArrowLeft");
+    await expect(w.getByText(/棋譜下一手 · [黑白] /)).toBeVisible();
+    await w.screenshot({ path: info.outputPath("next-move.png") });
+    await w.keyboard.press("ArrowRight");
     await click("即時分析");
     await w.getByLabel("分析引擎").selectOption("cpu");
     await w.getByLabel("搜尋精度").selectOption("0");

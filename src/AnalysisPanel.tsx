@@ -139,6 +139,7 @@ export function AnalysisPanel({
   r,
   branch,
   review,
+  next,
   children,
 }: {
   a: Analysis;
@@ -146,6 +147,7 @@ export function AnalysisPanel({
   r: Research;
   branch: (p: Candidate["point"]) => void;
   review: Review;
+  next?: { point: Candidate["point"]; color: 1 | 2 };
   children?: ReactNode;
 }) {
   const f = a.frame,
@@ -241,6 +243,13 @@ export function AnalysisPanel({
               </div>
             </div>
           </>
+        )}
+        {next && (
+          <p className="next-move">
+            <i />
+            棋譜下一手 · {next.color === 1 ? "黑" : "白"}{" "}
+            {location(next.point, g.size)}
+          </p>
         )}
         <Trend
           curve={review.curve.length ? review.curve : a.curve}

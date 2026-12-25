@@ -15,6 +15,8 @@ declare global {
 }
 type Workspace = {
   study: Study;
+  // 載入時的主線節點，用來分辨原棋譜與之後的試下
+  original: Set<Study["current"]>;
   source?: Game;
   end?: Study["current"];
   file?: FileRef;
@@ -24,6 +26,11 @@ type Workspace = {
   // 匯出檔案中的內容
   saved: string;
 };
+function mainLine(study: Study) {
+  const nodes = new Set([study.root]);
+  for (let p = study.root; p.children.length;) nodes.add((p = p.children[0]));
+  return nodes;
+}
 export function finished(game: Game) {
   return !["對弈中", "待計分"].includes(game.status);
 }
@@ -80,13 +87,14 @@ export function useResearch(
     }
   }
   function replace(
-    next: Omit<Workspace, "id" | "synced">,
+    next: Omit<Workspace, "id" | "synced" | "original">,
     id: string = crypto.randomUUID(),
+    original = mainLine(next.study),
   ) {
     if (dirty && !window.confirm("目前研究尚未儲存，確定放棄變更？"))
       return false;
     fail(false);
-    setDoc({ ...next, id, synced: next.saved });
+    setDoc({ ...next, id, original, synced: next.saved });
     setActive(true);
     choose("move");
     return true;
@@ -116,8 +124,13 @@ export function useResearch(
       const s = liveStudy();
       const saved = s.save(),
         end = s.current;
+      const original = mainLine(s);
       s.move(p);
-      replace({ study: s, source: live, end, saved });
+      replace(
+        { study: s, source: live, end, saved },
+        crypto.randomUUID(),
+        original,
+      );
     });
   }
   function enter() {
@@ -204,6 +217,10 @@ export function useResearch(
   return {
     study,
     source: study ? doc!.source : undefined,
+    // 原棋譜在目前局面之後的那一手
+    next: study?.current.children.find(
+      (child) => doc!.original.has(child) && (child.props.B || child.props.W),
+    ),
     dirty,
     ending:
       !!study &&

@@ -299,6 +299,11 @@ function App() {
     Math.max(335, Math.min(560, Number(localStorage.dockWidth) || 370)),
   );
   const allowOverlay = (!s || r.tool === "move") && active;
+  const recorded = a.panel || a.on ? r.next : undefined;
+  const next = recorded && {
+    point: recorded.game.last!,
+    color: recorded.props.B ? (1 as const) : (2 as const),
+  };
   function act(a: Action) {
     if (bot.turn) return;
     try {
@@ -472,7 +477,7 @@ function App() {
                         c === 1 ? 1 : c === 2 ? -1 : 0,
                       ),
                     }
-                  : a.on || a.single || judge.overlay
+                  : a.on || a.single || judge.overlay || next
                     ? {
                         candidates: allowOverlay ? a.candidates : [],
                         grades: a.grades,
@@ -480,6 +485,7 @@ function App() {
                         metric: a.metric,
                         ownership: judge.overlay,
                         dead: judge.dead,
+                        next,
                       }
                     : undefined
               }
@@ -609,6 +615,7 @@ function App() {
                     r={r}
                     branch={r.branch}
                     review={review}
+                    next={next}
                   >
                     {!s && bot.failure && (
                       <OpponentStatus

@@ -330,6 +330,17 @@
     min-width: 30px;
   }
 }
+.inspector .next-move {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.next-move i {
+  width: 12px;
+  height: 12px;
+  border: 2px dashed #d6246e;
+  border-radius: 50%;
+}
 .inspector .live-switch {
   width: 100%;
 }
