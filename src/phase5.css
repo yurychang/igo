@@ -3,8 +3,7 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-dialog:has(.library),
-dialog:has(.review) {
+dialog:has(.library) {
   width: min(760px, 92vw);
 }
 .library,
@@ -84,18 +83,35 @@ dialog:has(.review) {
   font-size: 22px;
   margin-top: 5px;
 }
-.review-list {
-  max-height: 35vh;
-  overflow: auto;
-  scrollbar-width: thin;
+.review {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.review .filters {
+  gap: 7px;
+  font-size: 13px;
+}
+.review .totals {
+  gap: 6px;
+}
+.review .totals span {
+  padding: 8px;
+  font-size: 12px;
+}
+.review .totals b {
+  font-size: 17px;
+}
+.review label {
+  min-height: 40px;
 }
 .cols {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   text-align: center;
-  padding: 8px 6px;
+  padding: 6px 2px;
   margin-bottom: 4px;
+  font-size: 12px;
   align-items: center;
   gap: 4px;
 }
@@ -104,7 +120,7 @@ div.cols {
   top: 0;
   background: var(--panel);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .grade {
   border-radius: 5px;

@@ -1,11 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import {
   Activity,
   ChartNoAxesCombined,
-  Lightbulb,
   Layers,
-  PanelRightClose,
-  PanelRightOpen,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -15,19 +12,40 @@ import type { Game } from "./game";
 import type { Candidate } from "./analysis";
 import type { Research } from "./useResearch";
 import "./analysis.css";
+import { ReviewSection, type Review } from "./ReviewPanel";
 export function location(p: Candidate["point"], n: number) {
   return p === "pass" ? "虛手" : coordinate(p, n);
 }
 const pct = (v: number) => (100 * v).toFixed(1) + "%";
 const signed = (v: number) => (v > 0 ? "+" : "") + v.toFixed(1);
-function Trend({ curve }: { curve: Analysis["curve"] }) {
+function Trend({
+  curve,
+  current,
+  marks = [],
+  pick,
+}: {
+  curve: Analysis["curve"];
+  current: number;
+  marks?: Review["mistakes"];
+  pick?: (move: number) => void;
+}) {
   const [cursor, select] = useState<number>();
   const point =
-    cursor === undefined ? curve.at(-1) : curve.find((p) => p.move === cursor);
+    curve.find((p) => p.move === (cursor ?? current)) ?? curve.at(-1);
   const from = curve[0]?.move ?? 0;
   const span = Math.max(1, (curve.at(-1)?.move ?? 0) - from);
   const x = (move: number) => 6 + ((move - from) * 288) / span;
   const y = (rate: number) => 6 + (1 - rate) * 68;
+  function nearest(e: MouseEvent<SVGSVGElement>) {
+    if (!curve.length) return;
+    // 圖形可能置中留白，用 SVG 自身的座標換算
+    const pos = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      e.currentTarget.getScreenCTM()!.inverse(),
+    ).x;
+    return curve.reduce((a, b) =>
+      Math.abs(x(a.move) - pos) < Math.abs(x(b.move) - pos) ? a : b,
+    ).move;
+  }
   return (
     <div className="trend">
       <div className="line">
@@ -46,16 +64,11 @@ function Trend({ curve }: { curve: Analysis["curve"] }) {
         role="img"
         aria-label="黑白勝率曲線"
         onMouseLeave={() => select(undefined)}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const pos = ((e.clientX - rect.left) * 300) / rect.width;
-          if (curve.length)
-            select(
-              curve.reduce((a, b) =>
-                Math.abs(x(a.move) - pos) < Math.abs(x(b.move) - pos) ? a : b,
-              ).move,
-            );
+        onClick={(e) => {
+          const move = nearest(e);
+          if (move !== undefined) pick?.(move);
         }}
+        onMouseMove={(e) => select(nearest(e))}
       >
         {[6, 40, 74].map((t) => (
           <path
@@ -89,6 +102,20 @@ function Trend({ curve }: { curve: Analysis["curve"] }) {
             )}
           </g>
         ))}
+        {marks.map((m) => {
+          const p = curve.find((v) => v.move === m.move);
+          return (
+            p && (
+              <circle
+                key={m.move}
+                className={"mistake g" + m.grade}
+                cx={x(p.move)}
+                cy={y(p.black)}
+                r={3.5}
+              />
+            )
+          );
+        })}
       </svg>
       <div className="line">
         <span>第 {from} 手</span>
@@ -98,47 +125,20 @@ function Trend({ curve }: { curve: Analysis["curve"] }) {
     </div>
   );
 }
-export function AnalysisButtons({
-  a,
-  disabled,
-}: {
-  a: Analysis;
-  disabled: boolean;
-}) {
-  return (
-    <div className="ai-buttons">
-      <button aria-pressed={a.on} onClick={a.toggle}>
-        <Activity />
-        AI 分析
-      </button>
-      {a.on ? (
-        <button
-          aria-label={a.panel ? "收合分析" : "展開分析"}
-          onClick={() => a.show(!a.panel)}
-        >
-          {a.panel ? <PanelRightClose /> : <PanelRightOpen />}
-        </button>
-      ) : (
-        <button disabled={disabled} aria-pressed={a.single} onClick={a.hint}>
-          <Lightbulb />
-          提示一手
-        </button>
-      )}
-    </div>
-  );
-}
 export function AnalysisPanel({
   a,
   g,
   r,
   branch,
+  review,
   children,
 }: {
   a: Analysis;
   g: Game;
   r: Research;
   branch: (p: Candidate["point"]) => void;
-  children: ReactNode;
+  review: Review;
+  children?: ReactNode;
 }) {
   const f = a.frame,
     s = r.study;
@@ -146,13 +146,16 @@ export function AnalysisPanel({
   return (
     <aside className="inspector">
       <div className="analysis-body">
-        <div className="line">
-          <h2>AI 分析</h2>
-          <button onClick={() => a.show(false)}>
-            {s ? "棋譜樹" : "對局資訊"}
-            <ChevronRight />
-          </button>
-        </div>
+        {children}
+        <button
+          className="live-switch"
+          aria-pressed={a.on}
+          disabled={!a.on && g.status !== "對弈中"}
+          onClick={a.toggle}
+        >
+          <Activity />
+          即時分析
+        </button>
         <div className="line settings">
           <select
             aria-label="搜尋精度"
@@ -189,12 +192,13 @@ export function AnalysisPanel({
             />
           </label>
         )}
-        {a.error ? (
+        {a.on && a.error && (
           <div className="problem">
             <p>{a.error}</p>
             <button onClick={a.retry}>重新分析</button>
           </div>
-        ) : (
+        )}
+        {a.on && !a.error && (
           <>
             <div className="line progress">
               <small>
@@ -236,7 +240,17 @@ export function AnalysisPanel({
               </div>
               {a.territory && <p>方塊越大，黑白歸屬越確定。</p>}
             </div>
-            <Trend curve={a.curve} />
+          </>
+        )}
+        <Trend
+          curve={review.curve.length ? review.curve : a.curve}
+          current={g.moves}
+          marks={review.mistakes}
+          pick={review.curve.length ? review.seek : undefined}
+        />
+        <ReviewSection review={review} size={g.size} />
+        {a.on && !a.error && (
+          <>
             <div className="line choices">
               <strong>候選手 · {g.turn === 1 ? "黑" : "白"}方</strong>
               <div className="flex gap-1">
@@ -315,9 +329,7 @@ export function AnalysisPanel({
             <ChevronRight />
           </button>
         </div>
-      ) : (
-        children
-      )}
+      ) : null}
     </aside>
   );
 }

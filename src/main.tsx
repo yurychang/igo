@@ -30,10 +30,10 @@ import "./style.css";
 import "./phase5.css";
 import { Clocks, TimeControls } from "./TimeControls";
 import { useScore } from "./Adjudication";
-import { ReviewPanel } from "./ReviewPanel";
+import { useReview } from "./ReviewPanel";
 import { Library } from "./Library";
 import { Winner } from "./Winner";
-import { LibraryBig, ChartNoAxesCombined } from "lucide-react";
+import { LibraryBig, Lightbulb } from "lucide-react";
 
 function Modal({
   locked = false,
@@ -223,7 +223,7 @@ import { useResearch, finished } from "./useResearch";
 import { marks } from "./study";
 import { FolderOpen, Save, GitBranch, ArrowLeft } from "lucide-react";
 import { useAnalysis } from "./useAnalysis";
-import { AnalysisPanel, AnalysisButtons, location } from "./AnalysisPanel";
+import { AnalysisPanel, location } from "./AnalysisPanel";
 function App() {
   const updates = useUpdates();
   const [installing, lockSettings] = useState(false);
@@ -261,13 +261,14 @@ function App() {
   const s = r.study;
   const g = s?.current.game ?? live;
   const active = g.status === "對弈中";
+  const review = useReview(r, live);
   const paused =
-    !!s || ["new", "ai", "review", "library", "settings"].includes(modal);
+    !!s || review.busy || ["new", "ai", "library", "settings"].includes(modal);
   const scoring = !s && live.status === "待計分";
   const tally = useScore();
   useEffect(() => {
-    if (modal === "review" || scoring) window.ai.stop();
-  }, [modal, scoring]);
+    if (review.busy || scoring) window.ai.stop();
+  }, [review.busy, scoring]);
   useEffect(() => {
     useMatch.getState().pause(paused);
   }, [paused]);
@@ -290,11 +291,10 @@ function App() {
     if (sound) stoneSound();
   });
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
-  const a = useAnalysis(g, komi, s?.current, modal === "review" || scoring);
+  const a = useAnalysis(g, komi, s?.current, review.busy || scoring);
   const [width, resize] = useState(() =>
     Math.max(335, Math.min(560, Number(localStorage.dockWidth) || 370)),
   );
-  const open = a.on && a.panel;
   const allowOverlay = (!s || r.tool === "move") && active;
   function act(a: Action) {
     if (bot.turn) return;
@@ -357,10 +357,6 @@ function App() {
           <button onClick={() => setModal("library")}>
             <LibraryBig />
             棋譜庫
-          </button>
-          <button disabled={tally.busy} onClick={() => setModal("review")}>
-            <ChartNoAxesCombined />
-            全局復盤
           </button>
           <button
             aria-keyshortcuts="Control+O"
@@ -486,9 +482,7 @@ function App() {
             />
           )}
           <footer
-            className={
-              !s && !open && !scoring && collapsed ? "with-controls" : ""
-            }
+            className={!s && !scoring && collapsed ? "with-controls" : ""}
           >
             <span className="flex items-center gap-2">
               <i className={"stone c" + g.turn} />
@@ -501,9 +495,8 @@ function App() {
                     : g.status}
             </span>
             <span className="grow" />
-            <AnalysisButtons a={a} disabled={!active || (bot.turn && !s)} />
             {s && <span>第 {g.moves} 手</span>}
-            {!s && !open && !scoring && collapsed && controls}
+            {!s && !scoring && collapsed && controls}
             <button
               title="旋轉棋盤"
               onClick={() =>
@@ -534,39 +527,6 @@ function App() {
         </article>
         {scoring ? (
           tally.panel
-        ) : open ? (
-          <div className="analysis-dock" style={{ width }}>
-            <div
-              className="handle"
-              onLostPointerCapture={() =>
-                (localStorage.dockWidth = String(width))
-              }
-              onPointerDown={(e) =>
-                e.currentTarget.setPointerCapture(e.pointerId)
-              }
-              onPointerMove={(e) => {
-                if (e.currentTarget.hasPointerCapture(e.pointerId))
-                  resize(
-                    Math.max(
-                      335,
-                      Math.min(
-                        560,
-                        window.innerWidth - e.clientX,
-                        window.innerWidth - 510,
-                      ),
-                    ),
-                  );
-              }}
-            />
-            <AnalysisPanel a={a} g={g} r={r} branch={r.branch}>
-              {bot.failure && (
-                <OpponentStatus state={bot} settings={() => setModal("ai")} />
-              )}
-              {controls}
-            </AnalysisPanel>
-          </div>
-        ) : s ? (
-          <Panel r={r} details={() => setModal("details")} />
         ) : (
           <>
             <button
@@ -577,78 +537,147 @@ function App() {
               {collapsed ? <ChevronLeft /> : <ChevronRight />}
             </button>
             {!collapsed && (
-              <aside className="match-panel">
-                <div className="flex justify-between items-center">
-                  <h2>對局資訊</h2>
-                  <em>{g.status}</em>
+              <div className="dock" style={{ width }}>
+                <div
+                  className="handle"
+                  onLostPointerCapture={() =>
+                    (localStorage.dockWidth = String(width))
+                  }
+                  onPointerDown={(e) =>
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  }
+                  onPointerMove={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId))
+                      resize(
+                        Math.max(
+                          335,
+                          Math.min(
+                            560,
+                            window.innerWidth - e.clientX,
+                            window.innerWidth - 510,
+                          ),
+                        ),
+                      );
+                  }}
+                />
+                <div className="tabs" role="tablist">
+                  <button
+                    role="tab"
+                    aria-selected={!a.panel}
+                    onClick={() => a.show(false)}
+                  >
+                    {s ? "棋譜樹" : "對局資訊"}
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={a.panel}
+                    onClick={() => a.show(true)}
+                  >
+                    AI 分析
+                  </button>
                 </div>
-                <div className="meta">
-                  <span>
-                    {g.size} × {g.size}
-                  </span>
-                  <span>{g.rule}規則</span>
-                  <span>貼 {config.komi} 目</span>
-                  {config.handicap > 0 && <span>讓 {config.handicap} 子</span>}
-                </div>
-                <div className="versus">
-                  {[1, 2].map((color) => (
-                    <div
-                      key={color}
-                      className={
-                        "player " +
-                        (active && color === g.turn ? "current" : "")
-                      }
-                    >
-                      <i className={"stone c" + color} />
-                      <div className="name">
-                        <strong
-                          title={
-                            config.ai?.color === color
-                              ? "KataGo"
-                              : color === 1
-                                ? config.black
-                                : config.white
+                {a.panel ? (
+                  <AnalysisPanel
+                    a={a}
+                    g={g}
+                    r={r}
+                    branch={r.branch}
+                    review={review}
+                  >
+                    {!s && bot.failure && (
+                      <OpponentStatus
+                        state={bot}
+                        settings={() => setModal("ai")}
+                      />
+                    )}
+                  </AnalysisPanel>
+                ) : s ? (
+                  <Panel r={r} details={() => setModal("details")} />
+                ) : (
+                  <aside className="match-panel">
+                    <div className="meta">
+                      <em>{g.status}</em>
+                      <span>
+                        {g.size} × {g.size}
+                      </span>
+                      <span>{g.rule}規則</span>
+                      <span>貼 {config.komi} 目</span>
+                      {config.handicap > 0 && (
+                        <span>讓 {config.handicap} 子</span>
+                      )}
+                    </div>
+                    <div className="versus">
+                      {[1, 2].map((color) => (
+                        <div
+                          key={color}
+                          className={
+                            "player " +
+                            (active && color === g.turn ? "current" : "")
                           }
                         >
-                          {config.ai?.color === color
-                            ? "KataGo"
-                            : color === 1
-                              ? config.black || "黑棋"
-                              : config.white || "白棋"}
-                        </strong>
-                        <Winner
-                          won={g.status.startsWith(
-                            color === 1 ? "黑勝" : "白勝",
-                          )}
-                        />
-                      </div>
-                      <span>
-                        提子 <b>{g.captures[color]}</b>
-                      </span>
+                          <i className={"stone c" + color} />
+                          <div className="name">
+                            <strong
+                              title={
+                                config.ai?.color === color
+                                  ? "KataGo"
+                                  : color === 1
+                                    ? config.black
+                                    : config.white
+                              }
+                            >
+                              {config.ai?.color === color
+                                ? "KataGo"
+                                : color === 1
+                                  ? config.black || "黑棋"
+                                  : config.white || "白棋"}
+                            </strong>
+                            <Winner
+                              won={g.status.startsWith(
+                                color === 1 ? "黑勝" : "白勝",
+                              )}
+                            />
+                          </div>
+                          <span>
+                            提子 <b>{g.captures[color]}</b>
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                    {config.ai && (
+                      <OpponentStatus
+                        state={bot}
+                        settings={() => setModal("ai")}
+                      />
+                    )}
+                    <HistoryList game={g} />
+                    {g.repeated && active && (
+                      <button onClick={() => setModal("void")}>
+                        循環局面 · 判定無勝負
+                      </button>
+                    )}
+                    {g.status === "待計分" && <p>雙方已虛手。</p>}
+                  </aside>
+                )}
+                <div className="dock-bottom">
+                  {!s && controls}
+                  {!a.on && (
+                    <button
+                      className="ask"
+                      disabled={!active || (bot.turn && !s)}
+                      aria-pressed={a.single}
+                      onClick={a.hint}
+                    >
+                      <Lightbulb />
+                      提示一手
+                    </button>
+                  )}
                 </div>
-                {config.ai && (
-                  <OpponentStatus state={bot} settings={() => setModal("ai")} />
-                )}
-                <HistoryList game={g} />
-                {g.repeated && active && (
-                  <button onClick={() => setModal("void")}>
-                    循環局面 · 判定無勝負
-                  </button>
-                )}
-                {g.status === "待計分" && <p>雙方已虛手。</p>}
-                {controls}
-              </aside>
+              </div>
             )}
           </>
         )}
       </main>
-      {modal === "review" && (
-        <Modal title="全局復盤" close={close}>
-          <ReviewPanel r={r} close={close} />
-        </Modal>
-      )}
       {modal === "library" && (
         <Modal title="棋譜庫" close={close}>
           <Library r={r} close={close} />
@@ -699,11 +728,15 @@ function App() {
               info={updates}
               lock={lockSettings}
               blocked={
-                r.dirty || r.busy || live.status === "待計分" || tally.busy
+                r.dirty ||
+                r.busy ||
+                review.busy ||
+                live.status === "待計分" ||
+                tally.busy
               }
             />
           )}
-          <BackendSelect disabled={tally.busy} />
+          <BackendSelect disabled={tally.busy || review.busy} />
           <p>
             套用至 AI 對弈、即時分析、復盤與死子判定。自訂引擎僅限個別功能。GPU
             啟動失敗時改用 CPU。

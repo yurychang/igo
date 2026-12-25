@@ -132,7 +132,6 @@ export function useAnalysis(
   });
   function toggle() {
     enable(!on);
-    show(!on);
     ask(undefined);
     hover(undefined);
   }

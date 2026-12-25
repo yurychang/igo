@@ -202,6 +202,7 @@ export function useResearch(
   });
   return {
     study,
+    source: study ? doc!.source : undefined,
     dirty,
     ending:
       !!study &&

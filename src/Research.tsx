@@ -145,10 +145,10 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
   return (
     <aside className="research">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2">
+        <span className="flex items-center gap-2">
           <GitBranch size={19} />
-          棋譜樹{r.dirty ? " *" : ""}
-        </h2>
+          {g.moves} 手{r.dirty ? " *" : ""}
+        </span>
         <button onClick={details}>
           <FilePenLine />
           棋譜資訊
