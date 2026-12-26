@@ -2,7 +2,7 @@
 
 版本依交付紀錄整理。Git 從 v0.5.1 開始。
 
-## 未發布
+## [v0.7.0](https://github.com/yurychang/igo/releases/tag/v0.7.0) · Windows x64 正式發布
 
 - 即時分析結果保留到關閉程式，切回分析過的局面不重算。
 - 復盤完成後隱藏進度條。
