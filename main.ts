@@ -1,8 +1,12 @@
-import { app, BrowserWindow, Menu } from "electron";
+import { app, BrowserWindow, Menu, nativeImage } from "electron";
 import { fileURLToPath } from "node:url";
 function openWindow() {
+  const icon = nativeImage.createFromPath(
+    fileURLToPath(new URL("../build/icon.png", import.meta.url)),
+  );
   const window = new BrowserWindow({
     title: "iGo 圍棋",
+    icon: icon.isEmpty() ? undefined : icon,
     width: 1240,
     height: 870,
     minWidth: 920,
@@ -37,7 +41,10 @@ function openWindow() {
 }
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  if (process.platform === "win32") app.setAppUserModelId("org.igo.desktop");
+  if (process.platform === "win32")
+    app.setAppUserModelId(
+      app.isPackaged ? "org.igo.desktop" : "org.igo.desktop.dev",
+    );
   openWindow();
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) openWindow();

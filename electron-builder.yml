@@ -6,6 +6,7 @@ electronDist: node_modules/electron/dist
 asar: true
 npmRebuild: false
 files:
+  - build/icon.png
   - dist/**/*
   - dist-electron/main.js
   - dist-electron/updates.js

@@ -16,6 +16,8 @@ cpSync(electronDir, out, {
 });
 cpSync(join(electronDir, "electron.exe"), join(out, "iGo.exe"));
 cpSync("dist", join(app, "dist"), { recursive: true });
+mkdirSync(join(app, "build"), { recursive: true });
+cpSync("build/icon.png", join(app, "build/icon.png"));
 cpSync("dist-electron/main.js", join(app, "dist-electron/main.js"));
 const { main, type, version, name } = JSON.parse(
   readFileSync("package.json", "utf8"),
