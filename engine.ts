@@ -19,6 +19,7 @@ class Client {
   private seq = 0;
   private log = "";
   closed = false;
+  initialized = false;
   ready: Promise<string>;
   constructor(
     exe: string,
@@ -52,7 +53,11 @@ class Client {
       this.pending.resolve(response[3].trim());
       this.pending = undefined;
     });
-    this.ready = this.send(["name"], backend === "OpenCL" ? 900000 : 60000);
+    this.ready = this.send(["name"], backend === "OpenCL" ? 900000 : 60000)
+      .then((name) => {
+        this.initialized = true;
+        return name;
+      });
   }
   close(reason = "已取消思考") {
     if (this.closed) return;
@@ -159,13 +164,16 @@ export class KataGo {
   cancel() {
     if (this.busy) this.stop();
   }
-  async generate(q: Query, settings: Settings, paths: Paths = {}) {
-    const batch = commands(q);
+  private prepare(settings: Settings, paths: Paths) {
     const args = argsFor(this.root, settings, paths);
-    const key = JSON.stringify([args, settings.backend, paths.executable]);
+    // 自動與 GPU 共用同一個 OpenCL 程序，只有等待策略不同。
+    const key = JSON.stringify([
+      args,
+      settings.backend === "gpu" ? "auto" : settings.backend,
+      paths.executable,
+    ]);
     if (this.busy || key !== this.key) this.stop();
     this.key = key;
-    this.busy = true;
     const epoch = this.epoch;
     const check = () => {
       if (this.epoch !== epoch) throw Error("已取消思考");
@@ -194,14 +202,33 @@ export class KataGo {
               if (!current.closed && this.epoch === epoch)
                 this.onGpu?.("ready");
             },
-            () => {
-              if (this.epoch === epoch) this.onGpu?.("failed");
+            (error) => {
+              if (this.epoch !== epoch) return;
+              this.failed = error.message;
+              this.onGpu?.("failed");
             },
           );
         }
       }
       return client;
     };
+    return { epoch, check, get };
+  }
+  warm(settings: Settings, paths: Paths = {}) {
+    if (settings.backend !== "auto" && settings.backend !== "gpu") return;
+    try {
+      const { get } = this.prepare(settings, paths);
+      this.failed = "";
+      get("OpenCL");
+    } catch (error) {
+      this.failed = (error as Error).message;
+      this.onGpu?.("failed");
+    }
+  }
+  async generate(q: Query, settings: Settings, paths: Paths = {}) {
+    const batch = commands(q);
+    const { epoch, check, get } = this.prepare(settings, paths);
+    this.busy = true;
     const run = async (client: Client, note = "") => {
       await client.ready;
       check();
@@ -214,21 +241,7 @@ export class KataGo {
       if (settings.backend !== "cpu" && !this.failed) {
         try {
           const gpu = get("OpenCL");
-          if (settings.backend === "gpu") return await run(gpu);
-          // First-run OpenCL tuning can take minutes. Keep it alive across CPU turns.
-          let timeout: ReturnType<typeof setTimeout> | undefined;
-          const ready = await Promise.race([
-            gpu.ready,
-            new Promise<null>((resolve) => {
-              timeout = setTimeout(() => resolve(null), 2500);
-            }),
-          ]).finally(() => clearTimeout(timeout));
-          if (ready === null)
-            gpu.ready.catch((e) => {
-              if (this.epoch === epoch) this.failed = e.message;
-            });
-          check();
-          if (ready !== null) {
+          if (settings.backend === "gpu" || gpu.initialized) {
             const result = await run(gpu);
             this.clients.get("CPU")?.close();
             this.clients.delete("CPU");

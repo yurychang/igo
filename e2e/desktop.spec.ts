@@ -155,6 +155,34 @@ test("研究分支、存檔、重開及返回實戰", async ({}, info) => {
     await app.close();
   }
 });
+test("開啟程式就啟動 GPU，切換 CPU 後重開不再初始化", async ({}, info) => {
+  const options = {
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  };
+  const app = await _electron.launch(options);
+  try {
+    const w = await app.firstWindow();
+    await expect(w.locator(".gpu-toast")).toContainText("GPU");
+    await w.getByTitle("棋盤設定").click();
+    await w.getByLabel("全域運算引擎").selectOption("cpu");
+    await w.getByRole("button", { name: "關閉", exact: true }).click();
+  } finally {
+    await app.close();
+  }
+  const reopened = await _electron.launch(options);
+  try {
+    const w = await reopened.firstWindow();
+    await w.getByTitle("棋盤設定").click();
+    await expect(w.getByLabel("全域運算引擎")).toHaveValue("cpu");
+    await expect(w.locator(".gpu-toast")).toHaveCount(0);
+  } finally {
+    await reopened.close();
+  }
+});
 test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({}, info) => {
   test.setTimeout(90000);
   const app = await _electron.launch({
@@ -667,8 +695,9 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
 });
 import { cpSync } from "node:fs";
 test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
-  test.setTimeout(150000);
   const gpu = process.env.IGO_TEST_GPU === "1";
+  // 首次載入人類棋風模型時，可能還要調校另一組 OpenCL 參數。
+  test.setTimeout(gpu ? 1050000 : 150000);
   const mode = gpu ? "gpu" : "cpu";
   const label = gpu ? "OpenCL" : "CPU";
   if (gpu)
@@ -686,6 +715,10 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
   });
   try {
     const w = await app.firstWindow();
+    if (gpu)
+      await expect(w.locator(".gpu-toast")).toContainText("初始化完成", {
+        timeout: 900000,
+      });
     const click = (name: string) =>
       w
         .getByRole("button", { name, exact: true })

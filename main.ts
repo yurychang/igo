@@ -184,6 +184,10 @@ function connectEngine(win: BrowserWindow) {
     cancelArchive();
     analyzer.close();
   });
+  sender.ipc.on("ai:warm", (_, settings) => {
+    if (settings?.backend === "auto" || settings?.backend === "gpu")
+      engine.warm(settings, paths);
+  });
   sender.ipc.handle("ai:generate", (_, query, settings) =>
     engine.generate(query, settings, paths),
   );

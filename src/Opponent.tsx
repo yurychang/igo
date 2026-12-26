@@ -8,6 +8,7 @@ import { forgetAnalysis } from "./useAnalysis";
 declare global {
   interface Window {
     ai: {
+      warm: (settings: Settings) => void;
       generate: (q: Query, s: Settings) => ReturnType<KataGo["generate"]>;
       stop: () => void;
       cancel: () => void;
@@ -202,7 +203,7 @@ export function EngineOptions({
   );
 }
 export function useOpponent(paused: boolean, sound: () => void) {
-  const { game, config, move } = useMatch();
+  const { game, config, move, backend } = useMatch();
   const ai = config.ai;
   const turn = !!ai && game.turn === ai.color && game.status === "對弈中";
   const [failure, fail] = useState("");
@@ -212,10 +213,13 @@ export function useOpponent(paused: boolean, sound: () => void) {
   const audio = useRef(sound);
   audio.current = sound;
   useEffect(() => {
-    window.ai.stop();
+    const settings = ai ?? { ...defaultAI, backend };
+    if (settings.backend === "auto" || settings.backend === "gpu")
+      window.ai.warm(settings);
+    else window.ai.stop();
     show("");
     detail("");
-  }, [config, attempt]);
+  }, [config, backend, attempt]);
   useEffect(() => {
     fail("");
     if (!ai || !turn || paused) return;
@@ -238,7 +242,10 @@ export function useOpponent(paused: boolean, sound: () => void) {
       window.ai.cancel();
     };
   }, [game, config, paused, turn, ai, move, attempt]);
-  const restart = () => retry((t) => t + 1);
+  const restart = () => {
+    window.ai.stop();
+    retry((t) => t + 1);
+  };
   return {
     turn,
     thinking: turn && !failure && !paused,

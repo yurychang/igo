@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("files", {
   save: (text, id) => ipcRenderer.invoke("sgf:save", text, id),
 });
 contextBridge.exposeInMainWorld("ai", {
+  warm: (settings) => ipcRenderer.send("ai:warm", settings),
   generate: (query, settings) =>
     ipcRenderer.invoke("ai:generate", query, settings),
   stop: () => ipcRenderer.send("ai:stop"),
