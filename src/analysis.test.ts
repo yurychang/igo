@@ -134,81 +134,110 @@ test("勝率歷史沿目前分支取樣，只請求尚未分析且可回溯的�
 });
 import { suggestDead, score } from "./scoring";
 import { performance } from "node:perf_hooks";
-test.runIf(process.platform === "win32")(
-  "常駐引擎下形勢判斷與終局點目可在 1 秒內完成且死子判斷正確",
-  async () => {
-    const engine = new Analyzer(resolve("engines"), process.cwd());
-    const runOne = (
-      id: string,
-      g: Game,
-      komi: number,
-      limit: number,
-      maxTime: number,
-    ) =>
-      new Promise<{ ownership: number[]; visits: number; ms: number }>(
-        (done, fail) => {
-          const t0 = performance.now();
-          engine.start(
-            {
-              id,
-              query: queryFor(g, komi),
-              limit,
-              maxTime,
-              stream: false,
-              backend: "cpu",
-              samples: [],
-            },
-            {},
-            (e) => {
-              if (e.error) return fail(Error(e.error));
-              if (!e.data || e.data.isDuringSearch) return;
-              done({
-                ownership: e.data.ownership ?? [],
-                visits: e.data.rootInfo.visits,
-                ms: performance.now() - t0,
-              });
-            },
-          );
+function runAnalysisOnce(
+  engine: Analyzer,
+  id: string,
+  g: Game,
+  komi: number,
+  limit: number,
+  maxTime?: number,
+) {
+  return new Promise<{ ownership: number[]; visits: number; ms: number }>(
+    (done, fail) => {
+      const t0 = performance.now();
+      engine.start(
+        {
+          id,
+          query: queryFor(g, komi),
+          limit,
+          maxTime,
+          stream: false,
+          backend: "cpu",
+          samples: [],
+        },
+        {},
+        (e) => {
+          if (e.error) return fail(Error(e.error));
+          if (!e.data || e.data.isDuringSearch) return;
+          done({
+            ownership: e.data.ownership ?? [],
+            visits: e.data.rootInfo.visits,
+            ms: performance.now() - t0,
+          });
         },
       );
+    },
+  );
+}
+function deadCornerEndgame() {
+  // 9 路終局含角部死白三子 (B9=1, A8=9, B8=10) 與活白二眼群
+  const end = start(9, "日本");
+  const rows = [
+    ".O.XO....",
+    "OO.XO....",
+    "XXXXO....",
+    "....O....",
+    "XXXXO....",
+    "OOXXO....",
+    ".O.XO..X.",
+    "OOXXO....",
+    ".O.XO....",
+  ];
+  rows.forEach((line, y) => {
+    for (let x = 0; x < 9; x++)
+      end.board[y * 9 + x] = line[x] === "X" ? 1 : line[x] === "O" ? 2 : 0;
+  });
+  return end;
+}
+test.runIf(process.platform === "win32")(
+  "常駐引擎下形勢判斷與終局點目可正確回傳地盤並判定死子",
+  async () => {
+    const engine = new Analyzer(resolve("engines"), process.cwd());
     try {
-      // 預熱引擎
-      await runOne("warm", start(9), 7.5, 1, 0.5);
-      // 19 路形勢判斷（CI 共享低核心虛擬機受並行引擎測試競爭，放寬次數與時間上限）
-      const ci = !!process.env.CI;
       let mid = start(19);
       for (const p of [60, 72, 288, 300, 97, 290]) mid = play(mid, p);
-      const est = await runOne("est19", mid, 7.5, 50, 0.55);
+      // 固定搜尋次數，確保 CI 低核心虛擬機也能穩定驗證地盤與死子正確率
+      const est = await runAnalysisOnce(engine, "est19", mid, 7.5, 16);
       expect(est.ownership).toHaveLength(361);
-      expect(est.visits).toBeGreaterThanOrEqual(ci ? 1 : 10);
-      expect(est.ms).toBeLessThan(ci ? 3000 : 1000);
+      expect(est.visits).toBeGreaterThanOrEqual(16);
 
-      // 9 路終局含角部死白三子 (B9, A8, B8) 與活白二眼群
-      const end = start(9, "日本");
-      const rows = [
-        ".O.XO....",
-        "OO.XO....",
-        "XXXXO....",
-        "....O....",
-        "XXXXO....",
-        "OOXXO....",
-        ".O.XO..X.",
-        "OOXXO....",
-        ".O.XO....",
-      ];
-      rows.forEach((line, y) => {
-        for (let x = 0; x < 9; x++)
-          end.board[y * 9 + x] = line[x] === "X" ? 1 : line[x] === "O" ? 2 : 0;
-      });
-      const cnt = await runOne("count9", end, 6.5, 100, 0.7);
+      const end = deadCornerEndgame();
+      const cnt = await runAnalysisOnce(engine, "count9", end, 6.5, 24);
       expect(cnt.ownership).toHaveLength(81);
-      expect(cnt.ms).toBeLessThan(ci ? 3000 : 1000);
       const dead = suggestDead(end, cnt.ownership, 0.6).sort((a, b) => a - b);
-      // B9=1, A8=9, B8=10 應全判死子，其餘活白子不誤判
       expect(dead).toEqual([1, 9, 10]);
       const tallied = score(end, 6.5, dead, []);
       expect(tallied.territory[1]).toBeGreaterThan(0);
       expect(tallied.territory[2]).toBeGreaterThan(0);
+    } finally {
+      engine.close();
+    }
+  },
+  40000,
+);
+test.runIf(
+  process.platform === "win32" &&
+    (!process.env.CI || process.env.IGO_TEST_PERF === "1"),
+)(
+  "本機常駐引擎下形勢判斷與終局點目於 1 秒內完成",
+  async () => {
+    const engine = new Analyzer(resolve("engines"), process.cwd());
+    try {
+      await runAnalysisOnce(engine, "warm", start(9), 7.5, 1, 0.5);
+      let mid = start(19);
+      for (const p of [60, 72, 288, 300, 97, 290]) mid = play(mid, p);
+      const est = await runAnalysisOnce(engine, "perf19", mid, 7.5, 50, 0.55);
+      expect(est.ownership).toHaveLength(361);
+      expect(est.visits).toBeGreaterThanOrEqual(10);
+      expect(est.ms).toBeLessThan(1000);
+
+      const end = deadCornerEndgame();
+      const cnt = await runAnalysisOnce(engine, "perf9", end, 6.5, 100, 0.7);
+      expect(cnt.ownership).toHaveLength(81);
+      expect(cnt.ms).toBeLessThan(1000);
+      expect(suggestDead(end, cnt.ownership, 0.6).sort((a, b) => a - b)).toEqual(
+        [1, 9, 10],
+      );
     } finally {
       engine.close();
     }

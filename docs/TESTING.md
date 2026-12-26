@@ -11,6 +11,15 @@
 | React、Electron、IPC | `pnpm build` 檢查型別與建置，再以 `pnpm test:e2e` 操作隔離的桌面設定檔。 |
 | Windows 發行內容 | 依[發布流程](RELEASE.md)重建後，用該版本執行下列測試。 |
 
+## CI 與本機測試分界
+
+GitHub Actions (`windows-latest`) 為共享低核心虛擬機且無獨立 GPU，以下測試會依環境自動調整或保留於本機執行:
+
+- **Vitest 並行控制**: `vitest.config.ts` 於 `CI=true` 時關閉跨檔並行 (`fileParallelism: false`)，避免 `analysis.test.ts` 與 `engine.test.ts` 同時啟動多支 KataGo 互搶 CPU。
+- **1 秒效能基準測試**: `src/analysis.test.ts` 將「常駐引擎地盤與死子正確率」(固定搜尋次數，CI 與本機皆跑) 與「1 秒內完成之本機效能基準」(預設僅於 `!CI` 執行，可用 `IGO_TEST_PERF=1` 強制啟用) 拆開，避免共享虛擬機效能波動造成誤報。
+- **硬體與外部網路 E2E**: OpenCL GPU 實測 (`IGO_TEST_GPU=1`) 與真實 GitHub Releases 線上查詢 (`IGO_TEST_RELEASES=1`) 僅於本機手動啟用。
+- **Playwright CI 容錯**: `playwright.config.ts` 於 `CI=true` 時啟用 120 秒單測上限與失敗重試 1 次，並略過依賴特定作業系統字型/DPI 的側邊欄內部捲軸像素高度檢查 (仍嚴格驗證外層頁面不溢出)。
+
 ## 打包版回歸
 
 在新的 PowerShell 視窗執行。若要測試安裝後版本，把第一行替換為實際安裝路徑。測試輸出位於 test-results，下一次執行前請先保存需要的畫面。
