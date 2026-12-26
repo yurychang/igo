@@ -14,7 +14,7 @@ export function chain(g: Game, p: number) {
       if (g.board[j] === g.board[p]) group.add(j);
   return [...group];
 }
-export function suggestDead(g: Game, ownership: number[]) {
+export function suggestDead(g: Game, ownership: number[], threshold = 0.6) {
   const seen = new Set<number>(),
     dead: number[] = [];
   g.board.forEach((stone, p) => {
@@ -24,7 +24,7 @@ export function suggestDead(g: Game, ownership: number[]) {
     const opposing =
       group.reduce((v, i) => v + (ownership[i] ?? 0), 0) *
       (stone === 1 ? -1 : 1);
-    if (opposing / group.length > 0.75) dead.push(...group);
+    if (opposing / group.length > threshold) dead.push(...group);
   });
   return dead;
 }
@@ -84,7 +84,7 @@ export function estimate(
   threshold: number,
   toggled: number[] = [],
 ) {
-  const dead = new Set(suggestDead(g, ownership));
+  const dead = new Set(suggestDead(g, ownership, 0.7));
   for (const p of toggled) {
     if (dead.has(p)) dead.delete(p);
     else dead.add(p);

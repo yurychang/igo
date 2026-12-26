@@ -339,9 +339,23 @@ function App() {
   const bot = useOpponent(paused, () => {
     if (sound) stoneSound();
   });
+  const backend = useMatch((state) => state.backend);
+  useEffect(() => {
+    window.analysis.warm(backend);
+  }, [backend]);
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
   const a = useAnalysis(g, komi, s?.current, review.busy || scoring);
-  const judge = useEstimate(g, komi, review.busy || scoring || tally.busy);
+  const liveOwnership =
+    a.on && !a.error && a.frame?.ownership.length === g.board.length
+      ? a.frame.ownership
+      : undefined;
+  const judge = useEstimate(
+    g,
+    komi,
+    review.busy || scoring || tally.busy,
+    a.on && !a.error,
+    liveOwnership,
+  );
   const [width, resize] = useState(() =>
     Math.max(335, Math.min(560, Number(localStorage.dockWidth) || 370)),
   );

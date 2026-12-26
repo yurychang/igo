@@ -68,7 +68,9 @@ export class Archive {
   }
   lookup(key: string, visits: number) {
     return this.db
-      .prepare("SELECT data FROM evaluations WHERE position=? AND visits=?")
+      .prepare(
+        "SELECT data FROM evaluations WHERE position=? AND visits>=? ORDER BY visits DESC LIMIT 1",
+      )
       .get(key, visits)?.data as string | undefined;
   }
   putEval(key: string, visits: number, data: string) {

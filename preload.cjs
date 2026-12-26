@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("ai", {
 });
 contextBridge.exposeInMainWorld("analysis", {
   start: (job) => ipcRenderer.invoke("analysis:start", job),
+  warm: (backend) => ipcRenderer.send("analysis:warm", backend),
   cancel: (id) => ipcRenderer.send("analysis:cancel", id),
   close: () => ipcRenderer.send("analysis:close"),
   subscribe: (cb) => {
@@ -29,8 +30,8 @@ contextBridge.exposeInMainWorld("archive", {
   find: (sgf) => ipcRenderer.invoke("library:find", sgf),
   review: (line) => ipcRenderer.invoke("review:get", line),
   saveReview: (line, data) => ipcRenderer.invoke("review:save", line, data),
-  evaluate: (id, query, visits, backend) =>
-    ipcRenderer.invoke("library:evaluate", id, query, visits, backend),
+  evaluate: (id, query, visits, backend, options) =>
+    ipcRenderer.invoke("library:evaluate", id, query, visits, backend, options),
   subscribe: (cb) => {
     const listener = (_, update) => cb(update);
     ipcRenderer.on("library:status", listener);

@@ -377,13 +377,14 @@ export function AnalysisPanel({
           <button
             className="live-switch"
             aria-pressed={a.on}
+            aria-busy={analyzing}
             disabled={!a.on && g.status !== "對弈中"}
             onClick={a.toggle}
           >
             <Activity />
             即時分析
             {analyzing && (
-              <Loader2 className="spin analyzing-icon" aria-label="分析中" />
+              <Loader2 className="spin analyzing-icon" aria-hidden="true" />
             )}
           </button>
           <button

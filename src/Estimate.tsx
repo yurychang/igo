@@ -6,9 +6,20 @@ import type { Game } from "./game";
 
 const levels = { 寬鬆: 0.3, 標準: 0.5, 嚴格: 0.7 };
 type Level = keyof typeof levels;
-type Reply = { game: Game; ownership?: number[]; error?: string };
+type Reply = {
+  game: Game;
+  komi: number;
+  ownership?: number[];
+  error?: string;
+};
 
-export function useEstimate(g: Game, komi: number, blocked: boolean) {
+export function useEstimate(
+  g: Game,
+  komi: number,
+  blocked: boolean,
+  liveActive = false,
+  liveOwnership?: number[],
+) {
   const backend = useMatch((s) => s.backend);
   const [on, enable] = useState(false);
   const [level, choose] = useState<Level>(() =>
@@ -26,33 +37,53 @@ export function useEstimate(g: Game, komi: number, blocked: boolean) {
   }, [active]);
   useEffect(() => {
     mark([]);
-    if (!active) return;
+  }, [active, g, komi]);
+  // 即時分析進行中直接沿用已算出的地盤，並同步留存供關閉分析時續用
+  useEffect(() => {
+    if (active && liveActive && liveOwnership)
+      set({ game: g, komi, ownership: liveOwnership });
+  }, [active, liveActive, liveOwnership, g, komi]);
+  useEffect(() => {
+    if (!active || liveActive) return;
+    if (reply?.game === g && reply.komi === komi && reply.ownership) return;
     let current = true;
     window.archive
-      .evaluate(id.current, queryFor(g, komi), 50, backend)
+      .evaluate(id.current, queryFor(g, komi), 50, backend, {
+        maxTime: 0.55,
+        minCacheVisits: 20,
+      })
       .then(({ packet }) => {
         if (!packet.ownership) throw Error("引擎缺少地盤資料");
-        if (current) set({ game: g, ownership: packet.ownership });
+        if (current) set({ game: g, komi, ownership: packet.ownership });
       })
-      .catch((e) => current && set({ game: g, error: e.message }));
+      .catch((e) => current && set({ game: g, komi, error: e.message }));
     return () => {
       current = false;
     };
-  }, [active, g, komi, backend]);
-  const data = active && reply?.game === g ? reply : undefined;
+  }, [active, liveActive, g, komi, backend]);
+  const ownership =
+    active && liveActive && liveOwnership
+      ? liveOwnership
+      : active && reply?.game === g && reply.komi === komi
+        ? reply.ownership
+        : undefined;
+  const error =
+    active && !liveActive && reply?.game === g && reply.komi === komi
+      ? reply.error
+      : undefined;
   const result = useMemo(
     () =>
-      data?.ownership
-        ? estimate(g, komi, data.ownership, levels[level], toggled)
+      ownership
+        ? estimate(g, komi, ownership, levels[level], toggled)
         : undefined,
-    [data, komi, level, toggled],
+    [g, ownership, komi, level, toggled],
   );
   return {
     on,
     active,
     level,
     result,
-    error: data?.error,
+    error,
     rule: g.rule,
     komi,
     toggle: () => enable(!on),

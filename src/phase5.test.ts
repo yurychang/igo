@@ -43,6 +43,9 @@ test("中國數子、日本數目，連片死子計俘虜，雙活可排除眼�
   });
   expect(score(g, 0, dead, [8])).toMatchObject({ black: 29, white: 0 });
   expect(suggestDead(g, [0.95, 0.98])).toEqual([0, 1]);
+  // 邊界或稍低確信度死子（> 0.6）應能判死，雙活或未定（<= 0.5）不應誤判
+  expect(suggestDead(g, [0.68, 0.72])).toEqual([0, 1]);
+  expect(suggestDead(g, [0.35, 0.45])).toEqual([]);
 });
 import { judge, grade, summary } from "./review";
 test("復盤從實際行棋方判斷損失與勝率，最佳手優先，分界包含等號", () => {
@@ -86,6 +89,9 @@ test("SQLite 同局更新，依日期棋手與勝負查詢，復盤依局面及�
   expect(db.get("a")?.moves).toBe(2);
   db.putEval("one", 20, "hello");
   expect(db.lookup("one", 20)).toBe("hello");
+  expect(db.lookup("one", 100)).toBeUndefined();
+  db.putEval("one", 80, "deep");
+  expect(db.lookup("one", 30)).toBe("deep");
   expect(db.lookup("one", 100)).toBeUndefined();
   db.close();
 });
