@@ -16,6 +16,7 @@ declare global {
   interface Window {
     analysis: {
       start: (job: Job) => Promise<void>;
+      warm: (backend: import("./store").Backend) => void;
       cancel: (id: string) => void;
       close: () => void;
       subscribe: (cb: (event: Update) => void) => () => void;
@@ -82,7 +83,6 @@ export function useAnalysis(
   }, [panel]);
   useEffect(() => {
     if (!active) {
-      window.analysis.close();
       set(undefined);
       return;
     }
@@ -129,7 +129,6 @@ export function useAnalysis(
       }
       try {
         const frame = readAnalysis(event.data, game);
-        if (single && frame.complete) window.analysis.close();
         // 重新搜尋的次數超過已儲存結果後才取代
         const best = frames.get(key);
         if (best && frame.visits < best.frame.visits) return;

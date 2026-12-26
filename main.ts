@@ -158,18 +158,32 @@ function connectEngine(win: BrowserWindow) {
     gpuState = state;
     if (!sender.isDestroyed()) sender.send("gpu:status", state);
   };
-  connectArchive(win, cwd, () => paths, notifyGpu);
   const engine = new KataGo(engineRoot(), cwd, notifyGpu);
   const analyzer = new Analyzer(engineRoot(), cwd, 2500, notifyGpu);
-  sender.ipc.handle("analysis:start", (_, job) =>
-    analyzer.start(job, paths, (update) => {
+  const cancelArchive = connectArchive(win, () => paths, analyzer);
+  sender.ipc.handle("analysis:start", (_, job) => {
+    cancelArchive();
+    return analyzer.start(job, paths, (update) => {
       if (!sender.isDestroyed()) sender.send("analysis:update", update);
-    }),
-  );
+    });
+  });
+  sender.ipc.on("analysis:warm", (_, backend) => {
+    if (backend === "auto" || backend === "cpu" || backend === "gpu")
+      analyzer.warm(backend, paths);
+  });
   sender.ipc.on("analysis:cancel", (_, id) => analyzer.cancel(id));
-  sender.ipc.on("analysis:close", () => analyzer.close());
-  sender.on("render-process-gone", () => analyzer.close());
-  win.on("closed", () => analyzer.close());
+  sender.ipc.on("analysis:close", () => {
+    cancelArchive();
+    analyzer.close();
+  });
+  sender.on("render-process-gone", () => {
+    cancelArchive();
+    analyzer.close();
+  });
+  win.on("closed", () => {
+    cancelArchive();
+    analyzer.close();
+  });
   sender.ipc.handle("ai:generate", (_, query, settings) =>
     engine.generate(query, settings, paths),
   );
@@ -205,6 +219,8 @@ function connectEngine(win: BrowserWindow) {
       }
       await writeFile(preferences, JSON.stringify(next));
       engine.stop();
+      cancelArchive();
+      analyzer.close();
       paths = next;
       return paths;
     },
@@ -215,11 +231,11 @@ function connectEngine(win: BrowserWindow) {
 import { Archive } from "./archive.js";
 import { statSync } from "node:fs";
 import type { AnalysisQuery } from "./src/analysis.js";
+type EvalOptions = { maxTime?: number; minCacheVisits?: number };
 function connectArchive(
   win: BrowserWindow,
-  cwd: string,
   getPaths: () => Paths,
-  notifyGpu: (state: "init" | "ready" | "failed") => void,
+  worker: Analyzer,
 ) {
   const ipc = win.webContents.ipc;
   const db = new Archive(join(app.getPath("userData"), "igo.sqlite"));
@@ -232,16 +248,18 @@ function connectArchive(
   ipc.handle("library:find", (_, sgf) => db.find(sgf));
   ipc.handle("library:get", (_, id) => db.get(id));
   const root = engineRoot();
-  // A short review or dead-stone query may finish on CPU before a tuned GPU loads.
-  const worker = new Analyzer(root, cwd, 15000, notifyGpu);
   let owner: string | undefined;
-  let running: { id: string; reject: (e: Error) => void } | undefined;
+  let running:
+    | { id: string; request: string; reject: (e: Error) => void }
+    | undefined;
   function cancel(id?: string) {
     if (id && owner !== id) return;
     owner = undefined;
-    worker.close();
-    running?.reject(Error("已停止"));
-    running = undefined;
+    if (running) {
+      worker.cancel(running.request);
+      running.reject(Error("已停止"));
+      running = undefined;
+    }
   }
   ipc.on("library:cancel", (_, id) => cancel(id));
   ipc.handle(
@@ -252,12 +270,21 @@ function connectArchive(
       query: AnalysisQuery,
       visits: number,
       backend: "auto" | "gpu" | "cpu",
+      options?: EvalOptions,
     ) => {
+      const maxTime = options?.maxTime;
+      const minCacheVisits = options?.minCacheVisits;
       if (
         !["auto", "gpu", "cpu"].includes(backend) ||
         !Number.isInteger(visits) ||
         visits < 1 ||
-        visits > 3000
+        visits > 3000 ||
+        (maxTime !== undefined &&
+          (!Number.isFinite(maxTime) || maxTime < 0.1 || maxTime > 60)) ||
+        (minCacheVisits !== undefined &&
+          (!Number.isInteger(minCacheVisits) ||
+            minCacheVisits < 1 ||
+            minCacheVisits > visits))
       )
         throw Error("復盤參數錯誤");
       if (owner !== id || running) cancel();
@@ -270,17 +297,26 @@ function connectArchive(
         statSync(model).mtimeMs,
         query,
       ]);
-      const cached = db.lookup(key, visits);
+      const cached = db.lookup(key, minCacheVisits ?? visits);
       if (cached) return { packet: JSON.parse(cached), cached: true };
       return new Promise((resolve, reject) => {
-        running = { id, reject };
-        let status = "";
         const request = randomUUID();
+        running = { id, request, reject };
+        let status = "";
         worker.start(
-          { id: request, query, limit: visits, backend, samples: [] },
+          {
+            id: request,
+            query,
+            limit: visits,
+            backend,
+            samples: [],
+            maxTime,
+            stream: false,
+            gpuGraceMs: maxTime !== undefined ? 1500 : 2500,
+          },
           paths,
           (event) => {
-            if (running?.id !== id) return;
+            if (running?.request !== request) return;
             if (event.status) {
               status = event.status;
               win.webContents.send("library:status", { id, status });
@@ -297,7 +333,13 @@ function connectArchive(
               packet.moveInfos = packet.moveInfos
                 .sort((a, b) => a.order - b.order)
                 .slice(0, 8);
-              db.putEval(key, visits, JSON.stringify(packet));
+              const actual = Math.max(
+                1,
+                Math.round(packet.rootInfo.visits || 0),
+              );
+              const storedVisits =
+                maxTime !== undefined ? actual : Math.max(visits, actual);
+              db.putEval(key, storedVisits, JSON.stringify(packet));
               resolve({ packet, cached: false, status });
             } catch (e) {
               reject(e);
@@ -314,6 +356,7 @@ function connectArchive(
   win.webContents.on("render-process-gone", () => {
     cancel();
   });
+  return cancel;
 }
 
 import { Updates, github } from "./updates.js";

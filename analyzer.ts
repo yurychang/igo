@@ -1,4 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
 import type { Paths } from "./engine.js";
@@ -9,6 +11,9 @@ export type Job = {
   limit: number;
   backend: "cpu" | "gpu" | "auto" | "custom";
   samples: number[];
+  maxTime?: number;
+  stream?: boolean;
+  gpuGraceMs?: number;
 };
 export type Update = {
   id: string;
@@ -22,8 +27,18 @@ type Worker = {
   child: ChildProcessWithoutNullStreams;
   ready: boolean;
   label: string;
+  silent?: boolean;
 };
 export type GpuNotice = "init" | "ready" | "failed";
+function overrideFor(label: string) {
+  if (label === "gpu")
+    return "numSearchThreadsPerAnalysisThread=16,nnMaxBatchSize=32";
+  if (label === "cpu") {
+    const threads = Math.max(2, Math.min(12, availableParallelism()));
+    return `numSearchThreadsPerAnalysisThread=${threads},numEigenThreadsPerModel=${threads},nnMaxBatchSize=${threads}`;
+  }
+  return "";
+}
 export class Analyzer {
   private workers = new Map<string, Worker>();
   private active?: { job: Job; send: Sink; worker?: Worker };
@@ -64,7 +79,7 @@ export class Analyzer {
       return;
     }
     if (packet.id === "ready") {
-      if (!w.ready && w.label === "gpu") this.onGpu?.("ready");
+      if (!w.ready && w.label === "gpu" && !w.silent) this.onGpu?.("ready");
       w.ready = true;
       return;
     }
@@ -81,7 +96,10 @@ export class Analyzer {
       return;
     }
     if (!packet.rootInfo) return;
-    if (!w.ready && w.label === "gpu") this.onGpu?.("ready");
+    if (!w.ready && w.label === "gpu") {
+      w.silent = false;
+      this.onGpu?.("ready");
+    }
     w.ready = true;
     if (!sample) {
       clearTimeout(this.timeout);
@@ -106,7 +124,7 @@ export class Analyzer {
     w.child.kill();
     if (w.label === "gpu") {
       this.gpuError = error;
-      this.onGpu?.("failed");
+      if (!w.silent) this.onGpu?.("failed");
     }
     const a = this.active;
     if (!a || a.worker !== w) return;
@@ -120,27 +138,29 @@ export class Analyzer {
     }
   }
   private paths: Paths = {};
-  private backend?: Job["backend"];
-  private launch(label: string) {
+  private launch(label: string, silent = false) {
     const exe =
       label === "custom"
         ? this.paths.executable
         : join(this.root, label === "gpu" ? "opencl" : "eigen", "katago.exe");
     if (!exe) throw Error("尚未指定自訂引擎");
-    const child = spawn(
-      exe,
-      [
-        "analysis",
-        "-config",
-        join(this.root, "analysis.cfg"),
-        "-model",
-        this.paths.model || join(this.root, "model.bin.gz"),
-      ],
-      { cwd: this.cwd, windowsHide: true, stdio: "pipe" },
-    );
-    const w = { child, ready: false, label };
+    const args = [
+      "analysis",
+      "-config",
+      join(this.root, "analysis.cfg"),
+      "-model",
+      this.paths.model || join(this.root, "model.bin.gz"),
+    ];
+    const override = overrideFor(label);
+    if (override) args.push("-override-config", override);
+    const child = spawn(exe, args, {
+      cwd: this.cwd,
+      windowsHide: true,
+      stdio: "pipe",
+    });
+    const w: Worker = { child, ready: false, label, silent };
     this.workers.set(label, w);
-    if (label === "gpu") this.onGpu?.("init");
+    if (label === "gpu" && !silent) this.onGpu?.("init");
     let log = "";
     child.on("error", (e) => this.fail(w, e.message));
     child.stdin.on("error", (e) => this.fail(w, e.message));
@@ -153,6 +173,32 @@ export class Analyzer {
     );
     this.write(w, { id: "ready", action: "query_version" });
     return w;
+  }
+  private syncPaths(paths: Paths) {
+    if (
+      paths.model !== this.paths.model ||
+      paths.executable !== this.paths.executable
+    )
+      this.close();
+    this.paths = paths;
+  }
+  warm(backend: "auto" | "cpu" | "gpu", paths: Paths) {
+    this.syncPaths(paths);
+    const tuned = existsSync(join(this.cwd, "opencltuning"));
+    const target =
+      backend === "cpu"
+        ? "cpu"
+        : !this.gpuError && tuned
+          ? "gpu"
+          : backend === "auto"
+            ? "cpu"
+            : "";
+    if (!target || this.workers.has(target)) return;
+    try {
+      this.launch(target, true);
+    } catch {
+      /* 背景預熱失敗交由實際請求處理 */
+    }
   }
   private submit(label: string) {
     const a = this.active;
@@ -172,6 +218,10 @@ export class Analyzer {
       this.cancel();
       return;
     }
+    if (label === "gpu" && w.silent) {
+      w.silent = false;
+      this.onGpu?.(w.ready ? "ready" : "init");
+    }
     a.worker = w;
     const status =
       label === "gpu"
@@ -189,12 +239,13 @@ export class Analyzer {
     }
     send({ id, status });
     this.watch(w);
+    const graceMs = job.gpuGraceMs ?? this.gpuGraceMs;
     if (!w.ready && job.backend === "auto" && label === "gpu") {
       this.timer = setTimeout(() => {
         if (this.active !== a || w.ready) return;
         this.write(w, { id: "cancel", action: "terminate_all" });
         this.submit("cpu");
-      }, this.gpuGraceMs);
+      }, graceMs);
     }
     const base = {
       boardXSize: q.boardXSize,
@@ -210,7 +261,10 @@ export class Analyzer {
       id,
       maxVisits: limit || 1000000000,
       includeOwnership: true,
-      reportDuringSearchEvery: 0.35,
+      ...(job.stream === false ? {} : { reportDuringSearchEvery: 0.25 }),
+      ...(job.maxTime !== undefined
+        ? { overrideSettings: { maxTime: job.maxTime } }
+        : {}),
     });
     if (samples.length)
       this.write(w, {
@@ -228,24 +282,42 @@ export class Analyzer {
       job.limit < 0 ||
       job.limit > 1000000 ||
       job.samples.length > 16 ||
-      !["cpu", "gpu", "auto", "custom"].includes(job.backend)
+      !["cpu", "gpu", "auto", "custom"].includes(job.backend) ||
+      (job.maxTime !== undefined &&
+        (!Number.isFinite(job.maxTime) ||
+          job.maxTime < 0.05 ||
+          job.maxTime > 60)) ||
+      (job.gpuGraceMs !== undefined &&
+        (!Number.isFinite(job.gpuGraceMs) ||
+          job.gpuGraceMs < 0 ||
+          job.gpuGraceMs > 60000))
     )
       throw Error("分析參數錯誤");
-    if (
-      this.backend !== job.backend ||
-      paths.model !== this.paths.model ||
-      paths.executable !== this.paths.executable
-    )
-      this.close();
-    this.backend = job.backend;
-    this.paths = paths;
+    this.syncPaths(paths);
+    if (job.backend !== "custom") {
+      this.workers.get("custom")?.child.kill();
+      this.workers.delete("custom");
+    }
     this.active = { job, send };
     if (job.backend === "cpu" || job.backend === "custom")
       return this.submit(job.backend);
-    const warming =
-      job.backend === "auto" &&
-      this.workers.get("gpu")?.ready === false &&
-      this.workers.has("cpu");
-    this.submit(this.gpuError || warming ? "cpu" : "gpu");
+    if (job.backend === "gpu") return this.submit(this.gpuError ? "cpu" : "gpu");
+    if (this.gpuError) return this.submit("cpu");
+    const gpu = this.workers.get("gpu");
+    if (gpu?.ready) return this.submit("gpu");
+    const cpu = this.workers.get("cpu");
+    const warming = gpu?.ready === false && !!cpu;
+    if (warming) return this.submit("cpu");
+    if (job.maxTime !== undefined && cpu?.ready) {
+      if (!gpu && existsSync(join(this.cwd, "opencltuning"))) {
+        try {
+          this.launch("gpu", true);
+        } catch {
+          /* 已由 CPU 處理 */
+        }
+      }
+      return this.submit("cpu");
+    }
+    this.submit("gpu");
   }
 }

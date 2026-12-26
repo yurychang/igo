@@ -17,6 +17,7 @@ declare global {
         q: AnalysisQuery,
         visits: number,
         backend: import("./store").Backend,
+        options?: { maxTime?: number; minCacheVisits?: number },
       ) => Promise<{ packet: Packet; cached: boolean; status?: string }>;
       subscribe: (
         cb: (update: { id: string; status: string }) => void,

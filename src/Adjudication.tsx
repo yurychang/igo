@@ -64,12 +64,13 @@ export function useScore() {
       const { packet, status, cached } = await window.archive.evaluate(
         id,
         queryFor(before, config.komi),
-        50,
+        100,
         backend,
+        { maxTime: 0.7, minCacheVisits: 30 },
       );
       if (useMatch.getState().game !== g) return;
       if (!packet.ownership) throw Error("引擎缺少地盤資料");
-      const stones = suggestDead(g, packet.ownership);
+      const stones = suggestDead(g, packet.ownership, 0.6);
       set(stones);
       report(
         "AI 建議移除 " +
