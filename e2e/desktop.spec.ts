@@ -312,6 +312,13 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await w.getByLabel("搜尋次數上限").fill("20");
     await expect(w.getByText(/分析完成/)).toBeVisible({ timeout: 25000 });
     await expect(w.locator(".trend .line").first()).toContainText("第 4 手");
+    // 離開再回到分析過的局面，直接使用保留的結果
+    await click("上一手");
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
+    await click("第 4 手 白 C3");
+    await w.getByRole("tab", { name: "AI 分析" }).click();
+    await expect(w.locator(".line.progress")).toContainText("已儲存");
+    await expect(w.locator(".suggestion").first()).toBeVisible();
     await click("即時分析");
     await w.getByRole("tab", { name: "棋譜樹" }).click();
     await expect(w.getByLabel("節點註解")).toHaveValue(/小目/);
@@ -351,6 +358,7 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     });
     await expect(w.getByLabel("復盤效能")).toContainText("CPU");
     await expect(w.getByLabel("復盤效能")).toContainText("局面／秒");
+    await expect(w.locator(".review progress")).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("review.png") });
     await w.getByRole("button", { name: /只看失誤/ }).click();
     await click("查看第 1 手");
@@ -450,6 +458,7 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
         }),
       )
       .toEqual([0, true]);
+    await w.screenshot({ path: info.outputPath("small.png") });
     await expect(w.locator(".trend path.now")).toHaveCount(1);
     await expect(w.locator("button.cols")).toHaveCount(6);
     await expect(w.getByRole("button", { name: "查看第 4 手" })).toContainText(

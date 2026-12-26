@@ -318,7 +318,9 @@ export function ReviewSection({
         <>
           <div className="filters">
             <span>{v.message}</span>
-            <progress max={v.total || 1} value={rows.length} />
+            {(busy || rows.length < v.total) && (
+              <progress max={v.total || 1} value={rows.length} />
+            )}
             <span>
               {rows.length} / {v.total} 手
             </span>

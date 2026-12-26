@@ -3,6 +3,7 @@ import { Bot, Settings2 } from "lucide-react";
 import { defaultAI, requestFor, reply, type Settings, type Query } from "./ai";
 import type { Paths, KataGo } from "../engine";
 import { useMatch, type Config } from "./store";
+import { forgetAnalysis } from "./useAnalysis";
 
 declare global {
   interface Window {
@@ -93,6 +94,7 @@ export function EngineOptions({
   async function pick(key: keyof Paths, reset = false) {
     try {
       show(await window.ai.choose(key, reset));
+      forgetAnalysis();
       report("");
     } catch (e) {
       report((e as Error).message);

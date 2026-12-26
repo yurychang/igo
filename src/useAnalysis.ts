@@ -23,6 +23,23 @@ declare global {
   }
 }
 type Snapshot = { game: Game; frame?: Frame; status?: string; error?: string };
+// 即時分析的結果保留到程式關閉。limit 是已跑完的搜尋上限
+const frames = new Map<string, { frame: Frame; limit: number }>();
+const rates = new Map<string, number>();
+const keys = new WeakMap<Game, Map<string, string>>();
+function keyOf(g: Game, komi: number, engine: Job["backend"]) {
+  const scope = komi + (engine === "custom" ? "c" : "");
+  let known = keys.get(g);
+  if (!known) keys.set(g, (known = new Map()));
+  let key = known.get(scope);
+  if (!key)
+    known.set(scope, (key = JSON.stringify([scope, queryFor(g, komi)])));
+  return key;
+}
+export function forgetAnalysis() {
+  frames.clear();
+  rates.clear();
+}
 export function useAnalysis(
   game: Game,
   komi: number,
@@ -46,7 +63,6 @@ export function useAnalysis(
   const [attempt, retry] = useState(0);
   const [snapshot, set] = useState<Snapshot>();
   const [, redraw] = useState(0);
-  const history = useRef(new WeakMap<Game, number>());
   const single = hint === game && !on;
   const limit = single ? 32 : preset === "custom" ? custom : Number(preset);
   const active = !suspended && (on || single);
@@ -54,10 +70,8 @@ export function useAnalysis(
   const frame = data?.frame;
   const job = useMemo(
     () =>
-      active && !single
-        ? trendJobs(game, history.current, node)
-        : { positions: new Map<number, Game>(), samples: [], start: 0 },
-    [game, node, attempt, active, single],
+      trendJobs(game, { has: (g) => rates.has(keyOf(g, komi, backend)) }, node),
+    [game, node, komi, backend, attempt, active, single],
   );
   useEffect(() => {
     ask(undefined);
@@ -81,29 +95,49 @@ export function useAnalysis(
       set({ game, error: "請輸入 1 到 1,000,000 的整數" });
       return;
     }
+    const key = keyOf(game, komi, backend);
+    const saved = frames.get(key);
+    const done =
+      !!saved &&
+      limit > 0 &&
+      Math.max(saved.frame.visits, saved.limit) >= limit;
+    const samples = single ? [] : job.samples;
+    const shown = saved && {
+      ...saved.frame,
+      complete: done || saved.frame.complete,
+    };
+    set({ game, frame: shown, status: done ? "已儲存" : undefined });
+    if (done && !samples.length) return;
     const id = crypto.randomUUID();
     let alive = true;
-    set({ game });
     const fail = (error: string) => {
       if (alive) set({ game, error });
     };
     const unsubscribe = window.analysis.subscribe((event) => {
       if (!alive || event.id !== id) return;
       if (event.error) return fail(event.error);
-      if (event.status) set({ game, status: event.status });
+      if (event.status && !done)
+        set((prev) => ({ game, frame: prev?.frame, status: event.status }));
       if (!event.data) return;
       if (event.sample !== undefined) {
         const target = job.positions.get(event.sample + job.start);
         if (target && Number.isFinite(event.data.rootInfo.winrate)) {
-          history.current.set(target, event.data.rootInfo.winrate);
+          rates.set(keyOf(target, komi, backend), event.data.rootInfo.winrate);
           redraw((i) => i + 1);
         }
         return;
       }
       try {
         const frame = readAnalysis(event.data, game);
-        history.current.set(game, frame.black);
         if (single && frame.complete) window.analysis.close();
+        // 重新搜尋的次數超過已儲存結果後才取代
+        const best = frames.get(key);
+        if (best && frame.visits < best.frame.visits) return;
+        frames.set(key, {
+          frame,
+          limit: frame.complete ? limit : (best?.limit ?? 0),
+        });
+        rates.set(key, frame.black);
         set((prev) => ({ ...prev, game, frame }));
       } catch (e) {
         fail((e as Error).message);
@@ -114,9 +148,10 @@ export function useAnalysis(
       .start({
         id,
         backend,
-        limit,
+        // 主局面已有結果時只需補曲線取樣
+        limit: done ? 1 : limit,
         query: queryFor(game, komi),
-        samples: single ? [] : job.samples,
+        samples,
       })
       .catch((e) => fail(e.message));
     return () => {
@@ -126,7 +161,7 @@ export function useAnalysis(
     };
   }, [active, game, job, komi, limit, backend, attempt, single, preset]);
   const curve = [...job.positions].reverse().flatMap(([move, g]) => {
-    const black = history.current.get(g);
+    const black = rates.get(keyOf(g, komi, backend));
     return black === undefined ? [] : [{ move, black }];
   });
   function toggle() {

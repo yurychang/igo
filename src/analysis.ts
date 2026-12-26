@@ -84,7 +84,7 @@ export function variation(game: Game, c: Candidate) {
 import type { Position } from "./study";
 export function trendJobs(
   game: Game,
-  history: WeakMap<Game, number>,
+  history: Pick<WeakMap<Game, number>, "has">,
   node?: Position,
 ) {
   const positions = new Map<number, Game>();
