@@ -32,6 +32,11 @@ v0.6.1 已通過 32 項單元及整合測試與 11 項打包版桌面測試。�
 - 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試以匿名 HTTPS 自動和手動查詢，可能下載新版，不按安裝。
 - 先用 舊版到 v0.6.2 驗證手動升級。自動安裝需以已安裝的 v0.6.2 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
 
+## v0.8.1 發布與驗證紀錄
+
+- 形勢判斷與自動點目速度及準確率優化、建議落點編號與分支記憶合併後，通過 46 項單元與整合測試 (`pnpm test`)、12 項桌面端 Playwright E2E 測試 (`pnpm test:e2e`) 與本機 OpenCL GPU E2E 測試 (`IGO_TEST_GPU=1`)，並經 `pnpm release:prepare -- --tag v0.8.1` 核對版本與變更紀錄。
+- Windows x64 安裝檔打包、免安裝版引擎校驗、打包版 E2E 與 GitHub Release 發布交由 [Release Windows](../.github/workflows/release.yml) 自動化流程執行與複驗。
+
 ## v0.8.0 發布與驗證紀錄
 
 - 介面大改版與互動優化後通過 43 項單元與整合測試 (`pnpm test`) 及 12 項桌面端 Playwright E2E 測試 (`pnpm test:e2e`)，並經 `pnpm release:prepare -- --tag v0.8.0` 核對版本與變更紀錄。
