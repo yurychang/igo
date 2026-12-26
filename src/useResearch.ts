@@ -43,7 +43,7 @@ export function useResearch(
   ai?: 1 | 2,
 ) {
   const { config, date } = useMatch();
-  const liveStudy = () => fromMatch(live, komi, ai, metadata(config, date));
+  const liveStudy = () => fromMatch(live, komi, ai, metadata(config, date, live));
   const [doc, setDoc] = useState<Workspace>();
   const [active, setActive] = useState(false);
   const [revision, refresh] = useReducer((n) => n + 1, 0);

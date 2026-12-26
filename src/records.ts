@@ -1,3 +1,5 @@
+import { aiHistory } from "./aiHistory";
+import type { Props } from "./sgf";
 import { matchRecord, type Study } from "./study";
 import type { Game } from "./game";
 import type { Config } from "./store";
@@ -32,12 +34,15 @@ export function today() {
     .toISOString()
     .slice(0, 10);
 }
-export function metadata(config: Config, date: string) {
-  return {
+export function metadata(config: Config, date: string, game: Game): Props {
+  const history = aiHistory(game, config.ai);
+  const props: Props = {
     DT: [date],
     PB: [config.black || "黑棋"],
     PW: [config.white || "白棋"],
   };
+  if (history.length) props.IGOAI = [JSON.stringify(history)];
+  return props;
 }
 export function pack(
   id: string,
@@ -50,7 +55,7 @@ export function pack(
     game,
     config.komi,
     config.ai?.color,
-    metadata(config, date),
+    metadata(config, date, game),
   );
   const history = [];
   for (let g: Game | undefined = game; g; g = g.previous) {
@@ -60,6 +65,7 @@ export function pack(
   return {
     id,
     date,
+    ai: props.IGOAI?.[0] ?? "",
     black: props.PB[0],
     white: props.PW[0],
     moves: game.moves,
@@ -76,6 +82,11 @@ export function unpack(row: Entry) {
   };
   let game = history.pop()!;
   while (history.length) game = { ...history.pop()!, previous: game };
+  // 舊版僅在快照留下設定，續弈前先保留，避免被全域後端偏好覆蓋。
+  if (config.ai && game.moves && !game.aiTurn) {
+    for (let g = game; g.previous; g = g.previous)
+      if (g.moves !== g.previous.moves) g.aiTurn = { settings: config.ai };
+  }
   return { game, config, id: row.id, date: row.date, elapsed };
 }
 export function studyEntry(study: Study, id: string): Entry {
@@ -85,6 +96,7 @@ export function studyEntry(study: Study, id: string): Entry {
   return {
     id,
     date: p.DT?.[0] || today(),
+    ai: p.IGOAI?.[0] ?? "",
     black: p.PB?.[0] || "黑棋",
     white: p.PW?.[0] || "白棋",
     moves: tail.game.moves,

@@ -279,3 +279,48 @@ div.cols {
 .review progress {
   min-width: 90px;
 }
+
+.library .entry {
+  flex-wrap: wrap;
+}
+.entry .aiBadge {
+  min-height: 26px;
+  padding: 0 7px;
+  margin-left: 6px;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.aiBadge svg {
+  width: 14px;
+  height: 14px;
+}
+.aiDetails {
+  flex: 0 0 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.aiDetails > section {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 4px;
+}
+.aiDetails dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 6px 14px;
+  margin: 8px 0 0;
+}
+.aiDetails dl div {
+  display: flex;
+  gap: 12px;
+}
+.aiDetails dt {
+  min-width: 4em;
+  color: var(--muted);
+}
+.aiDetails dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

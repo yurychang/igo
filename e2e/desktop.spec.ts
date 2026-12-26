@@ -214,6 +214,27 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
       timeout: 40000,
     });
     await w.screenshot({ path: info.outputPath("ai.png") });
+    await action("棋譜庫");
+    const badge = w.locator(".aiBadge").first();
+    await expect(badge).toHaveText("5 級");
+    await expect(badge).toHaveAttribute("aria-expanded", "false");
+    await badge.click();
+    const details = w.locator(".aiDetails");
+    await expect(details).toContainText("白棋 AI 設定");
+    await expect(details).toContainText("model.bin.gz");
+    await expect(details).not.toContainText("未記錄");
+    await w.locator("dialog").screenshot({ path: info.outputPath("library-ai.png") });
+    await badge.click();
+    await expect(details).toHaveCount(0);
+    await w.keyboard.press("Escape");
+    await action("AI 設定");
+    await w.getByLabel("棋力設定").selectOption("1d");
+    await action("套用並重新啟動");
+    await action("棋譜庫");
+    await expect(badge).toHaveText("5 級 → 1 段");
+    await badge.click();
+    await expect(details).toContainText("第 3 手起");
+    await w.keyboard.press("Escape");
     await action("悔棋");
     await expect(w.getByText("0 手", { exact: true })).toBeVisible();
     await action("新對局");
@@ -224,6 +245,12 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await expect(w.getByText("1 手", { exact: true })).toBeVisible({
       timeout: 30000,
     });
+    await action("棋譜庫");
+    await expect(badge).toHaveText("進階搜尋");
+    await badge.click();
+    await expect(details).toContainText("黑棋 AI 設定");
+    await expect(details).toContainText("5 次");
+    await w.keyboard.press("Escape");
     await action("虛手");
     await action("新對局");
     await action("雙人對弈");

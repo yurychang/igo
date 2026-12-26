@@ -60,7 +60,7 @@ type State = ReturnType<typeof fresh> & {
   setBackend: (backend: Backend) => void;
   configure: (ai?: Settings) => void;
   newGame: (config: Config) => void;
-  move: (a: Action) => void;
+  move: (a: Action, runtime?: import("./aiHistory").Runtime) => void;
   undo: () => void;
   tick: () => void;
   pause: (p: boolean) => void;
@@ -109,10 +109,12 @@ export const useMatch = create<State>((set, get) => ({
       paused: false,
     });
   },
-  move(a) {
+  move(a, runtime) {
     const s = get();
     if (s.paused) return;
-    set(transition(timed(s.game, a, elapsed(s), s.config.timer)));
+    const next = timed(s.game, a, elapsed(s), s.config.timer);
+    const aiTurn = s.config.ai && { settings: s.config.ai, runtime };
+    set(transition({ ...next, aiTurn }));
   },
   undo() {
     const s = get(),

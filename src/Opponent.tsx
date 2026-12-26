@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { rankName } from "./aiHistory";
 import { Bot, Settings2 } from "lucide-react";
 import { defaultAI, requestFor, reply, type Settings, type Query } from "./ai";
 import type { Paths, KataGo } from "../engine";
@@ -16,10 +17,6 @@ declare global {
       choose: (key: keyof Paths, reset: boolean) => Promise<Paths>;
     };
   }
-}
-function rankName(rank: string) {
-  if (!rank) return "進階搜尋";
-  return rank.slice(0, -1) + (rank.endsWith("k") ? " 級" : " 段");
 }
 export function OpponentOptions({
   config,
@@ -229,7 +226,8 @@ export function useOpponent(paused: boolean, sound: () => void) {
       .then((result) => {
         if (!current || useMatch.getState().game !== game) return;
         const action = reply(result.move, game.size);
-        move(action);
+        const { backend, version, model } = result;
+        move(action, { backend, version, model });
         show(result.backend);
         detail(result.note);
         if (typeof action === "number") audio.current();

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Query, Settings } from "./src/ai.js";
 
@@ -53,11 +53,13 @@ class Client {
       this.pending.resolve(response[3].trim());
       this.pending = undefined;
     });
-    this.ready = this.send(["name"], backend === "OpenCL" ? 900000 : 60000)
-      .then((name) => {
-        this.initialized = true;
-        return name;
-      });
+    this.ready = this.send(
+      ["version"],
+      backend === "OpenCL" ? 900000 : 60000,
+    ).then((version) => {
+      this.initialized = true;
+      return version;
+    });
   }
   close(reason = "已取消思考") {
     if (this.closed) return;
@@ -230,11 +232,17 @@ export class KataGo {
     const { epoch, check, get } = this.prepare(settings, paths);
     this.busy = true;
     const run = async (client: Client, note = "") => {
-      await client.ready;
+      const version = await client.ready;
       check();
       const move = await client.send(batch, settings.seconds * 1000 + 30000);
       check();
-      return { move, backend: client.backend, note };
+      return {
+        move,
+        backend: client.backend,
+        note,
+        version,
+        model: basename(paths.model || "model.bin.gz"),
+      };
     };
     try {
       if (settings.backend === "custom") return await run(get("自訂"));

@@ -4,6 +4,8 @@ import type { Listing } from "../archive";
 import { Study } from "./study";
 import type { Research } from "./useResearch";
 import { studyEntry } from "./records";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { rankName, readHistory, type Segment } from "./aiHistory";
 import { Winner } from "./Winner";
 
 export function Library({ r, close }: { r: Research; close: () => void }) {
@@ -11,6 +13,7 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
   const [name, search] = useState(""),
     [date, setDate] = useState(""),
     [result, filter] = useState("");
+  const [expanded, expand] = useState<string>();
   const [msg, report] = useState("");
   const [version, update] = useState(0);
   useEffect(() => {
@@ -33,6 +36,8 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
         useMatch.getState().load(row);
       } else {
         const study = new Study(row.sgf);
+        if (row.ai && !study.root.props.IGOAI && readHistory(row.ai).length)
+          study.root.props.IGOAI = [row.ai];
         study.jump(Infinity);
         // 實戰紀錄另存研究副本，避免試下覆蓋實戰
         if (!r.loadStudy(study, row.snapshot ? undefined : row.id)) return;
@@ -89,29 +94,127 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
       )}
       {msg && <p>{msg}</p>}
       {!rows.length && <p>沒有符合的棋譜。對弈落子或開啟 SGF 後會自動加入。</p>}
-      {rows.map((row) => (
-        <div className="entry" key={row.id}>
-          <div>
-            <strong>
-              <span>{row.black}</span>
-              <Winner won={row.result.startsWith("B")} />
-              <small>vs</small>
-              <span>{row.white}</span>
-              <Winner won={row.result.startsWith("W")} />
-            </strong>
-            <p>
-              {row.date} · {row.moves} 手 ·{" "}
-              {row.result || (row.live ? "未完成" : "研究")}
-            </p>
-          </div>
-          {row.live === 1 && (
-            <button className="primary" onClick={() => load(row.id, true)}>
-              續弈
+      {rows.map((row) => {
+        const history = readHistory(row.ai);
+        const open = history.length > 0 && expanded === row.id;
+        const ranks = history
+          .map((h) => rankName(h.settings.rank))
+          .filter((r, i, a) => !i || a[i - 1] !== r);
+        const label = ranks.length > 2 ? [ranks[0], "…", ranks.at(-1)] : ranks;
+        function badge(color: 1 | 2, name: string) {
+          if (!history.length)
+            return name === "KataGo" && <small>未記錄</small>;
+          if (history[0].settings.color !== color) return null;
+          return (
+            <button
+              className="aiBadge"
+              aria-expanded={open}
+              onClick={() => expand(open ? undefined : row.id)}
+            >
+              {label.join(" → ")}
+              {open ? <ChevronUp /> : <ChevronDown />}
             </button>
-          )}
-          <button onClick={() => load(row.id)}>開啟研究</button>
+          );
+        }
+        return (
+          <div className="entry" key={row.id}>
+            <div>
+              <strong>
+                <span>{row.black}</span>
+                {badge(1, row.black)}
+                <Winner won={row.result.startsWith("B")} />
+                <small>vs</small>
+                <span>{row.white}</span>
+                {badge(2, row.white)}
+                <Winner won={row.result.startsWith("W")} />
+              </strong>
+              <p>
+                {row.date} · {row.moves} 手 ·{" "}
+                {row.result || (row.live ? "未完成" : "研究")}
+              </p>
+            </div>
+            {row.live === 1 && (
+              <button className="primary" onClick={() => load(row.id, true)}>
+                續弈
+              </button>
+            )}
+            <button onClick={() => load(row.id)}>開啟研究</button>
+            {open && (
+              <section className="aiDetails">
+                {history.map((segment) => (
+                  <SettingsDetails
+                    key={segment.from}
+                    segment={segment}
+                    multiple={history.length > 1}
+                  />
+                ))}
+              </section>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function SettingsDetails({
+  segment,
+  multiple,
+}: {
+  segment: Segment;
+  multiple: boolean;
+}) {
+  const { from, settings: s, runtime } = segment;
+  const backend = { auto: "自動", cpu: "CPU", gpu: "GPU", custom: "自訂" }[
+    s.backend
+  ];
+  return (
+    <section>
+      <b>
+        {s.color === 1 ? "黑" : "白"}棋 AI 設定
+        {multiple && " · 第 " + from + " 手起"}
+      </b>
+      <dl>
+        <div>
+          <dt>棋力設定</dt>
+          <dd>
+            {rankName(s.rank)}
+            {s.rank && "（估計）"}
+          </dd>
         </div>
-      ))}
+        <div>
+          <dt>每手上限</dt>
+          <dd>{s.seconds} 秒</dd>
+        </div>
+        <div>
+          <dt>搜尋上限</dt>
+          <dd>{s.visits} 次</dd>
+        </div>
+        <div>
+          <dt>執行緒</dt>
+          <dd>{s.threads}</dd>
+        </div>
+        <div>
+          <dt>運算方式</dt>
+          <dd>{backend}</dd>
+        </div>
+        <div>
+          <dt>實際運算</dt>
+          <dd>
+            {runtime?.backend === "OpenCL"
+              ? "GPU（OpenCL）"
+              : runtime?.backend || "未記錄"}
+          </dd>
+        </div>
+        <div>
+          <dt>引擎版本</dt>
+          <dd>{runtime?.version || "未記錄"}</dd>
+        </div>
+        <div>
+          <dt>使用模型</dt>
+          <dd>{runtime?.model || "未記錄"}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

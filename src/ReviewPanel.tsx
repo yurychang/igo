@@ -77,7 +77,7 @@ export function useReview(r: Research, live: Game) {
     if (busy || valid) return;
     const study =
       r.study ??
-      fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
+      fromMatch(live, config.komi, config.ai?.color, metadata(config, date, live));
     const steps = line(study.current, study);
     if (!steps.length) return;
     const komi = Number(study.root.props.KM?.[0] ?? 0);
@@ -108,7 +108,7 @@ export function useReview(r: Research, live: Game) {
     stop();
     const study =
       r.study ??
-      fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
+      fromMatch(live, config.komi, config.ai?.color, metadata(config, date, live));
     const steps = line(study.current, study);
     if (!steps.length) return setError("尚無可復盤的棋步");
     const komi = Number(study.root.props.KM?.[0] ?? 0);

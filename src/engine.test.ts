@@ -18,6 +18,8 @@ test.runIf(process.platform === "win32")(
       for (const g of [start(9, "日本", 2), play(start(13), 0)]) {
         const result = await engine.generate(requestFor(g, 0.5), opt);
         expect(result.backend).toBe("CPU");
+        expect(result.version).toMatch(/\d+\.\d+/);
+        expect(result.model).toBe("model.bin.gz");
         expect(play(g, reply(result.move, g.size)).moves).toBe(g.moves + 1);
       }
       await expect(

@@ -3,6 +3,7 @@ export type Size = 9 | 13 | 19;
 export type Rule = "中國" | "日本";
 import type { Clock } from "./clock";
 export interface Game {
+  aiTurn?: import("./aiHistory").AITurn;
   clocks?: Record<Color, Clock>;
   result?: string;
   rule: Rule;
