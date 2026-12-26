@@ -8,8 +8,12 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
+    "engines:fetch": "node scripts/fetch-engines.mjs",
     "package:win": "node verify-engines.mjs && pnpm build && electron-builder --win nsis --x64 --publish never",
     "preview:win": "pnpm build && node preview.mjs",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "release:verify": "node scripts/release.mjs verify",
+    "release:win": "node scripts/release.mjs all",
     "build": "tsc --noEmit && tsc -p tsconfig.main.json && vite build",
     "start": "pnpm build && electron .",
     "test": "vitest run --dir src",

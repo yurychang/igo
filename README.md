@@ -101,16 +101,18 @@ iGo v0.7.0 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 ## 開發
 
-首次從 Git 複製專案後，請依 [KataGo 資源清單](engines/SOURCES.md) 核對 SHA-256，將兩個 Windows x64 發行包解壓到 `engines/eigen/` 和 `engines/opencl/`，確保各自的 `katago.exe` 直接位於該目錄。將兩個模型依清單命名為 `engines/model.bin.gz` 和 `engines/human.bin.gz`，保留壓縮格式。
+首次從 Git 複製專案後，可執行 `pnpm engines:fetch` 自動依 [KataGo 資源清單](engines/SOURCES.md) 下載、核對 SHA-256 並解壓至 `engines/eigen/`、`engines/opencl/`、`engines/model.bin.gz` 與 `engines/human.bin.gz` (亦可手動下載並核對後放置於相同路徑)。
 
 於 Windows x64 使用 Node.js 24、pnpm 9。執行 `pnpm install --frozen-lockfile` 後，使用以下指令。
 
 | 指令 | 用途 |
 | --- | --- |
+| `pnpm engines:fetch` | 依 [SOURCES.md](engines/SOURCES.md) 自動下載並驗證 KataGo 引擎與模型 |
 | `pnpm start` | 建置並啟動桌面版 |
 | `pnpm test` | 以 Vitest 檢查對局核心、SQLite 與 KataGo 備援 |
 | `pnpm test:e2e` | 建置並用 Playwright 操作獨立設定檔的 Electron 視窗 |
 | `pnpm package:win` | 驗證引擎與模型、建置前端與主程序，以 electron-builder 產生 NSIS 安裝程式和免安裝資料夾。首次打包需下載工具，未設定簽章憑證時產生未簽章版本。 |
+| `pnpm release:win` | 本機執行完整發布前驗證 (下載檢查、單元測試、打包、引擎複驗、產生校驗與第三方聲明、打包版 E2E) |
 | `pnpm preview:win` | 在 Windows 產生本機預覽資料夾，重建前先關閉預覽版 |
 
 打包後可在 PowerShell 設定 `$env:IGO_EXE=(Resolve-Path release/windows/0.7.0/win-unpacked/iGo.exe).Path`，執行 `pnpm exec playwright test` 測試打包版。使用 `node verify-engines.mjs release/windows/0.7.0/win-unpacked/resources/engines` 可再次驗證部署的模型。

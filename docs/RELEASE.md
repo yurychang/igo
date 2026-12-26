@@ -1,14 +1,46 @@
 # Windows 發布流程
 
-## 建置
+## 自動化發布 (GitHub Actions)
 
-1. 核對 [package.json](../package.json) 的版本、[版本紀錄](../CHANGELOG.md)和 Git 基準。依 [README](../README.md) 安裝相依套件並準備 [KataGo 資源](../engines/SOURCES.md)。
-2. 關閉要被重建的程式，執行 `pnpm test` 和 `pnpm package:win`。任一步失敗先排除錯誤。打包會檢查必要檔案及模型 SHA-256，並以 electron-builder 產生 NSIS 和 win-unpacked。指令不會上傳。
-3. 依[測試指南](TESTING.md)驗證打包版與安裝流程。保留安裝版和免安裝版各自的測試結果。
+[.github/workflows/release.yml](../.github/workflows/release.yml) 在 `windows-latest` 上執行完整的建置、驗證與發布流程，與本機腳本共用同一套邏輯 ([scripts/release.mjs](../scripts/release.mjs))。
+
+### 觸發方式
+
+1. 更新 [package.json](../package.json) 版本號與 [CHANGELOG.md](../CHANGELOG.md) 對應的 `## [vX.Y.Z]` 區段並提交。
+2. 推送格式為 `vX.Y.Z` 的標籤 (例如 `git tag v0.7.1 && git push origin v0.7.1`)，或至 GitHub Actions 手動執行 **Release Windows** (`workflow_dispatch`)。
+3. 手動觸發提供兩個可選演練開關 (預設皆為關閉):
+   - `draft`: 建立為草稿而不設為 Latest。
+   - `skip_publish`: 僅執行建置、測試與校驗，不上傳 GitHub Release。
+
+### 自動執行關卡
+
+任一關卡失敗會立即中止，不會建立或修改 GitHub Release:
+
+1. 安裝依賴 (`pnpm install --frozen-lockfile`) 並依 [engines/SOURCES.md](../engines/SOURCES.md) 快取或下載校驗 KataGo 資源 ([scripts/fetch-engines.mjs](../scripts/fetch-engines.mjs))。
+2. 核對標籤與 `package.json` 版本一致，確認 `CHANGELOG.md` 存在該版本區段。
+3. 執行單元與整合測試 (`pnpm test`)。
+4. 執行 `pnpm package:win` (驗證引擎與模型 SHA-256、TypeScript/Vite 建置、electron-builder 產生 NSIS 與 `win-unpacked`)。
+5. 執行 `pnpm release:verify` (複驗免安裝版引擎、核對安裝檔大小不超過 1 GiB、產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md`)。
+6. 以打包版 `win-unpacked/iGo.exe` 執行 Playwright E2E 測試 (CPU 模式；失敗時自動上傳 `test-results` 供排查)。
+7. 驗證全數通過後發布至 GitHub Releases 為 **Latest 正式版** (若同標籤已有正式版會直接拒絕覆蓋，修正問題須遞增版本號)，並透過 GitHub REST API 複驗 `releases/tags/v<版本>`、`releases/latest` 與安裝檔 SHA-256 digest。
+
+## 本機建置與共用腳本
+
+本機與 CI 共用同一套腳本，關閉執行中的 iGo 後即可在專案根目錄執行:
+
+| 指令 | 用途 |
+| --- | --- |
+| `pnpm engines:fetch` | 依 [engines/SOURCES.md](../engines/SOURCES.md) 自動補齊並校驗 KataGo 執行檔與模型 |
+| `pnpm release:prepare` | 核對 `package.json` 版本格式與 `CHANGELOG.md` 區段 |
+| `pnpm package:win` | 驗證資源、建置並打包 NSIS 安裝檔與 `win-unpacked` (`--publish never`) |
+| `pnpm release:verify` | 複驗免安裝版引擎，並產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md` |
+| `pnpm release:win` | 本機依序執行上述完整建置、單元測試、校驗與打包版 E2E (預設不上傳) |
+
+若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win -- --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
 
 ## 校驗與保存
 
-以下 PowerShell 指令檢查免安裝版引擎並為當前版本產生校驗檔。重新建置或簽章後應重新計算。
+`pnpm release:verify` 會自動產生以下校驗結果；若重新建置或簽章應重新執行。手動 PowerShell 校驗指令如下:
 
 ```powershell
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version

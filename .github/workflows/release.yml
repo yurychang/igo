@@ -1,0 +1,113 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "建立為草稿 (勾選後不設為 Latest，可供演練)"
+        type: boolean
+        default: false
+      skip_publish:
+        description: "僅執行建置、測試與校驗，不上傳 GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-windows:
+    name: Build, verify, and publish Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache KataGo engines and models
+        uses: actions/cache@v4
+        with:
+          path: |
+            engines/eigen
+            engines/opencl
+            engines/model.bin.gz
+            engines/human.bin.gz
+          key: katago-win-x64-${{ hashFiles('engines/SOURCES.md') }}
+
+      - name: Fetch and verify KataGo assets
+        run: node scripts/fetch-engines.mjs
+
+      - name: Prepare and validate version & changelog
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            node scripts/release.mjs prepare --tag $env:GITHUB_REF_NAME
+          } else {
+            node scripts/release.mjs prepare
+          }
+
+      - name: Run unit and integration tests
+        run: pnpm test
+
+      - name: Package Windows x64 installer
+        run: pnpm package:win
+
+      - name: Verify artifacts and generate checksums & notices
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            node scripts/release.mjs verify --tag $env:GITHUB_REF_NAME
+          } else {
+            node scripts/release.mjs verify
+          }
+
+      - name: Run packaged Playwright E2E tests (CPU mode)
+        run: node scripts/release.mjs e2e
+
+      - name: Upload E2E failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results
+          if-no-files-found: ignore
+
+      - name: Publish GitHub Release and verify assets
+        if: ${{ inputs.skip_publish != true }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $argsList = @("scripts/release.mjs", "publish")
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $argsList += @("--tag", $env:GITHUB_REF_NAME)
+          } else {
+            $argsList += @("--target", $env:GITHUB_SHA)
+          }
+          if ("${{ inputs.draft }}" -eq "true") {
+            $argsList += "--draft"
+          }
+          node @argsList

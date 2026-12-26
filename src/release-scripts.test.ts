@@ -1,0 +1,175 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, test } from "vitest";
+import {
+  MAX_INSTALLER_BYTES,
+  buildReleaseNotes,
+  buildThirdPartyNotices,
+  extractChangelogSection,
+  formatSha256File,
+  installerNameFor,
+  parseEngineSources,
+  validateVersionAndTag,
+  verifyPublishedRelease,
+} from "../scripts/release-lib.mjs";
+
+const REPO_ROOT = resolve(import.meta.dirname, "..");
+
+describe("release-lib", () => {
+  test("驗證版本格式與 tag 一致性", () => {
+    expect(validateVersionAndTag("0.7.0", "v0.7.0")).toEqual({
+      version: "0.7.0",
+      tag: "v0.7.0",
+    });
+    expect(validateVersionAndTag("1.2.3")).toEqual({
+      version: "1.2.3",
+      tag: "v1.2.3",
+    });
+    expect(() => validateVersionAndTag("0.7.0-beta.1")).toThrow(/版本格式/);
+    expect(() => validateVersionAndTag("0.7.0", "v0.7.1")).toThrow(/不一致/);
+  });
+
+  test("解析實際 engines/SOURCES.md 產生官方下載網址與 SHA-256", () => {
+    const markdown = readFileSync(
+      resolve(REPO_ROOT, "engines/SOURCES.md"),
+      "utf8",
+    );
+    const items = parseEngineSources(markdown);
+    expect(items).toHaveLength(4);
+    expect(items.find((i) => i.path === "eigen")).toMatchObject({
+      kind: "zip",
+      filename: "katago-v1.19.0-eigen-windows-x64.zip",
+      url: "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-eigen-windows-x64.zip",
+    });
+    expect(items.find((i) => i.path === "model.bin.gz")).toMatchObject({
+      kind: "file",
+      url: "https://github.com/lightvector/KataGo/releases/download/v1.4.5/g170e-b20c256x2-s5303129600-d1228401921.bin.gz",
+    });
+    expect(items.find((i) => i.path === "human.bin.gz")).toMatchObject({
+      kind: "file",
+      url: "https://github.com/lightvector/KataGo/releases/download/v1.15.0/b18c384nbt-humanv0.bin.gz",
+    });
+  });
+
+  test("從實際 CHANGELOG.md 擷取當前版本變更紀錄", () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, "package.json"), "utf8"),
+    );
+    const changelog = readFileSync(resolve(REPO_ROOT, "CHANGELOG.md"), "utf8");
+    const section = extractChangelogSection(changelog, pkg.version);
+    expect(section.length).toBeGreaterThan(20);
+    expect(section).not.toContain("## [v0.6.2]");
+    expect(() => extractChangelogSection(changelog, "9.9.9")).toThrow(
+      /找不到 v9\.9\.9/,
+    );
+  });
+
+  test("產生 THIRD-PARTY-NOTICES.txt 與標準 SHA-256 校驗格式", () => {
+    const notices = buildThirdPartyNotices(REPO_ROOT);
+    for (const heading of [
+      "=== react ===",
+      "=== react-dom ===",
+      "=== zustand ===",
+      "=== lucide-react ===",
+      "=== tailwindcss ===",
+      "=== KataGo ===",
+    ]) {
+      expect(notices).toContain(heading);
+    }
+    expect(notices).toContain("LICENSES.chromium.html");
+
+    const hash = "a".repeat(64);
+    expect(formatSha256File(hash, installerNameFor("0.7.0"))).toBe(
+      `${"A".repeat(64)}  iGo-Setup-0.7.0-x64.exe\n`,
+    );
+    expect(() => formatSha256File("invalid", "a.exe")).toThrow(/無效/);
+  });
+
+  test("組合 Release Notes 並核對遠端 Release 附件與 digest", () => {
+    const hash = "b".repeat(64);
+    const size = 307_865_813;
+    const installerName = installerNameFor("0.7.0");
+    const notes = buildReleaseNotes({
+      version: "0.7.0",
+      changelogSection: "- 新增自動化發布流程",
+      installerName,
+      installerSize: size,
+      sha256Hex: hash,
+    });
+    expect(notes).toContain("## iGo v0.7.0 (Windows x64)");
+    expect(notes).toContain(hash.toUpperCase());
+
+    const validRelease = {
+      tag_name: "v0.7.0",
+      draft: false,
+      prerelease: false,
+      assets: [
+        {
+          name: installerName,
+          state: "uploaded",
+          size,
+          digest: `sha256:${hash}`,
+        },
+        { name: `${installerName}.sha256`, state: "uploaded", size: 91 },
+        { name: "THIRD-PARTY-NOTICES.txt", state: "uploaded", size: 9148 },
+      ],
+    };
+    expect(() =>
+      verifyPublishedRelease({
+        release: validRelease,
+        version: "0.7.0",
+        expectedSize: size,
+        expectedSha256: hash,
+        expectDraft: false,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      verifyPublishedRelease({
+        release: {
+          ...validRelease,
+          assets: validRelease.assets.slice(0, 2),
+        },
+        version: "0.7.0",
+        expectedSize: size,
+        expectedSha256: hash,
+      }),
+    ).toThrow(/THIRD-PARTY-NOTICES\.txt/);
+
+    expect(() =>
+      verifyPublishedRelease({
+        release: {
+          ...validRelease,
+          assets: [
+            {
+              ...validRelease.assets[0],
+              digest: `sha256:${"c".repeat(64)}`,
+            },
+            ...validRelease.assets.slice(1),
+          ],
+        },
+        version: "0.7.0",
+        expectedSize: size,
+        expectedSha256: hash,
+      }),
+    ).toThrow(/digest 不符/);
+
+    expect(() =>
+      verifyPublishedRelease({
+        release: {
+          ...validRelease,
+          assets: [
+            {
+              ...validRelease.assets[0],
+              size: MAX_INSTALLER_BYTES + 1,
+            },
+            ...validRelease.assets.slice(1),
+          ],
+        },
+        version: "0.7.0",
+        expectedSize: MAX_INSTALLER_BYTES + 1,
+        expectedSha256: hash,
+      }),
+    ).toThrow(/1 GiB/);
+  });
+});
