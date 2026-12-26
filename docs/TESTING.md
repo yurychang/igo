@@ -16,7 +16,7 @@
 在新的 PowerShell 視窗執行。若要測試安裝後版本，把第一行替換為實際安裝路徑。測試輸出位於 test-results，下一次執行前請先保存需要的畫面。
 
 ```powershell
-$env:IGO_EXE = (Resolve-Path 'release/windows/0.6.2/win-unpacked/iGo.exe').Path
+$env:IGO_EXE = (Resolve-Path 'release/windows/0.7.0/win-unpacked/iGo.exe').Path
 pnpm exec playwright test
 ```
 
@@ -31,6 +31,12 @@ v0.6.1 已通過 32 項單元及整合測試與 11 項打包版桌面測試。�
 - `pnpm exec vitest run src/updates.test.ts` 使用模擬發行來源檢查版本排序、平台檔名、摘要、檔案遭更改、取消、重試與無權存取。
 - 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試以匿名 HTTPS 自動和手動查詢，可能下載新版，不按安裝。
 - 先用 舊版到 v0.6.2 驗證手動升級。自動安裝需以已安裝的 v0.6.2 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
+
+## v0.7.0 發布與驗證紀錄
+
+- 對應提交 `e82952f`，通過 37 項單元與整合測試及 12 項打包版桌面測試 (含 OpenCL 復盤、恢復分析與自動死子判定)。免安裝版兩個模型皆通過 `verify-engines.mjs` 雜湊檢查。
+- [正式版](https://github.com/yurychang/igo/releases/tag/v0.7.0)三項附件 (`iGo-Setup-0.7.0-x64.exe`、`iGo-Setup-0.7.0-x64.exe.sha256`、`THIRD-PARTY-NOTICES.txt`) 的大小、GitHub digest 與本機一致; 匿名下載安裝檔比對 SHA-256 相符。
+- 打包版匿名自動與手動檢查公開發行來源 (`IGO_TEST_RELEASES=1`) 通過。跨版本自動安裝實測與系統驗收仍見[任務 09](../.scratch/igo/issues/09-installation-testing.md)。
 
 ## v0.6.2 發布與安裝紀錄
 

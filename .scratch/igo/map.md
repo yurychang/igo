@@ -16,17 +16,17 @@
 | 08 | 7 提案 | [全專案品質審查](issues/08-quality-review.md) | open | none |
 | 09 | 發布驗收 | [Windows 安裝與升級驗證（已驗證 Windows 11 本機安裝）](issues/09-installation-testing.md) | open | none |
 | 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
-| 11 | 發布追蹤 | [授權、簽章和發布決策（v0.6.2 已發布）](issues/11-release-readiness.md) | open | 08, 09 |
+| 11 | 發布追蹤 | [授權、簽章和發布決策（v0.7.0 已發布）](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
 | 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |
 | 14 | 0.6.2 | [公開前檢查與免登入更新](issues/14-public-updates.md#answer) | resolved | none |
 | 15 | 0.6.2 | [公開專案文件與狀態同步](issues/15-public-project-docs.md#answer) | resolved | none |
-| 16 | 未發布 | [對局介面調整與研究自動儲存](issues/16-match-ui-autosave.md#answer) | resolved | none |
-| 17 | 未發布 | [側邊欄分頁與全局復盤整合](issues/17-sidebar-tabs.md#answer) | resolved | 16 |
-| 18 | 未發布 | [形勢判斷](issues/18-position-estimate.md#answer) | resolved | 17 |
-| 19 | 未發布 | [盤面標記、棋譜瀏覽與棋譜庫標題](issues/19-board-browse.md#answer) | resolved | 18 |
-| 20 | 未發布 | [終局自動判斷死子](issues/20-auto-dead-stones.md#answer) | resolved | 19 |
-| 21 | 未發布 | [分析面板跑版、手數線與目前位置](issues/21-panel-layout.md#answer) | resolved | 20 |
-| 22 | 未發布 | [保存全局復盤結果](issues/22-saved-reviews.md#answer) | resolved | 21 |
-| 23 | 未發布 | [AI 分析標示棋譜下一手](issues/23-next-move.md#answer) | resolved | 22 |
-| 24 | 未發布 | [保留即時分析結果與隱藏復盤進度條](issues/24-live-cache.md#answer) | resolved | 23 |
+| 16 | 0.7.0 | [對局介面調整與研究自動儲存](issues/16-match-ui-autosave.md#answer) | resolved | none |
+| 17 | 0.7.0 | [側邊欄分頁與全局復盤整合](issues/17-sidebar-tabs.md#answer) | resolved | 16 |
+| 18 | 0.7.0 | [形勢判斷](issues/18-position-estimate.md#answer) | resolved | 17 |
+| 19 | 0.7.0 | [盤面標記、棋譜瀏覽與棋譜庫標題](issues/19-board-browse.md#answer) | resolved | 18 |
+| 20 | 0.7.0 | [終局自動判斷死子](issues/20-auto-dead-stones.md#answer) | resolved | 19 |
+| 21 | 0.7.0 | [分析面板跑版、手數線與目前位置](issues/21-panel-layout.md#answer) | resolved | 20 |
+| 22 | 0.7.0 | [保存全局復盤結果](issues/22-saved-reviews.md#answer) | resolved | 21 |
+| 23 | 0.7.0 | [AI 分析標示棋譜下一手](issues/23-next-move.md#answer) | resolved | 22 |
+| 24 | 0.7.0 | [保留即時分析結果與隱藏復盤進度條](issues/24-live-cache.md#answer) | resolved | 23 |

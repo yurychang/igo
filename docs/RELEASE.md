@@ -19,6 +19,8 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash
 "$hash  $($file.Name)" | Set-Content -Encoding ascii -LiteralPath "$($file.FullName).sha256"
 ```
 
+[v0.7.0 正式版](https://github.com/yurychang/igo/releases/tag/v0.7.0) 對應提交 `e82952f`。未簽章安裝檔為 307,865,813 位元組。SHA-256 為 `E04B57BC18D1ADC1326C7EE8ABB941E0E1BF8CA1ED29EFD2016FF28A796AD4DB`。
+
 [v0.6.2 正式版](https://github.com/yurychang/igo/releases/tag/v0.6.2) 對應提交 `76237ee`。未簽章安裝檔為 306,837,367 位元組。SHA-256 為 `4D044B19406B9CB78ABB86BD6A9CF26F115B982BD76C758F2A096978961FED66`。
 
 本機 v0.6.1 未簽章安裝檔為 302,085,193 位元組。SHA-256 為 `62D378DB09CAAEFA35CF24C077EB2A9D7822EFDBDECAD2FABEE4FDDF2CB763A8`。
