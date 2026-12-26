@@ -102,10 +102,21 @@ export function useResearch(
   function loadStudy(next: Study, id?: string) {
     return replace({ study: next, saved: next.save() }, id);
   }
-  function branch(p: number | "pass") {
+  function branch(moves: (number | "pass") | (number | "pass")[]) {
+    const line = Array.isArray(moves) ? moves : [moves];
+    if (!line.length) return;
+    const playLine = (target: Study) => {
+      for (const step of line) {
+        try {
+          target.move(step);
+        } catch {
+          break;
+        }
+      }
+    };
     edit(() => {
       if (study) {
-        study.move(p);
+        playLine(study);
         choose("move");
         return;
       }
@@ -116,7 +127,7 @@ export function useResearch(
             steps.push(g.last);
         doc.study.current = doc.study.root;
         for (const step of steps.reverse()) doc.study.move(step);
-        doc.study.move(p);
+        playLine(doc.study);
         choose("move");
         setActive(true);
         return;
@@ -125,7 +136,7 @@ export function useResearch(
       const saved = s.save(),
         end = s.current;
       const original = mainLine(s);
-      s.move(p);
+      playLine(s);
       replace(
         { study: s, source: live, end, saved },
         crypto.randomUUID(),
@@ -216,6 +227,7 @@ export function useResearch(
   });
   return {
     study,
+    fileName: study ? (doc?.file?.name ?? "本局研究") : undefined,
     source: study ? doc!.source : undefined,
     // 原棋譜在目前局面之後的那一手
     next: study?.current.children.find(

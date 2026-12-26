@@ -113,16 +113,61 @@ dialog:has(.library) {
 .review label {
   min-height: 40px;
 }
+.review-header {
+  justify-content: space-between;
+}
+.review-error {
+  color: var(--red);
+  font-size: 13px;
+  margin: 4px 0;
+}
+.color-filter .stone {
+  width: 12px;
+  height: 12px;
+}
 .cols {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: 1.1fr 1fr 1fr 1.15fr;
   text-align: center;
-  padding: 6px 2px;
+  padding: 6px 6px;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+button.cols {
+  border: 1px solid var(--line);
+}
+button.cols.side-1 {
+  background: color-mix(in srgb, #000 18%, var(--tile));
+}
+.light button.cols.side-1 {
+  background: color-mix(in srgb, #141918 6%, var(--tile));
+}
+button.cols.side-2 {
+  background: color-mix(in srgb, #fff 6%, var(--tile));
+}
+.light button.cols.side-2 {
+  background: var(--tile);
+}
+.move-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.move-cell .stone {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.val-neg {
+  color: var(--red);
+}
+.val-pos {
+  color: var(--accent);
 }
 div.cols {
   position: sticky;
@@ -212,40 +257,10 @@ div.cols {
   .mode {
     display: none;
   }
-  header {
-    padding: 0 15px;
-  }
-  .recordbar button {
-    padding: 0 6px;
-  }
-}
-@media (max-width: 1120px) {
-  .recordbar svg {
-    display: none;
-  }
-  .recordbar {
-    margin-right: 0;
-  }
-  .recordbar button {
-    padding: 0 5px;
-  }
-  header .ml-4 {
-    margin-left: 0;
-  }
 }
 @media (max-width: 990px) {
-  header b {
+  header.titlebar b {
     display: none;
-  }
-  .recordbar {
-    gap: 0;
-  }
-  .recordbar button {
-    font-size: 13px;
-  }
-  header {
-    gap: 2px;
-    padding: 0 8px;
   }
 }
 .clocks b.moving.urgent {

@@ -50,9 +50,11 @@ test("復盤從實際行棋方判斷損失與勝率，最佳手優先，分界�
   const b = { black: 0.6, lead: 2, best: 5, bestLead: 3 };
   const miss = judge(2, 3, a, b);
   expect(miss.loss).toBe(6);
+  expect(miss.scoreDelta).toBe(-5);
   expect(miss.delta).toBeCloseTo(-25);
   expect(grade(miss, [1, 3, 6])).toBe(4);
   const hit = judge(1, 5, b, a);
+  expect(hit.scoreDelta).toBe(-5);
   expect(grade(hit, [1, 3, 6])).toBe(0);
   expect(summary([hit, miss])).toEqual({ black: 0, white: 6, match: 50 });
 });

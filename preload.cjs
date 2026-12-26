@@ -50,3 +50,21 @@ contextBridge.exposeInMainWorld("updates", {
     return () => ipcRenderer.off("updates:state", listener);
   },
 });
+contextBridge.exposeInMainWorld("win", {
+  minimize: () => ipcRenderer.send("window:minimize"),
+  maximize: () => ipcRenderer.send("window:maximize"),
+  close: () => ipcRenderer.send("window:close"),
+  isMaximized: () => ipcRenderer.invoke("window:maximized"),
+  subscribe: (cb) => {
+    const listener = (_, maximized) => cb(maximized);
+    ipcRenderer.on("window:state", listener);
+    return () => ipcRenderer.off("window:state", listener);
+  },
+});
+contextBridge.exposeInMainWorld("gpu", {
+  subscribe: (cb) => {
+    const listener = (_, state) => cb(state);
+    ipcRenderer.on("gpu:status", listener);
+    return () => ipcRenderer.off("gpu:status", listener);
+  },
+});

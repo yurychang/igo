@@ -12,16 +12,28 @@ import {
   VolumeX,
   Sun,
   Moon,
-  SlidersHorizontal,
+  Settings,
   RotateCw,
   FlipHorizontal2,
   Users,
   History,
   X,
+  Minus,
+  Square,
+  Copy,
   ChevronLeft,
   ChevronRight,
   Grid2x2,
   Focus,
+  LibraryBig,
+  Lightbulb,
+  Scale,
+  FolderOpen,
+  Save,
+  SaveAll,
+  GitBranch,
+  ArrowLeft,
+  CornerUpRight,
 } from "lucide-react";
 import { useMatch, type Config } from "./store";
 import { Board, coordinate } from "./Board";
@@ -34,7 +46,21 @@ import { useReview } from "./ReviewPanel";
 import { useEstimate, EstimatePanel } from "./Estimate";
 import { Library } from "./Library";
 import { Winner } from "./Winner";
-import { LibraryBig, Lightbulb, Scale } from "lucide-react";
+
+declare global {
+  interface Window {
+    win?: {
+      minimize: () => void;
+      maximize: () => void;
+      close: () => void;
+      isMaximized: () => Promise<boolean>;
+      subscribe: (cb: (maximized: boolean) => void) => () => void;
+    };
+    gpu?: {
+      subscribe: (cb: (state: "init" | "ready" | "failed") => void) => () => void;
+    };
+  }
+}
 
 function Modal({
   locked = false,
@@ -222,7 +248,6 @@ function stoneSound() {
 import { Panel, Details } from "./Research";
 import { useResearch, finished } from "./useResearch";
 import { marks } from "./study";
-import { FolderOpen, Save, GitBranch, ArrowLeft } from "lucide-react";
 import { useAnalysis } from "./useAnalysis";
 import { AnalysisPanel, location } from "./AnalysisPanel";
 function App() {
@@ -250,8 +275,30 @@ function App() {
     localStorage.numbers = String(view.numbers);
   }, [view, sound]);
   const [message, tell] = useState("");
+  const [gpuNotice, setGpuNotice] = useState("");
+  const [maximized, setMaximized] = useState(false);
   const timer = useRef<number>(0);
+  const gpuTimer = useRef<number>(0);
   const wheel = useRef(0);
+  useEffect(() => {
+    window.win?.isMaximized().then(setMaximized).catch(() => {});
+    return window.win?.subscribe(setMaximized);
+  }, []);
+  useEffect(() => {
+    const labels = {
+      init: "GPU 初始化中…",
+      ready: "GPU 初始化完成（OpenCL）",
+      failed: "GPU 不可用，已改用 CPU",
+    } as const;
+    return window.gpu?.subscribe((state) => {
+      clearTimeout(gpuTimer.current);
+      setGpuNotice(labels[state]);
+      gpuTimer.current = window.setTimeout(
+        () => setGpuNotice(""),
+        state === "failed" ? 3500 : 2800,
+      );
+    });
+  }, []);
   const id = useMatch((state) => state.id);
   const close = () => setModal("");
   function notify(msg: string) {
@@ -352,105 +399,178 @@ function App() {
   );
   return (
     <div className={light ? "shell light" : "shell"}>
-      <header>
-        <img className="brand-icon" src={logo} alt="" />
-        <strong>iGo</strong>
-        <b>圍棋</b>
-        <span className="mode">
-          <Users />
-          {s ? "研究模式" : config.ai ? "AI 對弈" : "本機雙人對弈"}
-        </span>
-        <div className="grow" />
-        <div className="recordbar" role="group" aria-label="棋譜與研究">
-          <button onClick={() => setModal("library")}>
-            <LibraryBig />
-            棋譜庫
-          </button>
-          <button
-            aria-keyshortcuts="Control+O"
-            disabled={r.busy}
-            onClick={() => r.open()}
-          >
-            <FolderOpen />
-            開啟棋譜
-          </button>
-          <button
-            aria-keyshortcuts="Control+S"
-            className={s && r.dirty ? "unsaved" : ""}
-            disabled={r.busy}
-            onClick={() => r.save()}
-          >
-            <Save />
-            儲存棋譜
-          </button>
-          {s && (
-            <button disabled={r.busy} onClick={() => r.save(true)}>
-              另存新檔
-            </button>
+      <header className="titlebar">
+        <div className="titlebar-brand">
+          <img className="brand-icon" src={logo} alt="" />
+          <strong>iGo</strong>
+          <b>圍棋</b>
+          {r.fileName && (
+            <span className="doc-name">
+              {r.dirty ? "* " : ""}
+              {r.fileName}
+            </span>
           )}
-          {!s && r.resume && <button onClick={r.resume}>繼續研究</button>}
-          {s ? (
-            <button onClick={r.leave}>
-              <ArrowLeft />
-              返回實戰
-            </button>
-          ) : (
-            <button onClick={r.enter}>
-              <GitBranch />
-              研究模式
-            </button>
-          )}
+          <span className="mode">
+            <Users />
+            {s ? "研究模式" : config.ai ? "AI 對弈" : "本機雙人對弈"}
+          </span>
         </div>
-        <button
-          title={sound ? "關閉音效" : "開啟音效"}
-          onClick={() => setSound(!sound)}
-        >
-          {sound ? <Volume2 /> : <VolumeX />}
-        </button>
-        <button
-          title="切換主題"
-          onClick={() => {
-            localStorage.theme = light ? "dark" : "light";
-            setLight(!light);
-          }}
-        >
-          {light ? <Moon /> : <Sun />}
-        </button>
-        <button
-          className={updates?.phase === "ready" ? "update-ready" : ""}
-          title="棋盤設定"
-          onClick={() => setModal("settings")}
-        >
-          <SlidersHorizontal />
-        </button>
-        <button
-          className="primary ml-4"
-          onClick={() => {
-            r.leave();
-            setModal("new");
-          }}
-        >
-          <Plus />
-          新對局
-        </button>
+        <div className="grow" />
+        <div className="win-controls">
+          <button
+            type="button"
+            aria-label="最小化"
+            title="最小化"
+            onClick={() => window.win?.minimize()}
+          >
+            <Minus />
+          </button>
+          <button
+            type="button"
+            aria-label={maximized ? "還原" : "最大化"}
+            title={maximized ? "還原" : "最大化"}
+            onClick={() => window.win?.maximize()}
+          >
+            {maximized ? <Copy /> : <Square />}
+          </button>
+          <button
+            type="button"
+            className="win-close"
+            aria-label="關閉視窗"
+            title="關閉視窗"
+            onClick={() => window.win?.close()}
+          >
+            <X />
+          </button>
+        </div>
       </header>
       <main>
-        <article className={live.clocks ? "timed" : ""}>
-          <div
-            className="board"
-            onWheel={(e) => {
-              if (!s) return;
-              // 觸控板會送出多個小位移，累積到一定量才走一手
-              wheel.current += e.deltaY;
-              if (Math.abs(wheel.current) < 50) return;
-              const forward = wheel.current > 0;
-              wheel.current = 0;
-              r.edit(() => {
-                if (forward) s.current = s.current.children[0] ?? s.current;
-                else s.back();
-              });
-            }}
-          >
+        <nav className="rail" aria-label="主工具列">
+          <div className="rail-group">
+            <button
+              className="primary rail-primary"
+              title="新對局"
+              aria-label="新對局"
+              onClick={() => {
+                r.leave();
+                setModal("new");
+              }}
+            >
+              <Plus />
+            </button>
+            {s ? (
+              <button
+                className="rail-mode active"
+                title="返回實戰"
+                aria-label="返回實戰"
+                onClick={r.leave}
+              >
+                <ArrowLeft />
+              </button>
+            ) : (
+              <button
+                className="rail-mode"
+                title="研究模式"
+                aria-label="研究模式"
+                onClick={r.enter}
+              >
+                <GitBranch />
+              </button>
+            )}
+            {!s && r.resume && (
+              <button
+                title="繼續研究"
+                aria-label="繼續研究"
+                onClick={r.resume}
+              >
+                <CornerUpRight />
+              </button>
+            )}
+          </div>
+          <div className="rail-sep" />
+          <div className="rail-group" role="group" aria-label="棋譜與檔案">
+            <button
+              title="棋譜庫"
+              aria-label="棋譜庫"
+              onClick={() => setModal("library")}
+            >
+              <LibraryBig />
+            </button>
+            <button
+              title="開啟棋譜 (Ctrl+O)"
+              aria-label="開啟棋譜"
+              aria-keyshortcuts="Control+O"
+              disabled={r.busy}
+              onClick={() => r.open()}
+            >
+              <FolderOpen />
+            </button>
+            <button
+              title="儲存棋譜 (Ctrl+S)"
+              aria-label="儲存棋譜"
+              aria-keyshortcuts="Control+S"
+              className={s && r.dirty ? "unsaved" : ""}
+              disabled={r.busy}
+              onClick={() => r.save()}
+            >
+              <Save />
+            </button>
+            {s && (
+              <button
+                title="另存新檔 (Ctrl+Shift+S)"
+                aria-label="另存新檔"
+                disabled={r.busy}
+                onClick={() => r.save(true)}
+              >
+                <SaveAll />
+              </button>
+            )}
+          </div>
+          <div className="grow" />
+          <div className="rail-group">
+            <button
+              title={sound ? "關閉音效" : "開啟音效"}
+              aria-label={sound ? "關閉音效" : "開啟音效"}
+              onClick={() => setSound(!sound)}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+            <button
+              title="切換主題"
+              aria-label="切換主題"
+              onClick={() => {
+                localStorage.theme = light ? "dark" : "light";
+                setLight(!light);
+              }}
+            >
+              {light ? <Moon /> : <Sun />}
+            </button>
+            <button
+              className={updates?.phase === "ready" ? "update-ready" : ""}
+              title="棋盤設定"
+              aria-label="棋盤設定"
+              onClick={() => setModal("settings")}
+            >
+              <Settings />
+            </button>
+          </div>
+        </nav>
+        <article
+          className={live.clocks ? "timed" : ""}
+          onWheel={(e) => {
+            if (!s) return;
+            // 觸控板會送出多個小位移，累積到一定量才走一手
+            wheel.current += e.deltaY;
+            if (Math.abs(wheel.current) < 50) return;
+            const forward = wheel.current > 0;
+            wheel.current = 0;
+            r.edit(() => {
+              if (forward) s.current = s.current.children[0] ?? s.current;
+              else s.back();
+            });
+          }}
+        >
+          <div className="board">
             <Board
               game={g}
               view={
@@ -463,6 +583,15 @@ function App() {
                   ? tally.toggle
                   : (p) => {
                       if ((!s || r.tool === "move") && judge.flip(p)) return;
+                      const cand =
+                        allowOverlay && (a.on || a.single)
+                          ? a.candidates.find((c) => c.point === p)
+                          : undefined;
+                      if (cand) {
+                        a.hover();
+                        r.branch(cand.line.length ? cand.line : [p]);
+                        return;
+                      }
                       if (s) r.point(p);
                       else act(p);
                     }
@@ -506,6 +635,11 @@ function App() {
             )}
             {message && <div role="alert">{message}</div>}
           </div>
+          {gpuNotice && (
+            <div className="gpu-toast" role="status" aria-live="polite">
+              {gpuNotice}
+            </div>
+          )}
           {live.clocks && (
             <Clocks
               beep={() => {
@@ -595,17 +729,17 @@ function App() {
                 <div className="tabs" role="tablist">
                   <button
                     role="tab"
-                    aria-selected={!a.panel}
-                    onClick={() => a.show(false)}
-                  >
-                    {s ? "棋譜樹" : "對局資訊"}
-                  </button>
-                  <button
-                    role="tab"
                     aria-selected={a.panel}
                     onClick={() => a.show(true)}
                   >
                     AI 分析
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={!a.panel}
+                    onClick={() => a.show(false)}
+                  >
+                    {s ? "棋譜樹" : "對局資訊"}
                   </button>
                 </div>
                 {a.panel ? (
@@ -613,7 +747,6 @@ function App() {
                     a={a}
                     g={g}
                     r={r}
-                    branch={r.branch}
                     review={review}
                     next={next}
                   >

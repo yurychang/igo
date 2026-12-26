@@ -11,6 +11,7 @@ function openWindow() {
     height: 870,
     minWidth: 920,
     minHeight: 680,
+    frame: false,
     backgroundColor: "#151c1b",
     webPreferences: {
       preload: fileURLToPath(new URL("../preload.cjs", import.meta.url)),
@@ -20,6 +21,20 @@ function openWindow() {
       nodeIntegration: false,
     },
   });
+  const winIpc = window.webContents.ipc;
+  winIpc.on("window:minimize", () => window.minimize());
+  winIpc.on("window:maximize", () => {
+    if (window.isMaximized()) window.unmaximize();
+    else window.maximize();
+  });
+  winIpc.on("window:close", () => window.close());
+  winIpc.handle("window:maximized", () => window.isMaximized());
+  const pushMax = () => {
+    if (!window.isDestroyed() && !window.webContents.isDestroyed())
+      window.webContents.send("window:state", window.isMaximized());
+  };
+  window.on("maximize", pushMax);
+  window.on("unmaximize", pushMax);
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (e) => e.preventDefault());
   window.webContents.on("will-prevent-unload", (event) => {
@@ -137,9 +152,15 @@ function connectEngine(win: BrowserWindow) {
   } catch {
     /* First launch */
   }
-  connectArchive(win, cwd, () => paths);
-  const engine = new KataGo(engineRoot(), cwd);
-  const analyzer = new Analyzer(engineRoot(), cwd);
+  let gpuState: "init" | "ready" | "failed" | "" = "";
+  const notifyGpu = (state: "init" | "ready" | "failed") => {
+    if (state === gpuState) return;
+    gpuState = state;
+    if (!sender.isDestroyed()) sender.send("gpu:status", state);
+  };
+  connectArchive(win, cwd, () => paths, notifyGpu);
+  const engine = new KataGo(engineRoot(), cwd, notifyGpu);
+  const analyzer = new Analyzer(engineRoot(), cwd, 2500, notifyGpu);
   sender.ipc.handle("analysis:start", (_, job) =>
     analyzer.start(job, paths, (update) => {
       if (!sender.isDestroyed()) sender.send("analysis:update", update);
@@ -198,6 +219,7 @@ function connectArchive(
   win: BrowserWindow,
   cwd: string,
   getPaths: () => Paths,
+  notifyGpu: (state: "init" | "ready" | "failed") => void,
 ) {
   const ipc = win.webContents.ipc;
   const db = new Archive(join(app.getPath("userData"), "igo.sqlite"));
@@ -211,7 +233,7 @@ function connectArchive(
   ipc.handle("library:get", (_, id) => db.get(id));
   const root = engineRoot();
   // A short review or dead-stone query may finish on CPU before a tuned GPU loads.
-  const worker = new Analyzer(root, cwd, 15000);
+  const worker = new Analyzer(root, cwd, 15000, notifyGpu);
   let owner: string | undefined;
   let running: { id: string; reject: (e: Error) => void } | undefined;
   function cancel(id?: string) {

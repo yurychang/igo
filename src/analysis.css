@@ -131,40 +131,168 @@
   flex: 1;
   scrollbar-width: thin;
 }
-.inspector .settings {
-  margin: 15px 0 8px;
+.analysis-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.inspector select {
-  width: 49%;
-  font-size: 14px;
+.analysis-top .live-switch {
+  flex: 1;
+}
+.inspector button.analysis-settings-btn {
+  flex: none;
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  background: var(--tile);
   border: 1px solid var(--line);
-  padding: 7px;
-}
-.inspector .progress,
-.trend .line {
-  font-size: 12px;
   color: var(--muted);
+}
+.inspector button.analysis-settings-btn:hover:not(:disabled) {
+  background: var(--line);
+  color: var(--text);
+}
+.inspector button.analysis-settings-btn[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+.analyzing-icon {
+  width: 15px;
+  height: 15px;
+}
+.analysis-settings {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.setting-group h4 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 4px;
+}
+.analysis-settings label {
+  min-height: 36px;
+  font-size: 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.analysis-settings .setting-group label:last-of-type {
+  border-bottom: 0;
+}
+.analysis-settings select,
+.analysis-settings input {
+  width: 132px;
+  font-size: 13px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  background: var(--base);
+}
+.metric-toggle {
+  display: flex;
+  gap: 4px;
+}
+.inspector .metric-toggle button {
+  min-height: 28px;
+  min-width: 52px;
+  padding: 0 8px;
+  font-size: 12px;
+  background: var(--base);
+}
+.setting-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 4px 0 0;
 }
 .odds,
 .trend {
   margin: 13px 0;
-  padding: 13px;
+  padding: 12px 13px;
   background: var(--tile);
   border-radius: 11px;
 }
-.odds strong {
-  font-size: 17px;
+.odds-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
-.odds b,
+.odds-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.odds-side.right {
+  justify-content: flex-end;
+}
+.odds strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.lead-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.lead-pill.black {
+  background: #141719;
+  color: #f0f2ec;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.lead-pill.white {
+  background: #f2f3ef;
+  color: #161c1a;
+  border: 1px solid var(--line);
+}
+.lead-pill.even {
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+  color: var(--muted);
+}
 .trend strong {
   font-size: 14px;
+  color: var(--text);
+}
+.trend-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.inspector button.trend-reset {
+  min-height: 20px;
+  min-width: 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+}
+.inspector button.trend-reset:hover:not(:disabled) {
+  background: var(--tile);
   color: var(--text);
 }
 .odds .meter {
   border-radius: 4px;
   height: 8px;
   background: #eee;
-  margin: 10px 0;
+  margin: 10px 0 0;
   overflow: hidden;
 }
 .meter div {
@@ -172,12 +300,32 @@
   background: #141619;
   transition: width 0.25s;
 }
+.trend .line {
+  font-size: 12px;
+  color: var(--muted);
+}
 .trend svg[role="img"] {
   width: 100%;
   height: auto;
   margin: 5px 0;
   display: block;
   cursor: crosshair;
+  touch-action: none;
+}
+.trend .mistake-hit {
+  cursor: pointer;
+}
+.trend .mistake-hit .hit-area {
+  fill: transparent;
+  stroke: none;
+}
+.trend .mistake-hit:hover .mistake {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.trend .mistake.current-mistake {
+  stroke: var(--text);
+  stroke-width: 1.8;
 }
 .trend {
   padding: 0 0 13px;
@@ -346,10 +494,16 @@
 }
 .trend .mistake {
   stroke: var(--panel);
+  stroke-width: 1.2;
 }
 .mistake.g3 {
   fill: #ffaf69;
 }
 .mistake.g4 {
   fill: #ff8e87;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
 }

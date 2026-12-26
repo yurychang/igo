@@ -147,6 +147,7 @@ export class KataGo {
   constructor(
     private root: string,
     private cwd: string,
+    private onGpu?: (state: "init" | "ready" | "failed") => void,
   ) {}
   stop() {
     this.epoch++;
@@ -185,6 +186,19 @@ export class KataGo {
           throw Error("找不到 " + backend + " 引擎，請檢查設定");
         client = new Client(exe, args, this.cwd, backend);
         this.clients.set(backend, client);
+        if (backend === "OpenCL") {
+          this.onGpu?.("init");
+          const current = client;
+          current.ready.then(
+            () => {
+              if (!current.closed && this.epoch === epoch)
+                this.onGpu?.("ready");
+            },
+            () => {
+              if (this.epoch === epoch) this.onGpu?.("failed");
+            },
+          );
+        }
       }
       return client;
     };

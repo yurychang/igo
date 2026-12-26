@@ -23,6 +23,7 @@ type Worker = {
   ready: boolean;
   label: string;
 };
+export type GpuNotice = "init" | "ready" | "failed";
 export class Analyzer {
   private workers = new Map<string, Worker>();
   private active?: { job: Job; send: Sink; worker?: Worker };
@@ -33,6 +34,7 @@ export class Analyzer {
     private root: string,
     private cwd: string,
     private gpuGraceMs = 2500,
+    private onGpu?: (state: GpuNotice) => void,
   ) {}
   private write(w: Worker, value: object) {
     w.child.stdin.write(JSON.stringify(value) + "\n");
@@ -62,6 +64,7 @@ export class Analyzer {
       return;
     }
     if (packet.id === "ready") {
+      if (!w.ready && w.label === "gpu") this.onGpu?.("ready");
       w.ready = true;
       return;
     }
@@ -78,6 +81,7 @@ export class Analyzer {
       return;
     }
     if (!packet.rootInfo) return;
+    if (!w.ready && w.label === "gpu") this.onGpu?.("ready");
     w.ready = true;
     if (!sample) {
       clearTimeout(this.timeout);
@@ -100,7 +104,10 @@ export class Analyzer {
     if (this.workers.get(w.label) !== w) return;
     this.workers.delete(w.label);
     w.child.kill();
-    if (w.label === "gpu") this.gpuError = error;
+    if (w.label === "gpu") {
+      this.gpuError = error;
+      this.onGpu?.("failed");
+    }
     const a = this.active;
     if (!a || a.worker !== w) return;
     clearTimeout(this.timeout);
@@ -133,6 +140,7 @@ export class Analyzer {
     );
     const w = { child, ready: false, label };
     this.workers.set(label, w);
+    if (label === "gpu") this.onGpu?.("init");
     let log = "";
     child.on("error", (e) => this.fail(w, e.message));
     child.stdin.on("error", (e) => this.fail(w, e.message));

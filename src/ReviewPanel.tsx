@@ -12,7 +12,6 @@ import {
   type Eval,
   type Judgement,
 } from "./review";
-import { coordinate } from "./coordinates";
 import type { Game } from "./game";
 
 function line(p: Position) {
@@ -28,14 +27,22 @@ function line(p: Position) {
     );
 }
 const names = ["最佳手", "好手", "疑問手", "失誤", "大失誤"];
-type Row = Judgement & { node: Position };
+type StoredRow = Omit<Judgement, "scoreDelta"> & { scoreDelta?: number };
+type Row = StoredRow & { node: Position };
 // 復盤的對象：棋譜樹，以及它所屬的實戰局面
 type Subject = { study: Study; live?: Game };
 type Point = { move: number; black: number };
-type Saved = { visits: number; rows: Judgement[]; points: Point[] };
+type Saved = { visits: number; rows: StoredRow[]; points: Point[] };
 // 以分支末端的完整棋步、規則與貼目識別一條路線
 function keyOf(end: Game, komi: number) {
   return JSON.stringify(queryFor(end, komi));
+}
+function signedNumber(v: number, digits = 1) {
+  const clean = Math.abs(v) < 0.05 ? 0 : v;
+  return (clean > 0 ? "+" : "") + clean.toFixed(digits);
+}
+export function ordered(limits: number[]) {
+  return limits[0] > 0 && limits[0] < limits[1] && limits[1] < limits[2];
 }
 export function useReview(r: Research, live: Game) {
   const { config, date, backend } = useMatch();
@@ -45,20 +52,9 @@ export function useReview(r: Research, live: Game) {
   const [results, set] = useState<Row[]>([]);
   const [points, plot] = useState<Point[]>([]);
   const [total, size] = useState(0);
-  const [busy, wait] = useState(false),
-    [message, say] = useState("");
-  const [cached, count] = useState(0);
+  const [busy, wait] = useState(false);
+  const [error, setError] = useState("");
   const job = useRef("");
-  const [engine, showEngine] = useState("");
-  const [speed, setSpeed] = useState(0);
-  const [remaining, estimate] = useState(0);
-  useEffect(
-    () =>
-      window.archive.subscribe((e) => {
-        if (job.current === e.id) showEngine(e.status);
-      }),
-    [],
-  );
   const valid = !!subject && belongs(subject);
   function belongs({ study, live: source }: Subject) {
     if (!r.study) return source === live;
@@ -72,7 +68,6 @@ export function useReview(r: Research, live: Game) {
   function cancel() {
     stop();
     wait(false);
-    say("已停止");
   }
   useEffect(() => {
     if (busy && !valid) cancel();
@@ -98,21 +93,16 @@ export function useReview(r: Research, live: Game) {
         size(steps.length);
         set(saved.rows.map((row, i) => ({ ...row, node: steps[i] })));
         plot(saved.points);
-        say(`已載入上次復盤 · 每局面 ${saved.visits} 次`);
       })
-      .catch((e) => say(e.message));
+      .catch((e) => setError(e.message));
     return () => {
       current = false;
     };
   }, [busy, valid, live, r.study, r.study?.current]);
   function reset() {
-    showEngine("");
-    setSpeed(0);
-    estimate(0);
     set([]);
     plot([]);
-    say("");
-    count(0);
+    setError("");
   }
   async function run() {
     stop();
@@ -120,15 +110,12 @@ export function useReview(r: Research, live: Game) {
       r.study ??
       fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
     const steps = line(study.current);
-    if (!steps.length) return say("尚無可復盤的棋步");
+    if (!steps.length) return setError("尚無可復盤的棋步");
     const komi = Number(study.root.props.KM?.[0] ?? 0);
     const id = (job.current = crypto.randomUUID());
     reset();
     setSubject({ study, live: r.study ? r.source : live });
     size(steps.length);
-    let elapsed = 0,
-      computed = 0,
-      lastEngine = "";
     const plan = steps.map((node) => {
       const g = node.game,
         prior = node.parent?.game ?? g.previous!;
@@ -140,7 +127,6 @@ export function useReview(r: Research, live: Game) {
         before: prior.turn === color ? prior : { ...prior, turn: color },
       };
     });
-    const total = new Set(plan.flatMap((p) => [p.before, p.g])).size;
     const key = keyOf(steps.at(-1)!.game, komi);
     const evaluations = new Map<Game, Eval>();
     const output: Row[] = [],
@@ -150,30 +136,17 @@ export function useReview(r: Research, live: Game) {
     const kept = stored ? (JSON.parse(stored) as Saved).rows.length : 0;
     if (id !== job.current) return;
     wait(true);
-    say("分析中");
     async function evaluate(g: Game) {
       const known = evaluations.get(g);
       if (known) return known;
       if (id !== job.current) throw Error("已停止");
-      const started = performance.now();
-      const {
-        packet,
-        cached,
-        status: device,
-      } = await window.archive.evaluate(id, queryFor(g, komi), visits, backend);
+      const { packet } = await window.archive.evaluate(
+        id,
+        queryFor(g, komi),
+        visits,
+        backend,
+      );
       if (id !== job.current) throw Error("已停止");
-      if (cached) count((i) => i + 1);
-      else {
-        if (lastEngine !== device) {
-          elapsed = 0;
-          computed = 0;
-          lastEngine = device ?? "";
-        }
-        elapsed += performance.now() - started;
-        computed++;
-        setSpeed((1000 * computed) / Math.max(1, elapsed));
-      }
-      estimate(total - evaluations.size - 1);
       const f = readAnalysis(packet, g);
       const best = f.candidates[0];
       const data = {
@@ -205,9 +178,9 @@ export function useReview(r: Research, live: Game) {
             } satisfies Saved),
           );
       }
-      say("復盤完成");
     } catch (e) {
-      if (job.current === id) say((e as Error).message);
+      const msg = (e as Error).message;
+      if (job.current === id && msg !== "已停止") setError(msg);
     } finally {
       if (job.current === id) {
         wait(false);
@@ -240,11 +213,7 @@ export function useReview(r: Research, live: Game) {
     curve: valid ? points : [],
     total: valid ? total : 0,
     busy,
-    message: valid || busy ? message : "",
-    cached: valid ? cached : 0,
-    engine,
-    speed,
-    remaining,
+    error: valid || busy ? error : "",
     visits,
     limits,
     run,
@@ -268,44 +237,72 @@ export function useReview(r: Research, live: Game) {
       .filter((row) => grade(row, limits) >= 3)
       .map((row) => ({
         move: row.node.game.moves,
+        color: row.color,
         grade: grade(row, limits),
+        scoreDelta: row.scoreDelta ?? -row.loss,
+        delta: row.delta,
       })),
   };
 }
 export type Review = ReturnType<typeof useReview>;
-function ordered(limits: number[]) {
-  return limits[0] > 0 && limits[0] < limits[1] && limits[1] < limits[2];
+
+export function ReviewSettings({ review: v }: { review: Review }) {
+  const valid = ordered(v.limits);
+  return (
+    <>
+      <div className="setting-group">
+        <h4>全局復盤設定</h4>
+        <label>
+          復盤精度
+          <select
+            disabled={v.busy}
+            aria-label="復盤精度"
+            value={v.visits}
+            onChange={(e) => v.precision(+e.target.value)}
+          >
+            {[10, 30, 100, 500, 3000].map((n) => (
+              <option key={n} value={n}>
+                每局面 {n} 次
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="setting-group">
+        <h4>失誤門檻（目）</h4>
+        {v.limits.map((value, i) => (
+          <label key={i}>
+            {names[i + 2]}
+            <input
+              type="number"
+              min=".1"
+              step=".1"
+              value={value || ""}
+              onChange={(e) => v.threshold(i, +e.target.value)}
+            />
+          </label>
+        ))}
+        {!valid && <p className="setting-error">請輸入三個由小至大的正數。</p>}
+      </div>
+    </>
+  );
 }
-export function ReviewSection({
-  review: v,
-  size,
-}: {
-  review: Review;
-  size: number;
-}) {
+
+export function ReviewSection({ review: v }: { review: Review }) {
   const [major, filter] = useState(true);
+  const [side, setSide] = useState<0 | 1 | 2>(0);
   const { rows, limits, busy } = v;
-  const stats = summary(rows);
+  const stats = summary(rows as Judgement[]);
   const valid = ordered(limits);
-  const shown = rows.filter((row) => !major || grade(row, limits) >= 3);
-  const loc = (p: Row["move"] | undefined) =>
-    typeof p === "number" ? coordinate(p, size) : p === "pass" ? "虛手" : "—";
+  const sideRows = side ? rows.filter((row) => row.color === side) : rows;
+  const mistakeCount = sideRows.filter(
+    (row) => grade(row, limits) >= 3,
+  ).length;
+  const shown = sideRows.filter((row) => !major || grade(row, limits) >= 3);
   return (
     <section className="review">
-      <div className="filters">
+      <div className="filters review-header">
         <strong>全局復盤</strong>
-        <select
-          disabled={busy}
-          aria-label="復盤精度"
-          value={v.visits}
-          onChange={(e) => v.precision(+e.target.value)}
-        >
-          {[10, 30, 100, 500, 3000].map((n) => (
-            <option key={n} value={n}>
-              每局面 {n} 次
-            </option>
-          ))}
-        </select>
         {busy ? (
           <button onClick={v.cancel}>停止復盤</button>
         ) : (
@@ -314,33 +311,15 @@ export function ReviewSection({
           </button>
         )}
       </div>
-      {(v.message || busy) && (
-        <>
-          <div className="filters">
-            <span>{v.message}</span>
-            {(busy || rows.length < v.total) && (
-              <progress max={v.total || 1} value={rows.length} />
-            )}
-            <span>
-              {rows.length} / {v.total} 手
-            </span>
-          </div>
-          <div className="filters" aria-label="復盤效能">
-            <b>{v.engine || (v.cached ? "快取" : busy ? "準備引擎…" : "—")}</b>
-            {v.speed > 0 && <span>{v.speed.toFixed(2)} 局面／秒</span>}
-            {busy && (
-              <span>
-                預估剩餘{" "}
-                {v.speed > 0
-                  ? Math.ceil(v.remaining / v.speed) + " 秒"
-                  : "估算中…"}
-              </span>
-            )}
-            <span>快取 {v.cached} 局面</span>
-          </div>
-        </>
+      {busy && (
+        <div className="filters">
+          <progress max={v.total || 1} value={rows.length} />
+          <span>
+            {rows.length} / {v.total} 手
+          </span>
+        </div>
       )}
-      {busy && <p>復盤期間暫停實戰與即時分析。</p>}
+      {v.error && <p className="review-error">{v.error}</p>}
       {rows.length > 0 && (
         <>
           <div className="totals">
@@ -364,41 +343,70 @@ export function ReviewSection({
           </div>
           <div className="filters">
             <button aria-pressed={major} onClick={() => filter(!major)}>
-              只看失誤（{v.mistakes.length}）
+              只看失誤（{mistakeCount}）
+            </button>
+            <button
+              className="color-filter"
+              aria-label="篩選黑白"
+              aria-pressed={side !== 0}
+              onClick={() => setSide(((side + 1) % 3) as 0 | 1 | 2)}
+            >
+              {side === 0 ? (
+                "雙方"
+              ) : (
+                <>
+                  <i className={"stone c" + side} />
+                  {side === 1 ? "黑棋" : "白棋"}
+                </>
+              )}
             </button>
             <small>點一手回到落子前</small>
           </div>
           <div className="review-list">
             <div className="cols">
               <span>手數</span>
-              <span>實戰</span>
-              <span>推薦</span>
-              <span>損失</span>
-              <span>勝率 pp</span>
+              <span>目差</span>
+              <span>勝率</span>
               <span>判定</span>
             </div>
             {shown.map((row) => {
               const n = row.node.game.moves;
+              const scoreDelta = row.scoreDelta ?? -row.loss;
+              const g = grade(row, limits);
               return (
                 <button
                   key={n}
                   aria-label={"查看第 " + n + " 手"}
-                  className="cols"
+                  className={"cols side-" + row.color}
                   onClick={() => v.before(row)}
                 >
-                  <span>
-                    {n} · {row.color === 1 ? "黑" : "白"}
+                  <span className="move-cell">
+                    <i className={"stone c" + row.color} />
+                    {n}
                   </span>
-                  <span>{loc(row.move)}</span>
-                  <span>{loc(row.best)}</span>
-                  <span>{row.loss.toFixed(2)}</span>
-                  <span>
-                    {row.delta > 0 ? "+" : ""}
-                    {row.delta.toFixed(1)}
+                  <span
+                    className={
+                      scoreDelta <= -0.05
+                        ? "val-neg"
+                        : scoreDelta >= 0.05
+                          ? "val-pos"
+                          : ""
+                    }
+                  >
+                    {signedNumber(scoreDelta, 1)}
                   </span>
-                  <b className={"grade g" + grade(row, limits)}>
-                    {names[grade(row, limits)]}
-                  </b>
+                  <span
+                    className={
+                      row.delta <= -0.05
+                        ? "val-neg"
+                        : row.delta >= 0.05
+                          ? "val-pos"
+                          : ""
+                    }
+                  >
+                    {signedNumber(row.delta, 1)}%
+                  </span>
+                  <b className={"grade g" + g}>{names[g]}</b>
                 </button>
               );
             })}
@@ -406,22 +414,6 @@ export function ReviewSection({
           {!shown.length && <p>沒有失誤手。</p>}
         </>
       )}
-      <details>
-        <summary>失誤門檻（目）</summary>
-        {limits.map((value, i) => (
-          <label key={i}>
-            {names[i + 2]}
-            <input
-              type="number"
-              min=".1"
-              step=".1"
-              value={value || ""}
-              onChange={(e) => v.threshold(i, +e.target.value)}
-            />
-          </label>
-        ))}
-        {!valid && <p>請輸入三個由小至大的正數。</p>}
-      </details>
     </section>
   );
 }

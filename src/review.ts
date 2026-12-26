@@ -19,6 +19,7 @@ export function judge(
     move,
     hit,
     loss,
+    scoreDelta: (after.lead - before.lead) * sign,
     delta: (after.black - before.black) * 100 * sign,
     best: before.best,
   };
