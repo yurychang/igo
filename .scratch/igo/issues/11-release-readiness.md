@@ -23,6 +23,8 @@ Blocked by: 08, 09
 
 [v0.8.2](https://github.com/yurychang/igo/releases/tag/v0.8.2) 依使用者授權由提交 `2ddf3a2` 發布為 Latest，沿用未簽章的 Windows x64 安裝檔。檔案大小為 307,870,049 位元組，SHA-256 為 `7E2F3674A1E8DCE9B991260C8C8164A2B3CC970F9A72F8653AD2BEE696B409E6`。匿名下載三項附件後逐一比對 GitHub digest，結果一致。[驗證紀錄](../../../docs/TESTING.md#v082-發布與驗證紀錄)。
 
+[v0.8.3](https://github.com/yurychang/igo/releases/tag/v0.8.3) 依使用者授權由提交 `bab8593` 發布為 Latest。GitHub Actions 產出的未簽章 Windows x64 安裝檔為 307,871,518 位元組，SHA-256 為 `0870F12440687C03A0B3248686B275E5CC9C07A1742174DFF276B67AC4B2E583`。匿名下載的三項附件與 GitHub digest 均一致，安裝檔也符合隨附校驗檔。[驗證紀錄](../../../docs/TESTING.md#v083-發布與驗證紀錄)。
+
 待驗收項目仍包含完整第三方與模型條款審查、安裝及跨版本升級測試。
 
 [返回任務索引](../map.md)

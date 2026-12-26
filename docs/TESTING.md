@@ -41,6 +41,12 @@ v0.6.1 已通過 32 項單元及整合測試與 11 項打包版桌面測試。�
 - 要測試真實來源，依上方設定 IGO_EXE，再執行 `$env:IGO_TEST_RELEASES="1"; pnpm exec playwright test -g 軟體更新`。此測試以匿名 HTTPS 自動和手動查詢，可能下載新版，不按安裝。
 - 先用 舊版到 v0.6.2 驗證手動升級。自動安裝需以已安裝的 v0.6.2 和後續正式版測試。核對未存研究阻擋、選「稍後」、確認後重啟、版本、實戰與時鐘保留。
 
+## v0.8.3 發布與驗證紀錄
+
+- [Release Windows](https://github.com/yurychang/igo/actions/runs/52026116292) 通過建置、引擎與模型校驗、打包版測試與發布驗證。[v0.8.3](https://github.com/yurychang/igo/releases/tag/v0.8.3) 三項附件均通過匿名下載校驗，正式安裝檔摘要見[任務 11](../.scratch/igo/issues/11-release-readiness.md)。
+- 本機通過 50 項單元與整合測試及 14 項打包版桌面測試，涵蓋棋譜庫 AI 設定展開與收合、棋力切換、進階搜尋和續弈。另以打包版驗證 OpenCL 預熱、復盤、死子判定及連線自動與手動檢查更新。
+- 尚未執行此版安裝、解除安裝或跨版本升級。
+
 ## v0.8.2 發布與驗證紀錄
 
 - [Release Windows](https://github.com/yurychang/igo/actions/runs/51996477141) 已通過建置、引擎與模型校驗、打包版測試與發布驗證。[v0.8.2](https://github.com/yurychang/igo/releases/tag/v0.8.2) 的三項附件均通過匿名下載校驗，詳見[任務 11](../.scratch/igo/issues/11-release-readiness.md)。
