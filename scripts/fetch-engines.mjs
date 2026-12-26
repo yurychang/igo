@@ -78,20 +78,18 @@ async function downloadWithHash(url, destPath, expectedSha256) {
   throw Error(`下載失敗 (${url}): ${lastError?.message}`);
 }
 
-async function extractZipFlat(zipPath, targetDir) {
+export async function extractZipFlat(zipPath, targetDir) {
   const tempExtract = await mkdtemp(join(tmpdir(), "igo-engine-"));
   try {
     if (process.platform === "win32") {
-      execFileSync(
-        "powershell",
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          `Expand-Archive -LiteralPath '${zipPath.replaceAll("'", "''")}' -DestinationPath '${tempExtract.replaceAll("'", "''")}' -Force`,
-        ],
-        { stdio: "inherit" },
+      const tarExe = join(
+        process.env.SystemRoot ?? "C:\\Windows",
+        "System32",
+        "tar.exe",
       );
+      execFileSync(tarExe, ["-xf", zipPath, "-C", tempExtract], {
+        stdio: "inherit",
+      });
     } else {
       execFileSync("unzip", ["-q", "-o", zipPath, "-d", tempExtract], {
         stdio: "inherit",

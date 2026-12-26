@@ -1,6 +1,16 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
+import { extractZipFlat } from "../scripts/fetch-engines.mjs";
 import {
   MAX_INSTALLER_BYTES,
   buildReleaseNotes,
@@ -172,4 +182,40 @@ describe("release-lib", () => {
       }),
     ).toThrow(/1 GiB/);
   });
+
+  test.runIf(process.platform === "win32")(
+    "Windows bsdtar 可解壓 zip 並平鋪單層子目錄中的 katago.exe",
+    async () => {
+      const work = mkdtempSync(join(tmpdir(), "igo-zip-test-"));
+      try {
+        const srcRoot = join(work, "src");
+        const nested = join(srcRoot, "katago-nested");
+        mkdirSync(nested, { recursive: true });
+        writeFileSync(join(nested, "katago.exe"), "stub-katago", "utf8");
+        writeFileSync(join(nested, "README.txt"), "readme", "utf8");
+
+        const zipPath = join(work, "sample.zip");
+        const tarExe = join(
+          process.env.SystemRoot ?? "C:\\Windows",
+          "System32",
+          "tar.exe",
+        );
+        execFileSync(
+          tarExe,
+          ["-a", "-c", "-f", zipPath, "-C", srcRoot, "katago-nested"],
+          { stdio: "ignore" },
+        );
+
+        const targetDir = join(work, "out");
+        await extractZipFlat(zipPath, targetDir);
+        expect(existsSync(join(targetDir, "katago.exe"))).toBe(true);
+        expect(readFileSync(join(targetDir, "katago.exe"), "utf8")).toBe(
+          "stub-katago",
+        );
+        expect(existsSync(join(targetDir, "README.txt"))).toBe(true);
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
+    },
+  );
 });
