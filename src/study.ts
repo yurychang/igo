@@ -53,7 +53,8 @@ function position(props: Props, base: Game, parent?: Position): Position {
 }
 export class Study {
   root: Position;
-  current: Position;
+  private _current: Position;
+  private preferred = new WeakMap<Position, Position>();
   constructor(text: string) {
     const data = parse(text),
       p = data.props;
@@ -67,7 +68,7 @@ export class Study {
       !p.AB && handicap >= 2 ? handicap : 0,
     );
     if (handicap >= 2) initial.turn = 2;
-    this.root = this.current = position(p, initial);
+    this.root = this._current = position(p, initial);
     const stack: [Position, RecordNode][] = [[this.root, data]];
     while (stack.length) {
       const [parent, record] = stack.pop()!;
@@ -78,10 +79,31 @@ export class Study {
       }
     }
   }
+  get current() {
+    return this._current;
+  }
+  set current(node: Position) {
+    this._current = node;
+    for (let p = node; p.parent; p = p.parent)
+      this.preferred.set(p.parent, p);
+  }
+  next(node: Position = this._current): Position | undefined {
+    const chosen = this.preferred.get(node);
+    if (chosen && node.children.includes(chosen)) return chosen;
+    return node.children[0];
+  }
+  forward() {
+    const next = this.next();
+    if (next) this.current = next;
+  }
   jump(count: number) {
-    let p = this.current;
+    let p = this._current;
     while (p.parent && p.game.moves > count) p = p.parent;
-    while (p.children.length && p.game.moves < count) p = p.children[0];
+    while (p.game.moves < count) {
+      const child = this.next(p);
+      if (!child) break;
+      p = child;
+    }
     this.current = p;
   }
 
@@ -136,7 +158,9 @@ export class Study {
   remove() {
     const p = this.current.parent;
     if (!p) return;
-    p.children.splice(p.children.indexOf(this.current), 1);
+    const removed = this.current;
+    p.children.splice(p.children.indexOf(removed), 1);
+    if (this.preferred.get(p) === removed) this.preferred.delete(p);
     this.current = p;
   }
   save() {
@@ -145,6 +169,28 @@ export class Study {
       props: { ...this.root.props, FF: ["4"], GM: ["1"], CA: ["UTF-8"] },
     });
   }
+}
+export function sequenceNumbers(
+  current: Position,
+  sequence?: ReadonlyMap<Position, number>,
+): Record<number, number> | undefined {
+  if (!sequence?.size) return undefined;
+  const result: Record<number, number> = {};
+  const seen = new Set<number>();
+  let count = 0;
+  for (let n: Position | undefined = current; n; n = n.parent) {
+    const p = n.game.last;
+    if (typeof p === "number" && !seen.has(p)) {
+      seen.add(p);
+      const num = sequence.get(n);
+      if (num !== undefined && current.game.board[p]) {
+        result[p] = num;
+        count++;
+      }
+    }
+    if (!n.game.previous) break;
+  }
+  return count ? result : undefined;
 }
 export function code(p: number, n: number) {
   return String.fromCharCode(97 + (p % n), 97 + Math.floor(p / n));

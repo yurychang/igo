@@ -34,6 +34,7 @@ function draw(
   hover: number,
   marks?: Record<number, string>,
   overlay?: Overlay,
+  numbers?: Record<number, number>,
 ) {
   const preview =
     overlay?.preview ?? overlay?.candidates.find((c) => c.point === hover);
@@ -61,13 +62,18 @@ function draw(
     c.fill();
   }
   const labels = new Map<number, number>();
-  for (
-    let h: Game | undefined = g;
-    h && h.moves > g.moves - v.numbers;
-    h = h.previous
-  ) {
-    if (typeof h.last === "number" && !labels.has(h.last))
-      labels.set(h.last, preview ? h.moves - base.moves : h.moves);
+  if (!preview && numbers) {
+    for (const [index, num] of Object.entries(numbers))
+      labels.set(Number(index), num);
+  } else {
+    for (
+      let h: Game | undefined = g;
+      h && h.moves > g.moves - v.numbers;
+      h = h.previous
+    ) {
+      if (typeof h.last === "number" && !labels.has(h.last))
+        labels.set(h.last, preview ? h.moves - base.moves : h.moves);
+    }
   }
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -238,11 +244,13 @@ export function Board({
   view,
   move,
   marks,
+  numbers,
   overlay,
 }: {
   game: Game;
   view: View;
   marks?: Record<number, string>;
+  numbers?: Record<number, number>;
   overlay?: Overlay;
   move: (p: number) => void;
 }) {
@@ -250,9 +258,10 @@ export function Board({
   const [hover, setHover] = useState(-1);
   const paint = useRef(() => {});
   useLayoutEffect(() => {
-    paint.current = () => draw(ref.current!, game, view, hover, marks, overlay);
+    paint.current = () =>
+      draw(ref.current!, game, view, hover, marks, overlay, numbers);
     paint.current();
-  }, [game, view, hover, marks, overlay]);
+  }, [game, view, hover, marks, overlay, numbers]);
   useLayoutEffect(() => {
     const canvas = ref.current!;
     const resize = new ResizeObserver(() => {

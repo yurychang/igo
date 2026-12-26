@@ -47,7 +47,7 @@ export function useAnalysis(
   suspended = false,
 ) {
   const [on, enable] = useState(false);
-  const [panel, show] = useState(false);
+  const [panel, show] = useState(true);
   const [hint, ask] = useState<Game>();
   const [preset, pick] = useState("500");
   const [custom, adjust] = useState(200);

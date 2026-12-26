@@ -9,6 +9,12 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
   });
   try {
     const w = await app.firstWindow();
+    // 預設分頁為 AI 分析
+    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await w.getByRole("tab", { name: "對局資訊" }).click();
     const board = w.locator("canvas");
     await expect(board).toBeVisible({ timeout: 4000 });
     const side = (await board.boundingBox())!.width;
@@ -74,10 +80,26 @@ test("研究分支、存檔、重開及返回實戰", async ({}, info) => {
     }
     await click(4, 4);
     await action("研究模式");
+    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
     await click(16, 16);
     await action("上一手");
     await click(10, 10);
     await w.getByLabel("節點註解").fill("中央變化");
+    // 退回到分岔前再前進會沿剛走的分支走，點回主線後才恢復走主線
+    await action("首手");
+    await action("下一手");
+    await action("下一手");
+    await expect(w.getByLabel("節點註解")).toHaveValue("中央變化");
+    await action("第 2 手 白 Q4");
+    await action("上一手");
+    await action("下一手");
+    await expect(w.getByLabel("節點註解")).toHaveValue("");
+    await action("第 2 手 白 K10");
+    await expect(w.getByLabel("節點註解")).toHaveValue("中央變化");
     await action("三角形");
     await click(4, 4);
     await w.screenshot({ path: info.outputPath("study.png") });
@@ -131,6 +153,7 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
   });
   try {
     const w = await app.firstWindow();
+    await w.getByRole("tab", { name: "對局資訊" }).click();
     const action = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
     const board = w.locator("canvas");
@@ -182,6 +205,7 @@ test("找不到自訂引擎時保留棋局並切換 CPU", async ({}, info) => {
   });
   try {
     const w = await app.firstWindow();
+    await w.getByRole("tab", { name: "對局資訊" }).click();
     const action = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
     await action("新對局");
@@ -222,9 +246,12 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     const click = (name: string) => button(name).click({ timeout: 3500 });
     const board = w.locator("canvas");
     await board.click();
-    // AI 分析分頁在左側
+    // AI 分析分頁在左側且預設選取
     await expect(w.getByRole("tab").first()).toHaveText("AI 分析");
-    await w.getByRole("tab", { name: "AI 分析" }).click();
+    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await click("即時分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
@@ -247,24 +274,45 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     await w.getByRole("tab", { name: "對局資訊" }).click();
     await expect(w.getByText("1 手", { exact: true })).toBeVisible();
     await click("提示一手");
-    await expect(w.getByRole("status")).toContainText("推薦", {
+    await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
       timeout: 30000,
     });
     // 點擊棋盤上的建議落點，直接擺出後續建議變化並進入研究模式，不影響實戰
-    const hintText = await w.getByRole("status").innerText();
-    const coord = hintText.match(/推薦 ([A-HJ-T])(\d+)/);
-    if (coord) {
+    const clickHint = async () => {
+      const hintText = await w.getByRole("status").innerText();
+      const coord = hintText.match(/推薦 ([A-HJ-T])(\d+)/);
+      expect(coord).not.toBeNull();
       const letters = "ABCDEFGHJKLMNOPQRST";
-      const col = letters.indexOf(coord[1]) + 1;
-      const row = 20 - Number(coord[2]);
+      const col = letters.indexOf(coord![1]) + 1;
+      const row = 20 - Number(coord![2]);
       const side = (await board.boundingBox())!.width;
       await board.click({
         position: { x: (col * side) / 20, y: (row * side) / 20 },
       });
-      await expect(button("返回實戰")).toBeVisible();
-      await expect(w.locator("footer")).toContainText(/第 [2-9]\d* 手/);
-      await click("返回實戰");
-    }
+    };
+    await clickHint();
+    await expect(button("返回實戰")).toBeVisible();
+    await expect(w.locator("footer")).toContainText(/第 [2-9]\d* 手/);
+    const branchMove = Number(
+      (await w.locator("footer").innerText()).match(/第 (\d+) 手/)![1],
+    );
+    await w.screenshot({ path: info.outputPath("suggested-branch.png") });
+    // 退回到分岔前再前進會沿建議分支走
+    for (let i = 0; i < branchMove; i++) await w.keyboard.press("ArrowLeft");
+    await expect(w.locator("footer")).toContainText("第 0 手");
+    for (let i = 0; i < branchMove; i++) await w.keyboard.press("ArrowRight");
+    await expect(w.locator("footer")).toContainText("第 " + branchMove + " 手");
+    // 再次點選建議落點，前一次編號清除並重新從 1 起算
+    await click("提示一手");
+    await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
+      timeout: 30000,
+    });
+    await clickHint();
+    await expect(w.locator("footer")).not.toContainText(
+      "第 " + branchMove + " 手",
+    );
+    await w.screenshot({ path: info.outputPath("suggested-branch-2.png") });
+    await click("返回實戰");
     await expect(w.getByText("1 手", { exact: true })).toBeVisible();
   } finally {
     await app.close();
@@ -290,7 +338,12 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     const click = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
     await click("開啟棋譜");
-    // 開啟後停在最後一手，滑鼠在中間空白區也能用滾輪前後移動
+    // 開啟後預設在 AI 分析分頁，切到棋譜樹確認停在最後一手
+    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
     const footer = w.locator("footer");
     await expect(footer).toContainText(/第 [1-9]\d* 手/);
     const last = (await footer.innerText()).match(/第 (\d+) 手/)![1];
@@ -304,10 +357,10 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await w.mouse.wheel(0, 100);
     await expect(footer).toContainText("第 " + last + " 手");
     await w.getByRole("tab", { name: "AI 分析" }).click();
-    // 停在末手時沒有下一手，退一手後標出原棋譜的著點
+    // 面板不顯示棋譜下一手文字提示（僅於棋盤顯示）
     await expect(w.getByText(/棋譜下一手/)).toHaveCount(0);
     await w.keyboard.press("ArrowLeft");
-    await expect(w.getByText(/棋譜下一手 · [黑白] /)).toBeVisible();
+    await expect(w.getByText(/棋譜下一手/)).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("next-move.png") });
     await w.keyboard.press("ArrowRight");
     await click("即時分析");
@@ -394,11 +447,10 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await click("棋譜庫");
     await w.getByLabel("搜尋棋手").fill("秋山");
     await click("續弈");
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
-    // 重啟後不按開始復盤即顯示上次結果
-    await w.getByRole("tab", { name: "AI 分析" }).click();
+    // 重啟後預設在 AI 分析分頁，不按開始復盤即顯示上次結果
     await expect(w.locator(".review .totals")).toBeVisible();
     await w.getByRole("tab", { name: "對局資訊" }).click();
+    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
     await w.getByRole("tab", { name: "AI 分析" }).click();
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue("cpu");
@@ -457,6 +509,7 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     await expect(w.locator(".entry p").first()).toContainText("0 手");
     await click("關閉");
     await click("開啟棋譜");
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
     await click("第 4 手 白 C3");
     await w.getByRole("tab", { name: "AI 分析" }).click();
     await click("分析設定");
@@ -728,6 +781,7 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
         .getByRole("button", { name, exact: true })
         .first()
         .click({ timeout: 5000 });
+    await w.getByRole("tab", { name: "對局資訊" }).click();
     const [black, white] = await Promise.all(
       [0, 1].map((i) => w.locator(".player").nth(i).boundingBox()),
     );

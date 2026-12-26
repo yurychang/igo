@@ -11,7 +11,7 @@ test("棋譜往返保留中文、多值屬性、跳脫文字、虛手及巢狀�
   expect(parse(serialize(tree))).toEqual(tree);
   expect(tree.props.XX).toEqual(["A", "B"]);
 });
-import { Study } from "./study";
+import { Study, sequenceNumbers, type Position } from "./study";
 test("載入擺棋、指定行棋方、提子與虛手，拒絕無效棋譜", () => {
   const s = new Study("(;SZ[9]AB[ba:ca]AW[aa]PL[B];B[ab];W[])");
   expect(s.root.game.board[2]).toBe(1);
@@ -21,6 +21,93 @@ test("載入擺棋、指定行棋方、提子與虛手，拒絕無效棋譜", ()
   expect(() => new Study("(;SZ[9];B[jj])")).toThrow();
   expect(() => new Study("(;SZ[9]C[斷裂)")).toThrow();
   expect(() => new Study("(;SZ[11])")).toThrow();
+});
+test("切換分支後退回分岔前再前進會沿該分支走，點回主線則恢復主線", () => {
+  const s = new Study("(;SZ[9];B[aa];W[bb];B[cc];W[dd])");
+  const main3 = s.root.children[0].children[0].children[0];
+  const main4 = main3.children[0];
+  s.jump(2);
+  // 在第 2 手分岔出建議分支 (B[ee] -> W[ff] -> B[gg])
+  s.move(40);
+  const b3 = s.current;
+  s.move(50);
+  const b4 = s.current;
+  s.move(60);
+  const b5 = s.current;
+  // 退回到分岔前（第 0 手），再逐手前進與 jump 應沿新分支走
+  s.jump(0);
+  s.forward();
+  s.forward();
+  s.forward();
+  expect(s.current).toBe(b3);
+  s.forward();
+  expect(s.current).toBe(b4);
+  s.jump(1);
+  s.jump(Infinity);
+  expect(s.current).toBe(b5);
+  // 點回主線後，再退回分岔前並前進會改回走主線
+  s.current = main4;
+  s.jump(1);
+  s.jump(3);
+  expect(s.current).toBe(main3);
+  s.forward();
+  expect(s.current).toBe(main4);
+  // 刪除目前偏好分支後，前進改回 children[0]
+  s.current = b3;
+  s.remove();
+  s.jump(1);
+  s.jump(3);
+  expect(s.current).toBe(main3);
+});
+test("建議落點編號依序標註 1..N，退回分岔前隱藏，再次點選建議落點重頭起算", () => {
+  const s = new Study("(;SZ[9];B[aa];W[bb])");
+  s.jump(2);
+  const firstSeq = new Map<Position, number>();
+  for (const [i, p] of [20, 21, 30, 31, 40].entries()) {
+    s.move(p);
+    firstSeq.set(s.current, i + 1);
+  }
+  expect(sequenceNumbers(s.current, firstSeq)).toEqual({
+    20: 1,
+    21: 2,
+    30: 3,
+    31: 4,
+    40: 5,
+  });
+  // 退回兩手只留前 3 手編號
+  s.back();
+  s.back();
+  expect(sequenceNumbers(s.current, firstSeq)).toEqual({
+    20: 1,
+    21: 2,
+    30: 3,
+  });
+  // 退回到分岔前不顯示編號
+  s.jump(2);
+  expect(sequenceNumbers(s.current, firstSeq)).toBeUndefined();
+  // 前進回分支恢復編號
+  s.jump(Infinity);
+  expect(sequenceNumbers(s.current, firstSeq)).toEqual({
+    20: 1,
+    21: 2,
+    30: 3,
+    31: 4,
+    40: 5,
+  });
+  // 再次點選建議落點：前一次編號移除，新落子重新從 1 起算
+  const secondSeq = new Map<Position, number>();
+  for (const [i, p] of [50, 51, 60].entries()) {
+    s.move(p);
+    secondSeq.set(s.current, i + 1);
+  }
+  expect(sequenceNumbers(s.current, secondSeq)).toEqual({
+    50: 1,
+    51: 2,
+    60: 3,
+  });
+  // 退回前一次分支末端也不再出現舊編號
+  s.jump(7);
+  expect(sequenceNumbers(s.current, secondSeq)).toBeUndefined();
 });
 test("在同一局面試下可復用分支、提升、設為主線及刪除", () => {
   const s = new Study("(;SZ[9];B[aa](;W[bb])(;W[cc]))");

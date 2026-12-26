@@ -14,10 +14,10 @@ import {
 } from "./review";
 import type { Game } from "./game";
 
-function line(p: Position) {
+function line(p: Position, study: Study) {
   const nodes: Position[] = [];
   let end = p;
-  while (end.children.length) end = end.children[0];
+  while (end.children.length) end = study.next(end)!;
   for (let n: Position | undefined = end; n; n = n.parent) nodes.push(n);
   return nodes
     .reverse()
@@ -78,7 +78,7 @@ export function useReview(r: Research, live: Game) {
     const study =
       r.study ??
       fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
-    const steps = line(study.current);
+    const steps = line(study.current, study);
     if (!steps.length) return;
     const komi = Number(study.root.props.KM?.[0] ?? 0);
     let current = true;
@@ -109,7 +109,7 @@ export function useReview(r: Research, live: Game) {
     const study =
       r.study ??
       fromMatch(live, config.komi, config.ai?.color, metadata(config, date));
-    const steps = line(study.current);
+    const steps = line(study.current, study);
     if (!steps.length) return setError("尚無可復盤的棋步");
     const komi = Number(study.root.props.KM?.[0] ?? 0);
     const id = (job.current = crypto.randomUUID());

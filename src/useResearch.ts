@@ -1,7 +1,7 @@
 import { metadata, studyEntry } from "./records";
 import { useMatch } from "./store";
 import { useState, useEffect, useReducer, useMemo } from "react";
-import { fromMatch, Study } from "./study";
+import { fromMatch, sequenceNumbers, Study, type Position } from "./study";
 import type { Game } from "./game";
 
 type FileRef = { id: string; name: string };
@@ -17,6 +17,8 @@ type Workspace = {
   study: Study;
   // 載入時的主線節點，用來分辨原棋譜與之後的試下
   original: Set<Study["current"]>;
+  // 最近一次點選建議落點時自動擺上的手數順序 (1, 2, 3...)
+  sequence?: Map<Position, number>;
   source?: Game;
   end?: Study["current"];
   file?: FileRef;
@@ -106,17 +108,22 @@ export function useResearch(
     const line = Array.isArray(moves) ? moves : [moves];
     if (!line.length) return;
     const playLine = (target: Study) => {
+      const sequence = new Map<Position, number>();
+      let n = 0;
       for (const step of line) {
         try {
           target.move(step);
+          sequence.set(target.current, ++n);
         } catch {
           break;
         }
       }
+      return sequence;
     };
     edit(() => {
       if (study) {
-        playLine(study);
+        const sequence = playLine(study);
+        if (sequence.size) doc!.sequence = sequence;
         choose("move");
         return;
       }
@@ -127,7 +134,8 @@ export function useResearch(
             steps.push(g.last);
         doc.study.current = doc.study.root;
         for (const step of steps.reverse()) doc.study.move(step);
-        playLine(doc.study);
+        const sequence = playLine(doc.study);
+        if (sequence.size) doc.sequence = sequence;
         choose("move");
         setActive(true);
         return;
@@ -136,9 +144,15 @@ export function useResearch(
       const saved = s.save(),
         end = s.current;
       const original = mainLine(s);
-      playLine(s);
+      const sequence = playLine(s);
       replace(
-        { study: s, source: live, end, saved },
+        {
+          study: s,
+          source: live,
+          end,
+          saved,
+          sequence: sequence.size ? sequence : undefined,
+        },
         crypto.randomUUID(),
         original,
       );
@@ -217,10 +231,7 @@ export function useResearch(
       if (!study || (e.target as HTMLElement).matches("textarea,input,select"))
         return;
       if (e.key === "ArrowLeft") edit(() => study.back());
-      if (e.key === "ArrowRight")
-        edit(
-          () => (study.current = study.current.children[0] ?? study.current),
-        );
+      if (e.key === "ArrowRight") edit(() => study.forward());
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -233,6 +244,7 @@ export function useResearch(
     next: study?.current.children.find(
       (child) => doc!.original.has(child) && (child.props.B || child.props.W),
     ),
+    numbers: study ? sequenceNumbers(study.current, doc?.sequence) : undefined,
     dirty,
     ending:
       !!study &&

@@ -53,6 +53,13 @@ function Tree({
   );
   const width = 48 + 44 * Math.max(...rows.map((r) => r.x)),
     height = 46 + 44 * rows.at(-1)!.y;
+  const activePath = new Set<Position>();
+  for (let p: Position | undefined = s.current; p; p = p.parent)
+    activePath.add(p);
+  for (let p = s.next(); p; p = s.next(p)) activePath.add(p);
+  const edges = rows.filter(({ p }) => p.parent);
+  const passiveEdges = edges.filter(({ p }) => !activePath.has(p));
+  const activeEdges = edges.filter(({ p }) => activePath.has(p));
   useLayoutEffect(() => {
     ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [s.current, width, height]);
@@ -64,17 +71,29 @@ function Tree({
     <div className="tree" aria-label="棋譜樹">
       <div style={{ width, height, position: "relative" }}>
         <svg width={width} height={height} aria-hidden="true">
-          {rows.map(({ p }, i) => {
-            if (!p.parent) return null;
-            const a = locations.get(p.parent)!,
+          {passiveEdges.map(({ p }, i) => {
+            const a = locations.get(p.parent!)!,
               b = locations.get(p)!;
             return (
               <path
-                key={i}
+                key={"p" + i}
                 d={"M" + a.x + " " + a.y + " V" + b.y + " H" + b.x}
                 fill="none"
                 stroke="var(--muted)"
                 strokeWidth={1.4}
+              />
+            );
+          })}
+          {activeEdges.map(({ p }, i) => {
+            const a = locations.get(p.parent!)!,
+              b = locations.get(p)!;
+            return (
+              <path
+                key={"a" + i}
+                d={"M" + a.x + " " + a.y + " V" + b.y + " H" + b.x}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={2}
               />
             );
           })}
@@ -212,7 +231,7 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
         <button
           aria-label="下一手"
           disabled={!p.children.length}
-          onClick={() => go(p.children[0])}
+          onClick={() => r.edit(() => s.forward())}
         >
           <ChevronRight />
         </button>

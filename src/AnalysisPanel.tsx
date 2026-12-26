@@ -349,14 +349,12 @@ export function AnalysisPanel({
   g,
   r,
   review,
-  next,
   children,
 }: {
   a: Analysis;
   g: Game;
   r: Research;
   review: Review;
-  next?: { point: Candidate["point"]; color: 1 | 2 };
   children?: ReactNode;
 }) {
   const [showSettings, toggleSettings] = useState(false);
@@ -502,13 +500,6 @@ export function AnalysisPanel({
               <div style={{ width: (f ? 100 * f.black : 50) + "%" }} />
             </div>
           </div>
-        )}
-        {next && (
-          <p className="next-move">
-            <i />
-            棋譜下一手 · {next.color === 1 ? "黑" : "白"}{" "}
-            {location(next.point, g.size)}
-          </p>
         )}
         <Trend
           curve={review.curve.length ? review.curve : a.curve}

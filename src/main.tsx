@@ -565,7 +565,7 @@ function App() {
             const forward = wheel.current > 0;
             wheel.current = 0;
             r.edit(() => {
-              if (forward) s.current = s.current.children[0] ?? s.current;
+              if (forward) s.forward();
               else s.back();
             });
           }}
@@ -619,6 +619,7 @@ function App() {
                     : undefined
               }
               marks={scoring ? tally.marks : s ? marks(s.current) : undefined}
+              numbers={scoring ? undefined : r.numbers}
             />
             {a.single && (
               <button className="hint" role="status" onClick={() => a.hint()}>
@@ -743,13 +744,7 @@ function App() {
                   </button>
                 </div>
                 {a.panel ? (
-                  <AnalysisPanel
-                    a={a}
-                    g={g}
-                    r={r}
-                    review={review}
-                    next={next}
-                  >
+                  <AnalysisPanel a={a} g={g} r={r} review={review}>
                     {!s && bot.failure && (
                       <OpponentStatus
                         state={bot}
