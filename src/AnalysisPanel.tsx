@@ -18,6 +18,7 @@ import { coordinate } from "./coordinates";
 import type { Game } from "./game";
 import type { Candidate } from "./analysis";
 import type { Research } from "./useResearch";
+import { useRightDrag } from "./useRightDrag";
 import "./analysis.css";
 import { ReviewSection, ReviewSettings, type Review } from "./ReviewPanel";
 
@@ -63,6 +64,16 @@ function Trend({
   const viewFrom = zoom ? zoom[0] : minMove;
   const viewTo = zoom ? zoom[1] : maxMove;
   const viewSpan = Math.max(1, viewTo - viewFrom);
+  const pan = useRightDrag<SVGSVGElement>((svg) => {
+    const scale = svg.getScreenCTM()?.a;
+    if (!scale || !zoom) return;
+    select(undefined);
+    return (dx) => {
+      const from = viewFrom - (dx * viewSpan) / (288 * scale);
+      const left = Math.max(minMove, Math.min(from, maxMove - viewSpan));
+      setZoom([left, left + viewSpan]);
+    };
+  });
 
   const x = (move: number) => 6 + ((move - viewFrom) * 288) / viewSpan;
   const y = (rate: number) => 6 + (1 - rate) * 68;
@@ -214,6 +225,7 @@ function Trend({
         </span>
       </div>
       <svg
+        {...pan}
         ref={svgRef}
         viewBox="0 0 300 80"
         role="img"

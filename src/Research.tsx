@@ -12,6 +12,7 @@ import { coordinate } from "./Board";
 import { Winner } from "./Winner";
 import type { Research } from "./useResearch";
 import type { Position, Study } from "./study";
+import { useRightDrag } from "./useRightDrag";
 
 function treeRows(s: Study) {
   const rows: { p: Position; x: number; y: number }[] = [];
@@ -47,6 +48,10 @@ function Tree({
   locate: number;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const pan = useRightDrag<HTMLDivElement>((tree) => {
+    const { scrollLeft, scrollTop } = tree;
+    return (dx, dy) => tree.scrollTo(scrollLeft - dx, scrollTop - dy);
+  });
   const rows = treeRows(s);
   const locations = new Map(
     rows.map(({ p, x, y }) => [p, { x: 24 + x * 44, y: 23 + y * 44 }]),
@@ -68,7 +73,7 @@ function Tree({
       ref.current?.scrollIntoView({ block: "center", inline: "center" });
   }, [locate]);
   return (
-    <div className="tree" aria-label="棋譜樹">
+    <div className="tree" aria-label="棋譜樹" {...pan}>
       <div style={{ width, height, position: "relative" }}>
         <svg width={width} height={height} aria-hidden="true">
           {passiveEdges.map(({ p }, i) => {

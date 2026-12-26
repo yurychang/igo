@@ -32,6 +32,14 @@
   min-height: 0;
   border: 0;
 }
+.dock :is(.analysis-body, .research, .tree, .match-panel, .scroll) {
+  scrollbar-gutter: stable;
+}
+.dock .panning,
+.dock .panning * {
+  cursor: grabbing;
+  user-select: none;
+}
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -265,15 +273,22 @@
   color: var(--muted);
 }
 .trend strong {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 14px;
   color: var(--text);
 }
 .trend-meta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  position: relative;
+  min-height: 20px;
+  padding-right: 26px;
+  white-space: nowrap;
 }
-.inspector button.trend-reset {
+.inspector .trend button.trend-reset {
+  position: absolute;
+  right: 0;
   min-height: 20px;
   min-width: 20px;
   width: 20px;
@@ -284,7 +299,7 @@
   background: transparent;
   color: var(--muted);
 }
-.inspector button.trend-reset:hover:not(:disabled) {
+.inspector .trend button.trend-reset:hover:not(:disabled) {
   background: var(--tile);
   color: var(--text);
 }

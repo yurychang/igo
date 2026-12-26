@@ -1,4 +1,17 @@
-import { test, expect, _electron } from "@playwright/test";
+import { test, expect, _electron, type Locator } from "@playwright/test";
+
+async function expectStableWidth(panel: Locator) {
+  const [hidden, visible] = await panel.evaluate((el) => {
+    const previous = el.style.overflowY;
+    el.style.overflowY = "hidden";
+    const width = el.clientWidth;
+    el.style.overflowY = "scroll";
+    const withScrollbar = el.clientWidth;
+    el.style.overflowY = previous;
+    return [width, withScrollbar];
+  });
+  expect(visible).toBe(hidden);
+}
 test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", async ({}, info) => {
   const app = await _electron.launch({
     executablePath: process.env.IGO_EXE,
@@ -319,6 +332,53 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
   }
 });
 import { resolve } from "node:path";
+test("棋譜樹右鍵拖曳可同時捲動兩軸並保留選取節點", async ({}, info) => {
+  const path = info.outputPath("tree.sgf");
+  const branches = Array.from(
+    { length: 24 },
+    (_, i) =>
+      "(;B[" +
+      String.fromCharCode(97 + (i % 19), 97 + Math.floor(i / 19)) +
+      "])",
+  );
+  await writeFile(
+    path,
+    "(;SZ[19]" + ";B[];W[]".repeat(15) + branches.join("") + ")",
+  );
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }, file) => {
+      Object.assign(dialog, {
+        showOpenDialog: async () => ({ filePaths: [file], canceled: false }),
+      });
+    }, path);
+    const w = await app.firstWindow();
+    await w.getByRole("button", { name: "開啟棋譜", exact: true }).click();
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
+    const tree = w.locator(".tree");
+    await expectStableWidth(w.locator(".research"));
+    await expectStableWidth(tree);
+    const current = tree.locator('[aria-current="true"]');
+    const selected = await current.getAttribute("aria-label");
+    const left = await tree.evaluate((el) => el.scrollLeft);
+    await current.hover();
+    await w.mouse.down({ button: "right" });
+    const box = (await tree.boundingBox())!;
+    await w.mouse.move(box.x + box.width + 60, box.y - 60, { steps: 4 });
+    await w.mouse.up({ button: "right" });
+    expect(await tree.evaluate((el) => el.scrollLeft)).toBeLessThan(left);
+    expect(await tree.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(current).toHaveAttribute("aria-label", selected!);
+  } finally {
+    await app.close();
+  }
+});
 test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", async ({}, info) => {
   test.setTimeout(90000);
   const app = await _electron.launch({
@@ -560,6 +620,7 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     // 勝率曲線可拖動即時切換手數，且最左端回到復盤起點
     await w.getByRole("tab", { name: "AI 分析" }).click();
     const chart = w.getByRole("img", { name: "黑白勝率曲線" });
+    await expectStableWidth(w.locator(".analysis-body"));
     const cbox = (await chart.boundingBox())!;
     await w.mouse.move(cbox.x + cbox.width * 0.85, cbox.y + cbox.height / 2);
     await w.mouse.down();
@@ -570,10 +631,36 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     ).toBeVisible();
     // 勝率曲線可滾輪左右放大與重設
     await w.mouse.move(cbox.x + cbox.width / 2, cbox.y + cbox.height / 2);
+    const heading = w.locator(".trend strong");
+    const titleBox = await heading.boundingBox();
+    const meta = w.locator(".trend-meta");
+    const metaBox = await meta.boundingBox();
     await w.mouse.wheel(0, -120);
     await expect(w.getByRole("button", { name: "重設縮放" })).toBeVisible();
+    expect(await heading.boundingBox()).toEqual(titleBox);
+    expect(await meta.boundingBox()).toEqual(metaBox);
+    expect(await chart.boundingBox()).toEqual(cbox);
+    const firstX = () =>
+      chart
+        .locator("polyline")
+        .first()
+        .evaluate((line: SVGPolylineElement) => line.points.getItem(0).x);
+    const before = await firstX();
+    await w.mouse.down({ button: "right" });
+    await w.mouse.move(cbox.x + 8, cbox.y + cbox.height / 2, { steps: 4 });
+    await w.mouse.up({ button: "right" });
+    expect(await firstX()).toBeLessThan(before);
+    await w.mouse.down({ button: "right" });
+    await w.mouse.move(cbox.x + cbox.width - 8, cbox.y + cbox.height / 2);
+    await w.mouse.up({ button: "right" });
+    expect(await firstX()).toBeCloseTo(6);
+    await expect(
+      w.locator("footer").getByText("第 0 手", { exact: true }),
+    ).toBeVisible();
     await click("重設縮放");
     await expect(w.getByRole("button", { name: "重設縮放" })).toHaveCount(0);
+    expect(await heading.boundingBox()).toEqual(titleBox);
+    expect(await chart.boundingBox()).toEqual(cbox);
   } finally {
     await app.close();
   }
@@ -782,6 +869,8 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
         .first()
         .click({ timeout: 5000 });
     await w.getByRole("tab", { name: "對局資訊" }).click();
+    await expectStableWidth(w.locator(".match-panel"));
+    await expectStableWidth(w.locator(".match-panel .scroll"));
     const [black, white] = await Promise.all(
       [0, 1].map((i) => w.locator(".player").nth(i).boundingBox()),
     );
