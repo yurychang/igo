@@ -428,7 +428,7 @@ export function AnalysisSettings({
       <ReviewSettings
         review={review}
         onRerun={() => {
-          review.rerun();
+          review.run(true);
           if (!a.on) a.toggle();
         }}
       />

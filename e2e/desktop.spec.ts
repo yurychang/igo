@@ -691,7 +691,7 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await app.close();
   }
 });
-test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回失誤前", async ({}, info) => {
+test("悔至空盤仍能從棋譜庫復原，SGF 復盤固定原棋譜主線並跳回失誤前", async ({}, info) => {
   test.setTimeout(90000);
   const app = await _electron.launch({
     executablePath: process.env.IGO_EXE,
@@ -731,7 +731,7 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     await expect(w.locator(".review progress")).toHaveCount(0, {
       timeout: 45000,
     });
-    // 第一次自動復盤原棋譜，選定的分支要按「重新復盤」
+    // 停在分支上「重新復盤」，仍只復盤原棋譜主線
     await click("分析設定");
     await click("重新復盤");
     await click("分析設定");
@@ -772,7 +772,7 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     await w.screenshot({ path: info.outputPath("branch-review.png") });
     await click("查看第 5 手");
     await w.getByRole("tab", { name: "棋譜樹" }).click();
-    await expect(w.getByLabel("節點註解")).toHaveValue(/小目/);
+    await expect(w.getByLabel("節點註解")).toHaveValue(/星位/);
     // 勝率曲線可拖動即時切換手數，且最左端回到復盤起點
     await w.getByRole("tab", { name: "AI 分析" }).click();
     const chart = w.getByRole("img", { name: "黑白勝率曲線" });

@@ -14,23 +14,13 @@ import {
 } from "./review";
 import type { Game } from "./game";
 
-function line(p: Position, study: Study) {
-  const nodes: Position[] = [];
-  let end = p;
-  while (end.children.length) end = study.next(end)!;
-  for (let n: Position | undefined = end; n; n = n.parent) nodes.push(n);
-  return moves(nodes.reverse());
-}
-// 原棋譜的主線；original 用來排除本次研究中接在末手後的試下
+// 原棋譜的主線；original 是載入時的節點，排除之後的試下與主線調整
 function record(study: Study, original?: Set<Position>) {
-  let end = study.root;
-  while (end.children[0] && (!original || original.has(end.children[0])))
-    end = end.children[0];
-  const nodes: Position[] = [];
-  for (let n: Position | undefined = end; n; n = n.parent) nodes.push(n);
-  return moves(nodes.reverse());
-}
-function moves(nodes: Position[]) {
+  const nodes = [study.root];
+  for (let n: Position | undefined = study.root; n;) {
+    n = original ? n.children.find((c) => original.has(c)) : n.children[0];
+    if (n) nodes.push(n);
+  }
   return nodes.filter(
     (n) =>
       n.game.moves > (n.parent?.game.moves ?? 0) && n.game.last !== undefined,
@@ -113,16 +103,12 @@ export function useReview(r: Research, live: Game) {
   function keyFor(study: Study, steps: Position[]) {
     return keyOf(steps.at(-1)!.game, Number(study.root.props.KM?.[0] ?? 0));
   }
-  // 已存的復盤：先找目前路線，沒有就用原棋譜
+  // 原棋譜已存的復盤
   async function find(study: Study) {
-    for (const steps of [
-      line(study.current, study),
-      record(study, r.original),
-    ]) {
-      if (!steps.length) continue;
-      const data = await window.archive.review(keyFor(study, steps));
-      if (data) return { steps, saved: JSON.parse(data) as Saved };
-    }
+    const steps = record(study, r.original);
+    if (!steps.length) return;
+    const data = await window.archive.review(keyFor(study, steps));
+    if (data) return { steps, saved: JSON.parse(data) as Saved };
   }
   // 復盤過就直接載入，不必重算
   useEffect(() => {
@@ -137,25 +123,19 @@ export function useReview(r: Research, live: Game) {
     return () => {
       current = false;
     };
-  }, [busy, valid, live, r.study, r.study?.current]);
+  }, [busy, valid, live, r.study]);
   // 開啟 AI 分析時呼叫；只有從未復盤過的棋譜會自動復盤
-  async function run() {
+  // force 是分析設定的「重新復盤」
+  async function run(force = false) {
     stop();
     const study = open();
     const id = (job.current = crypto.randomUUID());
-    const found = await find(study);
-    if (id !== job.current) return;
-    if (found) return show(study, found.steps, found.saved);
-    await evaluateLine(id, study, record(study, r.original));
-  }
-  // 分析設定的「重新復盤」：重算目前選定的路線
-  async function rerun() {
-    stop();
-    const study = open();
-    const id = (job.current = crypto.randomUUID());
-    await evaluateLine(id, study, line(study.current, study));
-  }
-  async function evaluateLine(id: string, study: Study, steps: Position[]) {
+    if (!force) {
+      const found = await find(study);
+      if (id !== job.current) return;
+      if (found) return show(study, found.steps, found.saved);
+    }
+    const steps = record(study, r.original);
     if (!steps.length) return;
     const komi = Number(study.root.props.KM?.[0] ?? 0);
     show(study, steps);
@@ -263,7 +243,6 @@ export function useReview(r: Research, live: Game) {
     visits,
     limits,
     run,
-    rerun,
     cancel,
     precision(v: number) {
       setVisits(v);
