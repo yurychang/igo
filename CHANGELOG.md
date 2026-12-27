@@ -2,7 +2,7 @@
 
 版本依交付紀錄整理。Git 從 v0.5.1 開始。
 
-## 未發布
+## [v0.9.1](https://github.com/yurychang/igo/releases/tag/v0.9.1) · Windows x64 正式發布
 
 - 對局結束前停用 AI 分析，包含即時分析、提示一手和全局復盤。形勢判斷與對局研究視窗照常可用。
 
