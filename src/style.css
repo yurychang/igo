@@ -797,6 +797,13 @@ kbd {
 footer {
   white-space: nowrap;
 }
+footer button.end-trial {
+  min-height: 28px;
+  height: 28px;
+  margin-right: 6px;
+  border-radius: 7px;
+  font-size: 13px;
+}
 @media (max-height: 740px) {
   .match-info .player {
     padding: 4px 8px;

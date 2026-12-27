@@ -630,6 +630,7 @@ function App() {
           <footer
             className={!s && !scoring && collapsed ? "with-controls" : ""}
           >
+            <span className="mr-3">第 {g.moves} 手</span>
             <span className="flex items-center gap-2">
               <i className={"stone c" + g.turn} />
               {r.ending
@@ -641,8 +642,11 @@ function App() {
                     : g.status}
             </span>
             <span className="grow" />
-            <span>第 {g.moves} 手</span>
-            {r.trial && <button onClick={r.endTrial}>結束試下</button>}
+            {r.trial && (
+              <button className="primary end-trial" onClick={r.endTrial}>
+                結束試下
+              </button>
+            )}
             {!s && !scoring && collapsed && controls}
             {judge.active && <EstimatePanel e={judge} />}
             {!scoring && (
