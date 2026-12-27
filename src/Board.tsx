@@ -1,4 +1,5 @@
 import { useRef, useState, useLayoutEffect, type MouseEvent } from "react";
+import { StepForward } from "lucide-react";
 import type { Game } from "./game";
 import { letters } from "./coordinates";
 export { coordinate } from "./coordinates";
@@ -257,16 +258,16 @@ export function Board({
   numbers?: Record<number, number>;
   overlay?: Overlay;
   move: (p: number) => void;
-  // AI 推薦與棋譜下一手重疊的點，滑鼠停留時讓使用者選擇走法
+  // AI 推薦與棋譜下一手重疊的點，滑鼠停留時提供只走棋譜的按鈕
   fork?: { point: number; record: () => void };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [hover, setHover] = useState(-1);
   const [onRecord, setOnRecord] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
   const paint = useRef(() => {});
   const choosing = fork && hover === fork.point ? fork : undefined;
-  // 指向「棋譜下一手」時收起 AI 變化預覽，露出原局面
+  // 指向棋譜下一手按鈕時收起 AI 變化預覽，露出原局面
   const shown = choosing && onRecord ? -1 : hover;
   const spot = choosing && project(choosing.point, game.size, view);
   useLayoutEffect(() => {
@@ -296,17 +297,14 @@ export function Board({
     for (let i = 0; i < view.rotation; i++) [col, row] = [row, n - 1 - col];
     return row * n + (view.flip ? n - 1 - col : col);
   }
-  // 選單貼著交叉點所在格的邊緣，游標移過去時不會經過其他落點
-  function menuStyle(p: number) {
+  // 浮在停留點右上方且小於棋子；游標斜移時不會經過其他落點，最外路也不超出棋盤
+  function buttonStyle(p: number) {
     const n = game.size,
-      x = ((p % n) + 1) / (n + 1),
-      below = Math.floor(p / n) < n / 2,
-      edge = (Math.floor(p / n) + 1 + (below ? 0.5 : -0.5)) / (n + 1);
+      cell = 100 / (n + 1);
     return {
-      left: x * 100 + "%",
-      top: edge * 100 + "%",
-      // 依橫向位置偏移，靠邊時選單仍留在棋盤內
-      transform: `translate(${-x * 100}%, ${below ? 0 : -100}%)`,
+      left: ((p % n) + 1.65) * cell + "%",
+      top: (Math.floor(p / n) + 0.35) * cell + "%",
+      width: 0.7 * cell + "%",
     };
   }
   const leave = (to: EventTarget | null) => {
@@ -330,32 +328,23 @@ export function Board({
         }}
       />
       {choosing && (
-        <div
+        <button
           className="fork"
-          role="group"
-          aria-label="重疊落點的走法"
+          aria-label="走棋譜下一手"
+          title="走棋譜下一手"
           ref={menu}
-          style={menuStyle(spot!)}
+          style={buttonStyle(spot!)}
+          onMouseEnter={() => setOnRecord(true)}
           onMouseLeave={(e) => {
             if (e.relatedTarget !== ref.current) leave(null);
           }}
+          onClick={() => {
+            setOnRecord(false);
+            choosing.record();
+          }}
         >
-          <button
-            onMouseEnter={() => setOnRecord(true)}
-            onClick={() => {
-              setOnRecord(false);
-              choosing.record();
-            }}
-          >
-            走棋譜下一手
-          </button>
-          <button
-            onMouseEnter={() => setOnRecord(false)}
-            onClick={() => move(choosing.point)}
-          >
-            擺出 AI 變化
-          </button>
-        </div>
+          <StepForward />
+        </button>
       )}
     </>
   );

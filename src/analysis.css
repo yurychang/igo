@@ -413,23 +413,33 @@
   color: var(--red);
   overflow-wrap: anywhere;
 }
-.fork {
+.board .fork[title] {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 8px;
-  background: #112327ef;
-  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  min-width: 22px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #d6246e;
+  color: white;
+  box-shadow:
+    0 6px 12px #0008,
+    0 2px 4px #0006;
+  cursor: pointer;
   z-index: 1;
 }
-.fork button {
-  background: transparent;
-  color: white;
+.board .fork[title]:hover {
+  background: #ee3d86;
+  transform: translate(-50%, -50%) scale(1.12);
 }
-.fork button:hover {
-  background: #ffffff2e;
+.board .fork svg {
+  width: 65%;
+  height: 65%;
+  stroke-width: 2.5;
 }
 .hint {
   position: absolute;
