@@ -59,7 +59,10 @@ test("復盤從實際行棋方判斷損失與勝率，最佳手優先，分界�
   const hit = judge(1, 5, b, a);
   expect(hit.scoreDelta).toBe(-5);
   expect(grade(hit, [1, 3, 6])).toBe(0);
-  expect(summary([hit, miss])).toEqual({ black: 0, white: 6, match: 50 });
+  expect(summary([hit, miss])).toEqual({
+    black: { loss: 0, match: 100 },
+    white: { loss: 6, match: 0 },
+  });
 });
 import { Archive } from "../archive";
 test("復盤結果依路線保存並可覆寫", () => {

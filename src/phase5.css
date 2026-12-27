@@ -101,6 +101,8 @@ dialog:has(.library) {
   font-size: 13px;
 }
 .review .totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 .review .totals span {

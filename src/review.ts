@@ -29,15 +29,15 @@ export function grade(row: Pick<Judgement, "hit" | "loss">, limits: number[]) {
   return row.hit ? 0 : 1 + limits.filter((n) => row.loss >= n).length;
 }
 export function summary(rows: Judgement[]) {
-  function avg(c: Color) {
+  function side(c: Color) {
     const own = rows.filter((r) => r.color === c);
-    return own.reduce((v, r) => v + r.loss, 0) / Math.max(1, own.length);
+    const count = Math.max(1, own.length);
+    return {
+      loss: own.reduce((v, r) => v + r.loss, 0) / count,
+      match: (own.filter((r) => r.hit).length * 100) / count,
+    };
   }
-  return {
-    black: avg(1),
-    white: avg(2),
-    match: (rows.filter((r) => r.hit).length * 100) / Math.max(1, rows.length),
-  };
+  return { black: side(1), white: side(2) };
 }
 
 export function candidateGrade(

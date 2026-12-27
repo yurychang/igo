@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMatch } from "./store";
 import { finished, type Research } from "./useResearch";
 import { fromMatch, type Position, type Study } from "./study";
@@ -334,23 +334,26 @@ export function ReviewSection({ review: v }: { review: Review }) {
       {rows.length > 0 && (
         <>
           <div className="totals">
-            <span>
-              最佳手吻合率<b>{stats.match.toFixed(1)}%</b>
-            </span>
-            <span>
-              黑平均損失
-              <b>
-                {rows.some((r) => r.color === 1) ? stats.black.toFixed(2) : "—"}{" "}
-                目
-              </b>
-            </span>
-            <span>
-              白平均損失
-              <b>
-                {rows.some((r) => r.color === 2) ? stats.white.toFixed(2) : "—"}{" "}
-                目
-              </b>
-            </span>
+            {(
+              [
+                ["黑", 1, stats.black],
+                ["白", 2, stats.white],
+              ] as const
+            ).map(([name, color, own]) => {
+              const played = rows.some((r) => r.color === color);
+              return (
+                <Fragment key={color}>
+                  <span>
+                    {name}最佳手吻合率
+                    <b>{played ? `${own.match.toFixed(1)}%` : "—"}</b>
+                  </span>
+                  <span>
+                    {name}平均損失
+                    <b>{played ? own.loss.toFixed(2) : "—"} 目</b>
+                  </span>
+                </Fragment>
+              );
+            })}
           </div>
           <div className="filters">
             <button aria-pressed={major} onClick={() => filter(!major)}>
