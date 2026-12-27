@@ -32,3 +32,4 @@
 | 24 | 0.7.0 | [保留即時分析結果與隱藏復盤進度條](issues/24-live-cache.md#answer) | resolved | 23 |
 | 25 | 未發布 | [合併對局面板與對局研究視窗](issues/25-match-study.md#answer) | resolved | 24 |
 | 26 | 未發布 | [建議落點編號在改走其他分支後移除](issues/26-suggestion-numbers.md#answer) | resolved | 25 |
+| 27 | 未發布 | [AI 推薦與棋譜下一手重疊時提供走法選項](issues/27-overlap-choice.md#answer) | resolved | 26 |

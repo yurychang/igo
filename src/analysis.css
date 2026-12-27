@@ -413,6 +413,24 @@
   color: var(--red);
   overflow-wrap: anywhere;
 }
+.fork {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #112327ef;
+  white-space: nowrap;
+  z-index: 1;
+}
+.fork button {
+  background: transparent;
+  color: white;
+}
+.fork button:hover {
+  background: #ffffff2e;
+}
 .hint {
   position: absolute;
   bottom: 8%;

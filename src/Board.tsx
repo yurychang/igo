@@ -249,6 +249,7 @@ export function Board({
   marks,
   numbers,
   overlay,
+  fork,
 }: {
   game: Game;
   view: View;
@@ -256,15 +257,23 @@ export function Board({
   numbers?: Record<number, number>;
   overlay?: Overlay;
   move: (p: number) => void;
+  // AI 推薦與棋譜下一手重疊的點，滑鼠停留時讓使用者選擇走法
+  fork?: { point: number; record: () => void };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [hover, setHover] = useState(-1);
+  const [onRecord, setOnRecord] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
   const paint = useRef(() => {});
+  const choosing = fork && hover === fork.point ? fork : undefined;
+  // 指向「棋譜下一手」時收起 AI 變化預覽，露出原局面
+  const shown = choosing && onRecord ? -1 : hover;
+  const spot = choosing && project(choosing.point, game.size, view);
   useLayoutEffect(() => {
     paint.current = () =>
-      draw(ref.current!, game, view, hover, marks, overlay, numbers);
+      draw(ref.current!, game, view, shown, marks, overlay, numbers);
     paint.current();
-  }, [game, view, hover, marks, overlay, numbers]);
+  }, [game, view, shown, marks, overlay, numbers]);
   useLayoutEffect(() => {
     const canvas = ref.current!;
     const resize = new ResizeObserver(() => {
@@ -287,16 +296,67 @@ export function Board({
     for (let i = 0; i < view.rotation; i++) [col, row] = [row, n - 1 - col];
     return row * n + (view.flip ? n - 1 - col : col);
   }
+  // 選單貼著交叉點所在格的邊緣，游標移過去時不會經過其他落點
+  function menuStyle(p: number) {
+    const n = game.size,
+      x = ((p % n) + 1) / (n + 1),
+      below = Math.floor(p / n) < n / 2,
+      edge = (Math.floor(p / n) + 1 + (below ? 0.5 : -0.5)) / (n + 1);
+    return {
+      left: x * 100 + "%",
+      top: edge * 100 + "%",
+      // 依橫向位置偏移，靠邊時選單仍留在棋盤內
+      transform: `translate(${-x * 100}%, ${below ? 0 : -100}%)`,
+    };
+  }
+  const leave = (to: EventTarget | null) => {
+    if (to instanceof Node && menu.current?.contains(to)) return;
+    setHover(-1);
+    setOnRecord(false);
+  };
   return (
-    <canvas
-      aria-label="圍棋棋盤"
-      ref={ref}
-      onMouseMove={(e) => setHover(point(e))}
-      onMouseLeave={() => setHover(-1)}
-      onClick={(e) => {
-        const p = point(e);
-        if (p >= 0) move(p);
-      }}
-    />
+    <>
+      <canvas
+        aria-label="圍棋棋盤"
+        ref={ref}
+        onMouseMove={(e) => {
+          setHover(point(e));
+          setOnRecord(false);
+        }}
+        onMouseLeave={(e) => leave(e.relatedTarget)}
+        onClick={(e) => {
+          const p = point(e);
+          if (p >= 0) move(p);
+        }}
+      />
+      {choosing && (
+        <div
+          className="fork"
+          role="group"
+          aria-label="重疊落點的走法"
+          ref={menu}
+          style={menuStyle(spot!)}
+          onMouseLeave={(e) => {
+            if (e.relatedTarget !== ref.current) leave(null);
+          }}
+        >
+          <button
+            onMouseEnter={() => setOnRecord(true)}
+            onClick={() => {
+              setOnRecord(false);
+              choosing.record();
+            }}
+          >
+            走棋譜下一手
+          </button>
+          <button
+            onMouseEnter={() => setOnRecord(false)}
+            onClick={() => move(choosing.point)}
+          >
+            擺出 AI 變化
+          </button>
+        </div>
+      )}
+    </>
   );
 }

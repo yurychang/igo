@@ -540,6 +540,62 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await app.close();
   }
 });
+test("AI 推薦與棋譜下一手重疊時，滑鼠停留可選擇走棋譜或擺出 AI 變化", async ({}, info) => {
+  test.setTimeout(90000);
+  const path = info.outputPath("overlap.sgf");
+  // 9 路空盤的天元必定是 AI 推薦
+  await writeFile(path, "(;SZ[9];B[ee])");
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    await app.evaluate(({ dialog }, file) => {
+      Object.assign(dialog, {
+        // 試下內容未匯出，關閉時直接放棄變更
+        showMessageBoxSync: () => 1,
+        showOpenDialog: async () => ({ filePaths: [file], canceled: false }),
+      });
+    }, path);
+    const w = await app.firstWindow();
+    const button = (name: string) =>
+      w.getByRole("button", { name, exact: true });
+    const click = (name: string) => button(name).click({ timeout: 5000 });
+    await click("開啟棋譜");
+    const footer = w.locator("footer");
+    await expect(footer).toContainText("第 1 手");
+    await w.keyboard.press("ArrowLeft");
+    await click("即時分析");
+    await click("分析設定");
+    await w.getByLabel("分析引擎").selectOption("cpu");
+    await w.getByLabel("搜尋精度").selectOption("100");
+    await click("分析設定");
+    await expect(w.locator(".odds")).toContainText("%", { timeout: 60000 });
+    await expect(w.locator(".analyzing-icon")).toHaveCount(0, {
+      timeout: 60000,
+    });
+    const board = w.locator("canvas");
+    const hoverCenter = async () => {
+      const side = (await board.boundingBox())!.width;
+      await board.hover({ position: { x: side / 2, y: side / 2 } });
+    };
+    await hoverCenter();
+    await expect(button("擺出 AI 變化")).toBeVisible();
+    await w.screenshot({ path: info.outputPath("fork.png") });
+    await click("走棋譜下一手");
+    await expect(footer).toContainText("第 1 手");
+    await expect(button("走棋譜下一手")).toHaveCount(0);
+    await w.keyboard.press("ArrowLeft");
+    await hoverCenter();
+    await click("擺出 AI 變化");
+    await expect(footer).toContainText(/第 ([2-9]|[1-9]\d+) 手/);
+  } finally {
+    await app.close();
+  }
+});
 test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", async ({}, info) => {
   test.setTimeout(120000);
   const launch = () =>

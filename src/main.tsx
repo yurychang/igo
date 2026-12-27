@@ -326,6 +326,18 @@ function App() {
     point: recorded.game.last!,
     color: recorded.props.B ? (1 as const) : (2 as const),
   };
+  // AI 推薦與棋譜下一手重疊時，提供只走棋譜的選項
+  const overlap =
+    s && allowOverlay && (a.on || a.single)
+      ? a.candidates.find((c) => c.point === r.next?.game.last)
+      : undefined;
+  const fork = overlap && {
+    point: overlap.point as number,
+    record: () => {
+      a.hover();
+      r.edit(() => (s!.current = r.next!));
+    },
+  };
   function act(a: Action) {
     if (bot.turn) return;
     try {
@@ -600,6 +612,7 @@ function App() {
               }
               marks={scoring ? tally.marks : s ? marks(s.current) : undefined}
               numbers={scoring ? undefined : r.numbers}
+              fork={fork}
             />
             {a.single && (
               <button className="hint" role="status" onClick={() => a.hint()}>
