@@ -966,7 +966,7 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await click("形勢判斷");
     const estimate = w.getByLabel("形勢判斷結果");
     await expect(estimate).toContainText("領先", { timeout: 45000 });
-    await expect(estimate).toContainText("中國規則數子");
+    await expect(estimate).toHaveAttribute("title", /貼 7\.5/);
     const strict = w
       .getByLabel("判定鬆緊")
       .getByRole("button", { name: "嚴格" });
@@ -1026,37 +1026,50 @@ test("對局研究另開視窗，試下帶手數且不影響實戰", async ({}, 
     const study = await opened;
     const board = study.locator("canvas");
     await expect(board).toBeVisible();
-    await expect(study.getByRole("button")).toHaveText([
-      "退一手",
-      "清除",
-      "形勢判斷",
-    ]);
+    const undo = study.getByRole("button", { name: "退一手" });
+    const clear = study.getByRole("button", { name: "清除試下" });
+    await expect(study.getByRole("button")).toHaveCount(3);
+    await expect(undo).toBeDisabled();
     const side = (await board.boundingBox())!.width;
     const click = (x: number, y: number) =>
       board.click({ position: { x: (side * x) / 20, y: (side * y) / 20 } });
     await click(4, 4);
     await click(16, 16);
-    await expect(study.locator("footer")).toContainText("試下 2 手");
+    await expect(undo).toBeEnabled();
     const before = await board.boundingBox();
     await study.getByRole("button", { name: "形勢判斷" }).click();
     expect(await board.boundingBox()).toEqual(before);
     await expect(study.getByLabel("形勢判斷結果")).toContainText(/領先|持平/, {
       timeout: 45000,
     });
-    // 判斷結果出現後版面不移動，內容也不需捲動
+    // 判斷結果出現後版面不移動
     expect(await board.boundingBox()).toEqual(before);
-    expect(
-      await study
-        .locator(".study-estimate")
-        .evaluate((el) => el.scrollHeight <= el.clientHeight),
-    ).toBe(true);
     await study.screenshot({ path: info.outputPath("match-study.png") });
     await w.screenshot({ path: info.outputPath("match.png") });
     await expect(w.locator("footer")).toContainText("第 1 手");
-    await study.getByRole("button", { name: "退一手" }).click();
-    await expect(study.locator("footer")).toContainText("試下 1 手");
-    await study.getByRole("button", { name: "清除" }).click();
-    await expect(study.locator("footer")).toContainText("試下 0 手");
+    // 最小視窗也放得下整列
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((v) => v.getTitle() !== "iGo 圍棋")!
+        .setSize(520, 600),
+    );
+    await expect
+      .poll(() =>
+        study
+          .locator("footer")
+          .evaluate(
+            (el) => innerWidth < 530 && el.scrollWidth <= el.clientWidth,
+          ),
+      )
+      .toBe(true);
+    await study.screenshot({ path: info.outputPath("match-study-small.png") });
+    await undo.click();
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await click(4, 4);
+    await clear.click();
+    await expect(clear).toBeDisabled();
     // 局面沒變時沿用同一個視窗
     await w.getByRole("button", { name: "對局研究", exact: true }).click();
     expect(app.windows()).toHaveLength(2);

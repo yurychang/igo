@@ -396,8 +396,8 @@ function connectStudy(main: BrowserWindow, db: Archive, getPaths: () => Paths) {
       const win = createWindow({
         title: "iGo 對局研究",
         width: 720,
-        height: 860,
-        minWidth: 480,
+        height: 780,
+        minWidth: 520,
         minHeight: 600,
       });
       const worker = new Analyzer(

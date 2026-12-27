@@ -110,85 +110,56 @@ export function useEstimate(
   };
 }
 
-export function EstimatePanel({ e }: { e: ReturnType<typeof useEstimate> }) {
-  // 換手重算時沿用上一次的數字並調淡，避免版面閃動
+type Estimate = ReturnType<typeof useEstimate>;
+
+// 只顯示領先目數，雙方明細放在滑鼠提示
+export function EstimateResult({ e }: { e: Estimate }) {
+  // 換手重算時沿用上一次的數字並調淡，避免閃動
   const last = useRef(e.result);
   useEffect(() => {
     if (e.result) last.current = e.result;
   }, [e.result]);
   const r = e.error ? undefined : (e.result ?? last.current);
   const lead = r ? r.black - r.white : 0;
-  const leader = lead > 0 ? 1 : 2;
   const unit = e.rule === "中國" ? "子" : "提子";
+  const detail =
+    r &&
+    `黑 ${r.black} 目: 地 ${r.territory[1]} ＋ ${unit} ${r.extra[1]}\n` +
+      `白 ${r.white} 目: 地 ${r.territory[2]} ＋ ${unit} ${r.extra[2]} ＋ 貼 ${e.komi}`;
   return (
-    <section
-      className="estimate"
+    <strong
+      className="estimate-result"
       aria-label="形勢判斷結果"
       aria-busy={!e.result && !e.error}
+      title={e.error ?? detail}
     >
-      <div className="estimate-head">
-        <strong>
-          {e.error ? (
-            "無法判斷"
-          ) : !r ? (
-            "判斷中…"
-          ) : lead ? (
-            <>
-              <i className={"stone c" + leader} />
-              {leader === 1 ? "黑" : "白"}領先 {Math.abs(lead)} 目
-            </>
-          ) : (
-            "雙方持平"
-          )}
-        </strong>
-        <div className="levels" role="group" aria-label="判定鬆緊">
-          {(Object.keys(levels) as Level[]).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={e.level === name}
-              onClick={() => e.pick(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="meter" aria-hidden="true">
-        <div
-          style={{
-            width:
-              (r && r.black + r.white > 0
-                ? (100 * r.black) / (r.black + r.white)
-                : 50) + "%",
-          }}
-        />
-      </div>
-      <div className="estimate-sides">
-        {([1, 2] as const).map((color) => (
-          <div key={color}>
-            <span>
-              {color === 1 ? "黑" : "白"}{" "}
-              <b>{r ? (color === 1 ? r.black : r.white) : "—"}</b> 目
-            </span>
-            <small>
-              地 {r ? r.territory[color] : "—"} ＋ {unit}{" "}
-              {r ? r.extra[color] : "—"}
-              {color === 2 && " ＋ 貼 " + e.komi}
-            </small>
-          </div>
+      {e.error
+        ? "無法判斷"
+        : !r
+          ? "判斷中…"
+          : lead
+            ? (lead > 0 ? "黑" : "白") + "領先 " + Math.abs(lead) + " 目"
+            : "雙方持平"}
+    </strong>
+  );
+}
+
+export function EstimatePanel({ e }: { e: Estimate }) {
+  return (
+    <section className="estimate" aria-label="形勢判斷">
+      <EstimateResult e={e} />
+      <div className="levels" role="group" aria-label="判定鬆緊">
+        {(Object.keys(levels) as Level[]).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={e.level === name}
+            onClick={() => e.pick(name)}
+          >
+            {name}
+          </button>
         ))}
       </div>
-      {e.error ? (
-        <p className="estimate-error" title={e.error}>
-          {e.error}
-        </p>
-      ) : (
-        <p>
-          {e.rule}規則{e.rule === "中國" ? "數子" : "數目"} ·
-          點盤上棋子可切換死活
-        </p>
-      )}
     </section>
   );
 }

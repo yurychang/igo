@@ -1,7 +1,7 @@
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { RotateCcw, Scale, Undo2 } from "lucide-react";
 import { Board } from "./Board";
-import { EstimatePanel, useEstimate } from "./Estimate";
+import { EstimateResult, useEstimate } from "./Estimate";
 import { Study, type Position } from "./study";
 
 declare global {
@@ -31,9 +31,12 @@ export function MatchStudy({ sgf }: { sgf: string }) {
   });
   const [, refresh] = useReducer((n) => n + 1, 0);
   const [message, tell] = useState("");
+  useEffect(() => {
+    document.title = "iGo 對局研究";
+  }, []);
   const g = study.current.game;
   const judge = useEstimate(g, Number(study.root.props.KM?.[0] ?? 0), false);
-  const count = g.moves - base.game.moves;
+  const started = study.current !== base;
   function edit(action: () => void) {
     try {
       action();
@@ -85,17 +88,22 @@ export function MatchStudy({ sgf }: { sgf: string }) {
               {g.turn === 1 ? "黑" : "白"}棋行棋
             </span>
             <span className="grow" />
-            <span>試下 {count} 手</span>
-            <button disabled={!count} onClick={() => edit(() => study.back())}>
+            {judge.active && <EstimateResult e={judge} />}
+            <button
+              title="退一手"
+              aria-label="退一手"
+              disabled={!started}
+              onClick={() => edit(() => study.back())}
+            >
               <Undo2 />
-              退一手
             </button>
             <button
-              disabled={!count}
+              title="清除試下"
+              aria-label="清除試下"
+              disabled={!started}
               onClick={() => edit(() => (study.current = base))}
             >
               <RotateCcw />
-              清除
             </button>
             <button aria-pressed={judge.on} onClick={judge.toggle}>
               <Scale />
@@ -103,10 +111,6 @@ export function MatchStudy({ sgf }: { sgf: string }) {
             </button>
           </footer>
         </article>
-        {/* 固定保留高度，開關與更新判斷時棋盤不移動 */}
-        <div className="study-estimate">
-          {judge.active && <EstimatePanel e={judge} />}
-        </div>
       </main>
     </div>
   );

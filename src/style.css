@@ -829,11 +829,6 @@ footer {
   height: 100vh;
   flex-direction: column;
 }
-.study-estimate {
-  flex: none;
-  height: 156px;
-  overflow: auto;
-}
 @media (prefers-reduced-motion: reduce) {
   button,
   select {

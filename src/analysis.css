@@ -85,29 +85,25 @@
   border-color: var(--accent);
 }
 .estimate {
-  flex: none;
-  padding: 12px 16px 10px;
-  border-top: 1px solid var(--line);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.estimate-head {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
 }
-.estimate-head strong {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 17px;
+.estimate-result {
+  color: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: opacity 0.15s;
 }
-.estimate-head .stone {
-  flex: none;
-  width: 16px;
-  height: 16px;
+/* 很快就有結果時不調淡 */
+.estimate-result[aria-busy="true"] {
+  opacity: 0.5;
+  transition-delay: 0.2s;
 }
 .levels {
   display: flex;
@@ -130,51 +126,6 @@
 .levels button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 18%, var(--panel));
   color: var(--accent);
-}
-.estimate .meter {
-  height: 8px;
-  margin: 10px 0 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #eee;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.estimate-sides {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.estimate-sides > div {
-  display: grid;
-  line-height: 1.35;
-}
-.estimate-sides > div:last-child {
-  text-align: right;
-}
-.estimate-sides b {
-  font-size: 17px;
-}
-.estimate small,
-.estimate p {
-  color: var(--muted);
-  font-size: 12px;
-}
-.estimate p {
-  margin: 6px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.estimate p.estimate-error {
-  color: var(--red);
-}
-/* 很快就有結果時不調淡 */
-.estimate :is(strong, .meter, .estimate-sides) {
-  transition: opacity 0.15s;
-}
-.estimate[aria-busy="true"] :is(strong, .meter, .estimate-sides) {
-  opacity: 0.5;
-  transition-delay: 0.2s;
 }
 .handle {
   width: 10px;
