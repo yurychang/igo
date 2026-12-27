@@ -35,3 +35,4 @@
 | 27 | 未發布 | [AI 推薦與棋譜下一手重疊時提供走法選項](issues/27-overlap-choice.md#answer) | resolved | 26 |
 | 28 | 未發布 | [全局復盤吻合率分黑白](issues/28-match-by-color.md#answer) | resolved | 27 |
 | 29 | 未發布 | [研究模式側邊欄顯示棋手資訊](issues/29-research-players.md#answer) | resolved | 28 |
+| 30 | 未發布 | [棋譜庫卡片整張可點開 AI 詳情](issues/30-library-card.md#answer) | resolved | 29 |

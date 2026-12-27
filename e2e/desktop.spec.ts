@@ -236,6 +236,13 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await w
       .locator("dialog")
       .screenshot({ path: info.outputPath("library-ai.png") });
+    // 整張卡片都能收合與展開詳情
+    const card = w.locator(".entry.expandable").first();
+    await expect(card).toHaveCSS("cursor", "pointer");
+    await card.locator("p").first().click();
+    await expect(details).toHaveCount(0);
+    await card.locator("p").first().click();
+    await expect(details).toBeVisible();
     await badge.click();
     await expect(details).toHaveCount(0);
     await w.keyboard.press("Escape");

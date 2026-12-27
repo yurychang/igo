@@ -294,19 +294,22 @@ div.cols {
 .library .entry {
   flex-wrap: wrap;
 }
+.entry.expandable {
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.entry.expandable:hover {
+  border-color: var(--line);
+}
 .entry .aiBadge {
-  min-height: 26px;
-  padding: 0 7px;
+  min-height: 0;
+  min-width: 0;
+  padding: 1px 7px;
   margin-left: 6px;
-  gap: 3px;
+  border: 0;
   font-size: 13px;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-}
-.aiBadge svg {
-  width: 14px;
-  height: 14px;
 }
 .aiDetails {
   flex: 0 0 100%;

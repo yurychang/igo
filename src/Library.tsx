@@ -4,7 +4,6 @@ import type { Listing } from "../archive";
 import { Study } from "./study";
 import type { Research } from "./useResearch";
 import { studyEntry } from "./records";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { rankName, readHistory, type Segment } from "./aiHistory";
 import { Winner } from "./Winner";
 
@@ -106,18 +105,22 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
             return name === "KataGo" && <small>未記錄</small>;
           if (history[0].settings.color !== color) return null;
           return (
-            <button
-              className="aiBadge"
-              aria-expanded={open}
-              onClick={() => expand(open ? undefined : row.id)}
-            >
+            // 點擊會冒泡到整張卡片，保留按鈕讓鍵盤可展開
+            <button className="aiBadge" aria-expanded={open}>
               {label.join(" → ")}
-              {open ? <ChevronUp /> : <ChevronDown />}
             </button>
           );
         }
         return (
-          <div className="entry" key={row.id}>
+          <div
+            className={"entry" + (history.length ? " expandable" : "")}
+            key={row.id}
+            onClick={(e) => {
+              const button = (e.target as Element).closest("button");
+              if (history.length && (!button || button.matches(".aiBadge")))
+                expand(open ? undefined : row.id);
+            }}
+          >
             <div>
               <strong>
                 <span>{row.black}</span>
