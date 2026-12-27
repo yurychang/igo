@@ -111,53 +111,84 @@ export function useEstimate(
 }
 
 export function EstimatePanel({ e }: { e: ReturnType<typeof useEstimate> }) {
-  const r = e.result;
+  // 換手重算時沿用上一次的數字並調淡，避免版面閃動
+  const last = useRef(e.result);
+  useEffect(() => {
+    if (e.result) last.current = e.result;
+  }, [e.result]);
+  const r = e.error ? undefined : (e.result ?? last.current);
   const lead = r ? r.black - r.white : 0;
-  const rows = [
-    ["黑", 1],
-    ["白", 2],
-  ] as const;
+  const leader = lead > 0 ? 1 : 2;
+  const unit = e.rule === "中國" ? "子" : "提子";
   return (
-    <section className="estimate" aria-label="形勢判斷結果">
-      <div>
+    <section
+      className="estimate"
+      aria-label="形勢判斷結果"
+      aria-busy={!e.result && !e.error}
+    >
+      <div className="estimate-head">
         <strong>
-          {e.error ??
-            (!r
-              ? "判斷中…"
-              : lead
-                ? (lead > 0 ? "黑" : "白") + "領先 " + Math.abs(lead) + " 目"
-                : "雙方持平")}
+          {e.error ? (
+            "無法判斷"
+          ) : !r ? (
+            "判斷中…"
+          ) : lead ? (
+            <>
+              <i className={"stone c" + leader} />
+              {leader === 1 ? "黑" : "白"}領先 {Math.abs(lead)} 目
+            </>
+          ) : (
+            "雙方持平"
+          )}
         </strong>
-        <select
-          aria-label="判定鬆緊"
-          value={e.level}
-          onChange={(event) => e.pick(event.target.value as Level)}
-        >
-          {Object.keys(levels).map((name) => (
-            <option key={name} value={name}>
-              判定{name}
-            </option>
+        <div className="levels" role="group" aria-label="判定鬆緊">
+          {(Object.keys(levels) as Level[]).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={e.level === name}
+              onClick={() => e.pick(name)}
+            >
+              {name}
+            </button>
           ))}
-        </select>
+        </div>
       </div>
-      {r &&
-        rows.map(([name, color]) => (
+      <div className="meter" aria-hidden="true">
+        <div
+          style={{
+            width:
+              (r && r.black + r.white > 0
+                ? (100 * r.black) / (r.black + r.white)
+                : 50) + "%",
+          }}
+        />
+      </div>
+      <div className="estimate-sides">
+        {([1, 2] as const).map((color) => (
           <div key={color}>
-            <i className={"stone c" + color} />
             <span>
-              {name} {color === 1 ? r.black : r.white} 目
+              {color === 1 ? "黑" : "白"}{" "}
+              <b>{r ? (color === 1 ? r.black : r.white) : "—"}</b> 目
             </span>
             <small>
-              地 {r.territory[color]} ＋ {e.rule === "中國" ? "子" : "提子"}{" "}
-              {r.extra[color]}
+              地 {r ? r.territory[color] : "—"} ＋ {unit}{" "}
+              {r ? r.extra[color] : "—"}
               {color === 2 && " ＋ 貼 " + e.komi}
             </small>
           </div>
         ))}
-      <p>
-        {e.rule}規則{e.rule === "中國" ? "數子" : "數目"}
-        。盤上點棋子可切換死活。
-      </p>
+      </div>
+      {e.error ? (
+        <p className="estimate-error" title={e.error}>
+          {e.error}
+        </p>
+      ) : (
+        <p>
+          {e.rule}規則{e.rule === "中國" ? "數子" : "數目"} ·
+          點盤上棋子可切換死活
+        </p>
+      )}
     </section>
   );
 }

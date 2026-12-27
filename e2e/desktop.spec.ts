@@ -967,7 +967,11 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     const estimate = w.getByLabel("形勢判斷結果");
     await expect(estimate).toContainText("領先", { timeout: 45000 });
     await expect(estimate).toContainText("中國規則數子");
-    await w.getByLabel("判定鬆緊").selectOption("嚴格");
+    const strict = w
+      .getByLabel("判定鬆緊")
+      .getByRole("button", { name: "嚴格" });
+    await strict.click();
+    await expect(strict).toHaveAttribute("aria-pressed", "true");
     await w.screenshot({ path: info.outputPath("estimate.png") });
     await click("形勢判斷");
     await expect(estimate).toHaveCount(0);
