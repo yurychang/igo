@@ -103,7 +103,10 @@ export function MatchStudy({ sgf }: { sgf: string }) {
             </button>
           </footer>
         </article>
-        {judge.active && <EstimatePanel e={judge} />}
+        {/* 固定保留高度，開關與更新判斷時棋盤不移動 */}
+        <div className="study-estimate">
+          {judge.active && <EstimatePanel e={judge} />}
+        </div>
       </main>
     </div>
   );

@@ -1033,10 +1033,19 @@ test("對局研究另開視窗，試下帶手數且不影響實戰", async ({}, 
     await click(4, 4);
     await click(16, 16);
     await expect(study.locator("footer")).toContainText("試下 2 手");
+    const before = await board.boundingBox();
     await study.getByRole("button", { name: "形勢判斷" }).click();
+    expect(await board.boundingBox()).toEqual(before);
     await expect(study.getByLabel("形勢判斷結果")).toContainText(/領先|持平/, {
       timeout: 45000,
     });
+    // 判斷結果出現後版面不移動，內容也不需捲動
+    expect(await board.boundingBox()).toEqual(before);
+    expect(
+      await study
+        .locator(".study-estimate")
+        .evaluate((el) => el.scrollHeight <= el.clientHeight),
+    ).toBe(true);
     await study.screenshot({ path: info.outputPath("match-study.png") });
     await w.screenshot({ path: info.outputPath("match.png") });
     await expect(w.locator("footer")).toContainText("第 1 手");
