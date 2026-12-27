@@ -15,6 +15,9 @@ import {
   MAX_INSTALLER_BYTES,
   buildReleaseNotes,
   buildThirdPartyNotices,
+  bumpVersion,
+  releaseChangelog,
+  replaceVersion,
   extractChangelogSection,
   formatSha256File,
   installerNameFor,
@@ -37,6 +40,31 @@ describe("release-lib", () => {
     });
     expect(() => validateVersionAndTag("0.7.0-beta.1")).toThrow(/版本格式/);
     expect(() => validateVersionAndTag("0.7.0", "v0.7.1")).toThrow(/不一致/);
+  });
+
+  test("依層級遞增版本號", () => {
+    expect(bumpVersion("0.9.1", "patch")).toBe("0.9.2");
+    expect(bumpVersion("0.9.1", "minor")).toBe("0.10.0");
+    expect(bumpVersion("0.9.1", "major")).toBe("1.0.0");
+    expect(() => bumpVersion("0.9.1", "")).toThrow(/--bump/);
+  });
+
+  test("升版時改寫未發布區段與版號", () => {
+    const markdown = "# 紀錄\n\n## 未發布\n\n- 修正\n";
+    expect(releaseChangelog(markdown, "0.9.2", true)).toContain(
+      "## [v0.9.2](https://github.com/yurychang/igo/releases/tag/v0.9.2) · Windows x64 正式發布\n",
+    );
+    expect(() => releaseChangelog("## 未發布\n", "0.9.2", true)).toThrow(
+      /為空/,
+    );
+    expect(() => releaseChangelog("# 紀錄\n", "0.9.2", true)).toThrow(/未發布/);
+    expect(
+      replaceVersion(
+        "v0.9.1 iGo-Setup-0.9.1-x64.exe 10.9.1 0.9.10",
+        "0.9.1",
+        "0.9.2",
+      ),
+    ).toBe("v0.9.2 iGo-Setup-0.9.2-x64.exe 10.9.1 0.9.10");
   });
 
   test("解析實際 engines/SOURCES.md 產生官方下載網址與 SHA-256", () => {

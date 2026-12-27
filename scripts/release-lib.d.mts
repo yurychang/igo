@@ -26,6 +26,14 @@ export interface PublishedRelease {
   assets?: PublishedAsset[];
 }
 
+export const BUMP_LEVELS: string[];
+export function bumpVersion(version: string, level: string): string;
+export function releaseChangelog(
+  markdown: string,
+  version: string,
+  published: boolean,
+): string;
+export function replaceVersion(text: string, from: string, to: string): string;
 export function installerNameFor(version: string): string;
 export function validateVersionAndTag(
   version: string,

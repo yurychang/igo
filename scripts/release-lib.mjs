@@ -25,6 +25,40 @@ export function validateVersionAndTag(version, tag) {
   return { version, tag: expectedTag };
 }
 
+export const BUMP_LEVELS = ["major", "minor", "patch"];
+
+export function bumpVersion(version, level) {
+  validateVersionAndTag(version);
+  const index = BUMP_LEVELS.indexOf(level);
+  if (index === -1) {
+    throw Error(`--bump 只接受 patch、minor 或 major: ${level}`);
+  }
+  return version
+    .split(".")
+    .map(Number)
+    .map((n, i) => (i < index ? n : i === index ? n + 1 : 0))
+    .join(".");
+}
+
+export function releaseChangelog(markdown, version, published) {
+  const heading = /^##[ \t]+未發布[ \t]*(?=\r?$)/m;
+  if (!heading.test(markdown)) {
+    throw Error("CHANGELOG.md 找不到「## 未發布」區段，無法升版");
+  }
+  const suffix = published ? "Windows x64 正式發布" : "Windows x64";
+  const updated = markdown.replace(
+    heading,
+    `## [v${version}](https://github.com/yurychang/igo/releases/tag/v${version}) · ${suffix}`,
+  );
+  extractChangelogSection(updated, version);
+  return updated;
+}
+
+export function replaceVersion(text, from, to) {
+  const escaped = from.replaceAll(".", "\\.");
+  return text.replace(new RegExp(`(?<![\\d.])${escaped}(?!\\.?\\d)`, "g"), to);
+}
+
 export function parseEngineSources(markdown) {
   const engineReleaseMatch = markdown.match(
     /https:\/\/github\.com\/([^/\s)]+)\/([^/\s)]+)\/releases\/tag\/([^\s)]+)/,
@@ -223,9 +257,7 @@ export function verifyPublishedRelease({
     throw Error(`遠端安裝檔狀態異常: ${installer.state}`);
   }
   if (installer.size !== expectedSize) {
-    throw Error(
-      `安裝檔大小不符: 預期 ${expectedSize}，遠端 ${installer.size}`,
-    );
+    throw Error(`安裝檔大小不符: 預期 ${expectedSize}，遠端 ${installer.size}`);
   }
   if (installer.size < 1 || installer.size > MAX_INSTALLER_BYTES) {
     throw Error(`安裝檔大小超出內建更新器上限 (1 GiB): ${installer.size}`);

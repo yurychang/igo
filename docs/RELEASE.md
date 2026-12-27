@@ -38,6 +38,19 @@
 
 若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
 
+### 自動升版
+
+`pnpm release:win --publish --bump minor` 會升版、建置驗證、提交、推送目前分支並發布。執行前先在 `CHANGELOG.md` 的 `## 未發布` 區段寫好內容，工作目錄需乾淨。
+
+| 參數 | 作用 |
+| --- | --- |
+| `--bump patch\|minor\|major` | 更新 `package.json` 版本，將「未發布」改為新版區段。發布正式版時一併更新 `README.md` 版號。建置或測試失敗會還原檔案，全部通過才提交 |
+| `--no-test` | 單元測試與打包版 E2E 都不跑 |
+| `--skip-test` | 只跳過單元測試 |
+| `--skip-e2e` | 只跳過打包版 E2E |
+
+不加 `--publish` 時只升版、建置並在本機提交，不推送。加上 `--publish` 時，版本已有正式版會在建置前就停止。
+
 ## 校驗與保存
 
 `pnpm release:verify` 會自動產生以下校驗結果；若重新建置或簽章應重新執行。手動 PowerShell 校驗指令如下:
