@@ -36,7 +36,7 @@
 | `pnpm release:verify` | 複驗免安裝版引擎，並產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md` |
 | `pnpm release:win` | 本機依序執行上述完整建置、單元測試、校驗與打包版 E2E (預設不上傳) |
 
-若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win -- --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
+若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
 
 ## 校驗與保存
 
