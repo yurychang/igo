@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMatch } from "./store";
-import type { Research } from "./useResearch";
+import { finished, type Research } from "./useResearch";
 import { fromMatch, type Position, type Study } from "./study";
 import { metadata } from "./records";
 import { queryFor, readAnalysis } from "./analysis";
@@ -77,7 +77,12 @@ export function useReview(r: Research, live: Game) {
     if (busy || valid) return;
     const study =
       r.study ??
-      fromMatch(live, config.komi, config.ai?.color, metadata(config, date, live));
+      fromMatch(
+        live,
+        config.komi,
+        config.ai?.color,
+        metadata(config, date, live),
+      );
     const steps = line(study.current, study);
     if (!steps.length) return;
     const komi = Number(study.root.props.KM?.[0] ?? 0);
@@ -108,7 +113,12 @@ export function useReview(r: Research, live: Game) {
     stop();
     const study =
       r.study ??
-      fromMatch(live, config.komi, config.ai?.color, metadata(config, date, live));
+      fromMatch(
+        live,
+        config.komi,
+        config.ai?.color,
+        metadata(config, date, live),
+      );
     const steps = line(study.current, study);
     if (!steps.length) return setError("尚無可復盤的棋步");
     const komi = Number(study.root.props.KM?.[0] ?? 0);
@@ -188,9 +198,11 @@ export function useReview(r: Research, live: Game) {
       }
     }
   }
+  // 對局結束前不從實戰跳進研究模式
+  const locked = !r.study && !finished(live);
   // 跳到復盤過的局面；目前棋譜不是復盤時那一棵時，沿相同棋步走過去
   function go(node: Position) {
-    if (!subject) return;
+    if (!subject || locked) return;
     const target = r.study ?? subject.study;
     if (!r.study && !r.loadStudy(target)) return;
     r.edit(() => {
@@ -211,6 +223,7 @@ export function useReview(r: Research, live: Game) {
   return {
     rows,
     curve: valid ? points : [],
+    locked,
     total: valid ? total : 0,
     busy,
     error: valid || busy ? error : "",
@@ -295,9 +308,7 @@ export function ReviewSection({ review: v }: { review: Review }) {
   const stats = summary(rows as Judgement[]);
   const valid = ordered(limits);
   const sideRows = side ? rows.filter((row) => row.color === side) : rows;
-  const mistakeCount = sideRows.filter(
-    (row) => grade(row, limits) >= 3,
-  ).length;
+  const mistakeCount = sideRows.filter((row) => grade(row, limits) >= 3).length;
   const shown = sideRows.filter((row) => !major || grade(row, limits) >= 3);
   return (
     <section className="review">
@@ -360,7 +371,7 @@ export function ReviewSection({ review: v }: { review: Review }) {
                 </>
               )}
             </button>
-            <small>點一手回到落子前</small>
+            <small>{v.locked ? "對局結束後可跳轉" : "點一手回到落子前"}</small>
           </div>
           <div className="review-list">
             <div className="cols">
@@ -378,6 +389,7 @@ export function ReviewSection({ review: v }: { review: Review }) {
                   key={n}
                   aria-label={"查看第 " + n + " 手"}
                   className={"cols side-" + row.color}
+                  disabled={v.locked}
                   onClick={() => v.before(row)}
                 >
                   <span className="move-cell">

@@ -38,7 +38,6 @@ main,
 footer,
 .player,
 h3,
-.row,
 label,
 .meta {
   display: flex;
@@ -429,14 +428,6 @@ button[aria-pressed="true"] {
 .c2 {
   background: radial-gradient(circle at 34% 24%, white, #f8f7f4 48%, #bbb 95%);
 }
-.log {
-  margin: 16px 0;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-block: 1px solid var(--line);
-}
 h3 {
   font-weight: 600;
   font-size: 16px;
@@ -446,38 +437,6 @@ h3 {
 h3 small {
   margin-left: auto;
   color: var(--muted);
-}
-.scroll {
-  flex: 1;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.empty {
-  height: 100%;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  color: var(--muted);
-  padding-bottom: 42px;
-  font-size: 14px;
-}
-.row {
-  padding: 11px 14px;
-  gap: 12px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.row:first-child {
-  background: var(--tile);
-  border-radius: 8px;
-  color: var(--accent);
-}
-.row strong {
-  margin-left: auto;
-}
-.row span {
-  min-width: 30px;
 }
 .actions {
   gap: 8px;
@@ -767,13 +726,7 @@ dialog:has(.engineOptions) select {
   user-select: text;
   border-radius: 0;
 }
-.bot + section.log {
-  margin-top: 8px;
-}
 @media (max-height: 740px) {
-  aside:has(.bot) {
-    padding-block: 12px;
-  }
   aside:has(.bot) .player {
     padding-block: 4px;
   }
@@ -841,60 +794,43 @@ kbd {
   padding: 3px 8px;
   background: var(--tile);
 }
-.match-panel {
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.match-panel .log {
-  min-height: 108px;
-}
 .player.current {
   box-shadow: inset 0 3px var(--accent);
 }
 .player span {
   white-space: nowrap;
 }
-.row {
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
-}
-.row:first-child {
-  border: 0;
-}
-.empty {
-  padding-bottom: 0;
-  gap: 7px;
-  font-weight: 600;
-}
-.empty span {
-  font-size: 13px;
-  font-weight: 400;
-}
-.empty svg {
-  color: var(--accent);
-  margin-bottom: 6px;
-}
 footer {
   white-space: nowrap;
 }
 @media (max-height: 740px) {
-  .match-panel {
-    padding: 14px;
+  .match-info .player {
+    padding: 4px 8px;
   }
-  .match-panel .player {
-    padding: 6px 8px;
+  .match-info .meta {
+    margin: 0 0 8px;
   }
-  .match-panel .meta {
-    margin: 8px 0 12px;
-  }
-  .log {
-    margin: 8px 0;
-  }
-  .log h3 {
-    padding: 8px 0;
-  }
-  .empty svg {
-    display: none;
-  }
+}
+.match-info {
+  margin-bottom: 10px;
+}
+.match-info .meta {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+.match-info strong {
+  display: block;
+}
+.review-list button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.match-study main {
+  height: 100vh;
+  flex-direction: column;
+}
+.match-study .estimate {
+  flex: none;
 }
 @media (prefers-reduced-motion: reduce) {
   button,

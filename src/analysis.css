@@ -32,7 +32,7 @@
   min-height: 0;
   border: 0;
 }
-.dock :is(.analysis-body, .research, .tree, .match-panel, .scroll) {
+.dock :is(.analysis-body, .research, .tree) {
   scrollbar-gutter: stable;
 }
 .dock .panning,

@@ -147,7 +147,8 @@ function draw(
     c.fillStyle = fill;
     disk(x, y, r);
     c.restore();
-    if (!stone || dead.has(p)) return;
+    // 有指定編號的棋子，判為死子時仍保留手數
+    if (!stone || (dead.has(p) && !numbers?.[p])) return;
     if (marks?.[p]) return;
     if (labels.has(p)) {
       c.fillStyle = black ? "white" : "black";
@@ -177,7 +178,9 @@ function draw(
     overlay?.ownership?.forEach((owner, p) => {
       if (owner && !g.board[p]) territory(p, owner > 0);
     });
-    dead.forEach((p) => territory(p, g.board[p] === 2));
+    dead.forEach((p) => {
+      if (!numbers?.[p]) territory(p, g.board[p] === 2);
+    });
   }
   for (const [index, label] of Object.entries(marks ?? {})) {
     const p = Number(index),

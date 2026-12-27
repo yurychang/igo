@@ -1,4 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("matchStudy", {
+  open: (sgf) => ipcRenderer.send("study:open", sgf),
+});
 contextBridge.exposeInMainWorld("files", {
   open: () => ipcRenderer.invoke("sgf:open"),
   save: (text, id) => ipcRenderer.invoke("sgf:save", text, id),

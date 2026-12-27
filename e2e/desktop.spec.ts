@@ -22,12 +22,13 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
   });
   try {
     const w = await app.firstWindow();
-    // 預設分頁為 AI 分析
-    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await w.getByRole("tab", { name: "對局資訊" }).click();
+    // 對局資訊與 AI 分析同頁，沒有分頁與行棋紀錄
+    await expect(w.getByRole("tab")).toHaveCount(0);
+    await expect(w.getByLabel("對局資訊")).toBeVisible();
+    await expect(
+      w.getByRole("button", { name: "即時分析", exact: true }),
+    ).toBeVisible();
+    await expect(w.getByText("行棋紀錄")).toHaveCount(0);
     const board = w.locator("canvas");
     await expect(board).toBeVisible({ timeout: 4000 });
     const side = (await board.boundingBox())!.width;
@@ -37,10 +38,10 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
       w.getByRole("button", { name, exact: true }).click();
     await click(4, 4);
     await click(16, 16);
-    await expect(w.getByText("Q4", { exact: true })).toBeVisible();
+    await expect(w.locator("footer")).toContainText("第 2 手");
     await w.screenshot({ path: info.outputPath("board.png") });
     await action("悔棋");
-    await expect(w.getByText("Q4", { exact: true })).toHaveCount(0);
+    await expect(w.locator("footer")).toContainText("第 1 手");
     await action("虛手");
     await action("虛手");
     await action("恢復對弈");
@@ -92,7 +93,11 @@ test("研究分支、存檔、重開及返回實戰", async ({}, info) => {
       });
     }
     await click(4, 4);
-    await action("研究模式");
+    await expect(
+      w.getByRole("button", { name: "研究模式", exact: true }),
+    ).toBeDisabled();
+    await action("認輸");
+    await action("確認認輸");
     await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -132,13 +137,17 @@ test("研究分支、存檔、重開及返回實戰", async ({}, info) => {
     expect(saved).toContain("SQ[ef]");
     expect(saved).toContain("PB[黑棋測試]");
     await action("返回實戰");
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await expect(w.locator("footer")).toContainText("第 1 手");
     await action("開啟棋譜");
     await w.getByLabel("跳至手數").fill("1");
     await w.getByLabel("跳至手數").press("Enter");
-    await expect(w.getByText("第 1 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 1 手", { exact: true }),
+    ).toBeVisible();
     await action("末手");
-    await expect(w.getByText("第 2 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 2 手", { exact: true }),
+    ).toBeVisible();
     await action("上一手");
     await action("下一手");
     await w.getByLabel("節點註解").fill("主線");
@@ -194,7 +203,6 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
   });
   try {
     const w = await app.firstWindow();
-    await w.getByRole("tab", { name: "對局資訊" }).click();
     const action = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 3500 });
     const board = w.locator("canvas");
@@ -205,12 +213,14 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await action("開始對弈");
     await board.click();
     await action("悔棋");
-    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await expect(w.locator("footer")).toContainText("第 0 手");
     await board.click();
-    await action("研究模式");
-    await expect(w.getByText("第 1 手", { exact: true })).toBeVisible();
-    await action("返回實戰");
-    await expect(w.getByText("2 手", { exact: true })).toBeVisible({
+    await expect(
+      w.getByRole("button", { name: "研究模式", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      w.locator("footer").getByText("第 2 手", { exact: true }),
+    ).toBeVisible({
       timeout: 40000,
     });
     await w.screenshot({ path: info.outputPath("ai.png") });
@@ -223,7 +233,9 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await expect(details).toContainText("白棋 AI 設定");
     await expect(details).toContainText("model.bin.gz");
     await expect(details).not.toContainText("未記錄");
-    await w.locator("dialog").screenshot({ path: info.outputPath("library-ai.png") });
+    await w
+      .locator("dialog")
+      .screenshot({ path: info.outputPath("library-ai.png") });
     await badge.click();
     await expect(details).toHaveCount(0);
     await w.keyboard.press("Escape");
@@ -236,13 +248,17 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await expect(details).toContainText("第 3 手起");
     await w.keyboard.press("Escape");
     await action("悔棋");
-    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 0 手", { exact: true }),
+    ).toBeVisible();
     await action("新對局");
     await action("我執白");
     await w.getByLabel("棋力設定").selectOption("");
     await w.getByLabel("搜尋次數").fill("5");
     await action("開始對弈");
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible({
+    await expect(
+      w.locator("footer").getByText("第 1 手", { exact: true }),
+    ).toBeVisible({
       timeout: 30000,
     });
     await action("棋譜庫");
@@ -255,9 +271,13 @@ test("KataGo 實戰、悔棋、暫停研究、換色與新局取消", async ({},
     await action("新對局");
     await action("雙人對弈");
     await action("開始對弈");
-    await expect(w.getByText("0 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 0 手", { exact: true }),
+    ).toBeVisible();
     await board.click();
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 1 手", { exact: true }),
+    ).toBeVisible();
   } finally {
     await app.close();
   }
@@ -273,7 +293,6 @@ test("找不到自訂引擎時保留棋局並切換 CPU", async ({}, info) => {
   });
   try {
     const w = await app.firstWindow();
-    await w.getByRole("tab", { name: "對局資訊" }).click();
     const action = (name: string) =>
       w.getByRole("button", { name, exact: true }).click({ timeout: 5000 });
     await action("新對局");
@@ -287,10 +306,11 @@ test("找不到自訂引擎時保留棋局並切換 CPU", async ({}, info) => {
     await action("重新啟動");
     await expect(w.getByRole("alert")).toContainText("找不到");
     await action("切換 CPU");
-    await expect(w.getByText("2 手", { exact: true })).toBeVisible({
+    await expect(
+      w.locator("footer").getByText("第 2 手", { exact: true }),
+    ).toBeVisible({
       timeout: 30000,
     });
-    await expect(w.getByText("K10", { exact: true })).toBeVisible();
   } finally {
     await app.close();
   }
@@ -314,12 +334,6 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     const click = (name: string) => button(name).click({ timeout: 3500 });
     const board = w.locator("canvas");
     await board.click();
-    // AI 分析分頁在左側且預設選取
-    await expect(w.getByRole("tab").first()).toHaveText("AI 分析");
-    await expect(w.getByRole("tab", { name: "AI 分析" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
     await click("即時分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
@@ -339,13 +353,19 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     await expect(button("形勢判斷")).toHaveAttribute("aria-pressed", "true");
     await w.screenshot({ path: info.outputPath("analysis.png") });
     await click("即時分析");
-    await w.getByRole("tab", { name: "對局資訊" }).click();
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 1 手", { exact: true }),
+    ).toBeVisible();
+    // 對局中不能切進研究模式，認輸後自動進入
+    await expect(button("研究模式")).toBeDisabled();
+    await click("認輸");
+    await click("確認認輸");
+    await expect(button("返回實戰")).toBeVisible();
     await click("提示一手");
     await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
       timeout: 30000,
     });
-    // 點擊棋盤上的建議落點，直接擺出後續建議變化並進入研究模式，不影響實戰
+    // 研究模式中點擊建議落點，直接擺出後續建議變化，不影響實戰
     const clickHint = async () => {
       const hintText = await w.getByRole("status").innerText();
       const coord = hintText.match(/推薦 ([A-HJ-T])(\d+)/);
@@ -381,7 +401,9 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     );
     await w.screenshot({ path: info.outputPath("suggested-branch-2.png") });
     await click("返回實戰");
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
+    await expect(
+      w.locator("footer").getByText("第 1 手", { exact: true }),
+    ).toBeVisible();
   } finally {
     await app.close();
   }
@@ -539,7 +561,6 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await w.getByLabel("黑棋姓名").fill("秋山", { timeout: 3000 });
     await click("開始對弈");
     await w.locator("canvas").click();
-    await w.getByRole("tab", { name: "AI 分析" }).click();
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
     await w.getByLabel("復盤精度").selectOption("10");
@@ -551,22 +572,16 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await expect(w.locator(".review progress")).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("review.png") });
     await w.getByRole("button", { name: /只看失誤/ }).click();
-    await click("查看第 1 手");
-    await expect(
-      w.locator("footer").getByText("第 0 手", { exact: true }),
-    ).toBeVisible();
-    await click("返回實戰");
+    await expect(w.getByRole("button", { name: "查看第 1 手" })).toBeDisabled();
     await app.close();
     app = await launch();
     w = await app.firstWindow();
     await click("棋譜庫");
     await w.getByLabel("搜尋棋手").fill("秋山");
     await click("續弈");
-    // 重啟後預設在 AI 分析分頁，不按開始復盤即顯示上次結果
+    // 重啟後不按開始復盤即顯示上次結果
     await expect(w.locator(".review .totals")).toBeVisible();
-    await w.getByRole("tab", { name: "對局資訊" }).click();
-    await expect(w.getByText("1 手", { exact: true })).toBeVisible();
-    await w.getByRole("tab", { name: "AI 分析" }).click();
+    await expect(w.locator("footer")).toContainText("第 1 手");
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue("cpu");
     await expect(w.getByLabel("復盤精度")).toHaveValue("10");
@@ -755,7 +770,6 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await w.getByTitle("棋盤設定").click();
     await w.getByLabel("全域運算引擎").selectOption(mode);
     await click("關閉");
-    await w.getByRole("tab", { name: "AI 分析" }).click();
     await click("即時分析");
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue(mode);
@@ -845,7 +859,9 @@ test("小視窗操作與偏好保存，滑鼠預覽沿用畫布", async ({}, inf
       await expect(btn).toBeInViewport({ ratio: process.env.CI ? 0.9 : 0.99 });
     }
     await expect(w.getByTitle("旋轉棋盤")).toBeVisible();
-    await w.getByRole("button", { name: "研究模式", exact: true }).click();
+    await expect(
+      w.getByRole("button", { name: "研究模式", exact: true }),
+    ).toBeDisabled();
     expect(
       await w.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -928,9 +944,7 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
         .getByRole("button", { name, exact: true })
         .first()
         .click({ timeout: 5000 });
-    await w.getByRole("tab", { name: "對局資訊" }).click();
-    await expectStableWidth(w.locator(".match-panel"));
-    await expectStableWidth(w.locator(".match-panel .scroll"));
+    await expectStableWidth(w.locator(".analysis-body"));
     const [black, white] = await Promise.all(
       [0, 1].map((i) => w.locator(".player").nth(i).boundingBox()),
     );
@@ -959,11 +973,12 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await expect(estimate).toHaveCount(0);
     await click("認輸");
     await click("確認認輸");
+    await w.getByRole("tab", { name: "棋譜樹" }).click();
     await expect(w.locator(".research")).toBeVisible();
     await expect(w.locator("footer")).toContainText("黑勝（白認輸）");
     await expect(w.locator(".players .trophy")).toHaveCount(1);
     await click("返回實戰");
-    await expect(w.locator(".match-panel")).toBeVisible();
+    await expect(w.locator(".match-info")).toBeVisible();
     await expect(w.locator(".player").nth(0).locator(".trophy")).toBeVisible();
     await expect(w.locator(".player").nth(1).locator(".trophy")).toHaveCount(0);
     await click("棋譜庫");
@@ -983,6 +998,55 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await click("開啟棋譜");
     await click("棋譜庫");
     await expect(w.locator(".entry")).toHaveCount(3);
+  } finally {
+    await app.close();
+  }
+});
+test("對局研究另開視窗，試下帶手數且不影響實戰", async ({}, info) => {
+  test.setTimeout(90000);
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    const w = await app.firstWindow();
+    await w.getByTitle("棋盤設定").click();
+    await w.getByLabel("全域運算引擎").selectOption("cpu");
+    await w.getByRole("button", { name: "關閉", exact: true }).click();
+    await w.locator("canvas").click();
+    const opened = app.waitForEvent("window");
+    await w.getByRole("button", { name: "對局研究", exact: true }).click();
+    const study = await opened;
+    const board = study.locator("canvas");
+    await expect(board).toBeVisible();
+    await expect(study.getByRole("button")).toHaveText([
+      "退一手",
+      "清除",
+      "形勢判斷",
+    ]);
+    const side = (await board.boundingBox())!.width;
+    const click = (x: number, y: number) =>
+      board.click({ position: { x: (side * x) / 20, y: (side * y) / 20 } });
+    await click(4, 4);
+    await click(16, 16);
+    await expect(study.locator("footer")).toContainText("試下 2 手");
+    await study.getByRole("button", { name: "形勢判斷" }).click();
+    await expect(study.getByLabel("形勢判斷結果")).toContainText(/領先|持平/, {
+      timeout: 45000,
+    });
+    await study.screenshot({ path: info.outputPath("match-study.png") });
+    await w.screenshot({ path: info.outputPath("match.png") });
+    await expect(w.locator("footer")).toContainText("第 1 手");
+    await study.getByRole("button", { name: "退一手" }).click();
+    await expect(study.locator("footer")).toContainText("試下 1 手");
+    await study.getByRole("button", { name: "清除" }).click();
+    await expect(study.locator("footer")).toContainText("試下 0 手");
+    // 局面沒變時沿用同一個視窗
+    await w.getByRole("button", { name: "對局研究", exact: true }).click();
+    expect(app.windows()).toHaveLength(2);
   } finally {
     await app.close();
   }

@@ -78,7 +78,14 @@ function Trend({
   const x = (move: number) => 6 + ((move - viewFrom) * 288) / viewSpan;
   const y = (rate: number) => 6 + (1 - rate) * 68;
 
-  const stateRef = useRef({ minMove, maxMove, fullSpan, viewFrom, viewTo, viewSpan });
+  const stateRef = useRef({
+    minMove,
+    maxMove,
+    fullSpan,
+    viewFrom,
+    viewTo,
+    viewSpan,
+  });
   stateRef.current = { minMove, maxMove, fullSpan, viewFrom, viewTo, viewSpan };
 
   useEffect(() => {
@@ -97,8 +104,7 @@ function Trend({
       const ratio = Math.max(0, Math.min(1, (svgX - 6) / 288));
 
       // 橫向滾輪或 Shift+滾輪：平移
-      const horizontal =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
       if (horizontal && viewSpan < fullSpan) {
         const delta = (e.shiftKey ? e.deltaY : e.deltaX) * 0.002 * viewSpan;
         let nextFrom = viewFrom + delta;
@@ -315,9 +321,7 @@ function Trend({
             return (
               <g
                 key={m.move}
-                className={
-                  "mistake-hit" + (isCurrent ? " is-current" : "")
-                }
+                className={"mistake-hit" + (isCurrent ? " is-current" : "")}
                 role="button"
                 aria-label={`跳至第 ${m.move} 手${gradeLabel(m.grade)}`}
                 onPointerDown={(e) => {
@@ -374,11 +378,13 @@ export function AnalysisPanel({
     s = r.study;
   const lead = f?.lead ?? 0;
   const analyzing = a.on && !a.error && !f?.complete;
-  const seek = review.curve.length
-    ? review.seek
-    : s
-      ? (move: number) => r.edit(() => s.jump(move))
-      : undefined;
+  const seek = review.locked
+    ? undefined
+    : review.curve.length
+      ? review.seek
+      : s
+        ? (move: number) => r.edit(() => s.jump(move))
+        : undefined;
   return (
     <aside className="inspector">
       <div className="analysis-body">
@@ -410,7 +416,11 @@ export function AnalysisPanel({
           </button>
         </div>
         {showSettings && (
-          <div className="analysis-settings" role="region" aria-label="分析設定">
+          <div
+            className="analysis-settings"
+            role="region"
+            aria-label="分析設定"
+          >
             <div className="setting-group">
               <h4>即時分析設定</h4>
               <label>

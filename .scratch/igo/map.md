@@ -30,3 +30,4 @@
 | 22 | 0.7.0 | [保存全局復盤結果](issues/22-saved-reviews.md#answer) | resolved | 21 |
 | 23 | 0.7.0 | [AI 分析標示棋譜下一手](issues/23-next-move.md#answer) | resolved | 22 |
 | 24 | 0.7.0 | [保留即時分析結果與隱藏復盤進度條](issues/24-live-cache.md#answer) | resolved | 23 |
+| 25 | 未發布 | [合併對局面板與對局研究視窗](issues/25-match-study.md#answer) | resolved | 24 |

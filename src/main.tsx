@@ -1,7 +1,7 @@
 import { useUpdates, SoftwareUpdate } from "./SoftwareUpdate";
 import { BackendSelect } from "./BackendSelect";
 import logo from "../build/icon.png";
-import { memo, useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Plus,
@@ -16,14 +16,13 @@ import {
   RotateCw,
   FlipHorizontal2,
   Users,
-  History,
   X,
   Minus,
   Square,
   Copy,
   ChevronLeft,
   ChevronRight,
-  Grid2x2,
+  ExternalLink,
   Focus,
   LibraryBig,
   Lightbulb,
@@ -37,7 +36,7 @@ import {
 } from "lucide-react";
 import { useMatch, type Config } from "./store";
 import { Board, coordinate } from "./Board";
-import type { Game, Action } from "./game";
+import type { Action } from "./game";
 import "./style.css";
 import "./phase5.css";
 import { Clocks, TimeControls } from "./TimeControls";
@@ -57,7 +56,9 @@ declare global {
       subscribe: (cb: (maximized: boolean) => void) => () => void;
     };
     gpu?: {
-      subscribe: (cb: (state: "init" | "ready" | "failed") => void) => () => void;
+      subscribe: (
+        cb: (state: "init" | "ready" | "failed") => void,
+      ) => () => void;
     };
   }
 }
@@ -196,40 +197,6 @@ function Setup({ close }: { close: () => void }) {
     </Modal>
   );
 }
-const HistoryList = memo(function HistoryList({ game }: { game: Game }) {
-  const rows = [];
-  for (let g: Game | undefined = game; g?.previous; g = g.previous) {
-    if (g.moves === g.previous.moves) continue;
-    rows.push(
-      <div key={g.moves} className="row">
-        <span>{String(g.moves).padStart(2, "0")}</span>
-        <i className={"stone c" + g.previous.turn} />
-        <b>{g.previous.turn === 1 ? "黑" : "白"}</b>
-        <strong>
-          {typeof g.last === "number" ? coordinate(g.last, g.size) : "虛手"}
-        </strong>
-      </div>,
-    );
-  }
-  return (
-    <section className="log">
-      <h3>
-        <History />
-        行棋紀錄 <small>{game.moves} 手</small>
-      </h3>
-      <div className="scroll">
-        {rows.length ? (
-          rows
-        ) : (
-          <div className="empty">
-            <Grid2x2 size={31} />
-            尚未落子<span>點選棋盤交叉點開始對局</span>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-});
 let audio: AudioContext | undefined;
 function stoneSound() {
   const ctx = (audio ??= new AudioContext());
@@ -247,7 +214,8 @@ function stoneSound() {
 }
 import { Panel, Details } from "./Research";
 import { useResearch, finished } from "./useResearch";
-import { marks } from "./study";
+import { marks, matchRecord } from "./study";
+import { MatchStudy } from "./MatchStudy";
 import { useAnalysis } from "./useAnalysis";
 import { AnalysisPanel, location } from "./AnalysisPanel";
 function App() {
@@ -281,7 +249,10 @@ function App() {
   const gpuTimer = useRef<number>(0);
   const wheel = useRef(0);
   useEffect(() => {
-    window.win?.isMaximized().then(setMaximized).catch(() => {});
+    window.win
+      ?.isMaximized()
+      .then(setMaximized)
+      .catch(() => {});
     return window.win?.subscribe(setMaximized);
   }, []);
   useEffect(() => {
@@ -310,6 +281,8 @@ function App() {
   const s = r.study;
   const g = s?.current.game ?? live;
   const active = g.status === "對弈中";
+  // 對局結束前不能從實戰切進研究模式，只能另開對局研究視窗
+  const locked = !finished(live);
   const review = useReview(r, live);
   const paused =
     !!s || review.busy || ["new", "ai", "library", "settings"].includes(modal);
@@ -484,8 +457,9 @@ function App() {
             ) : (
               <button
                 className="rail-mode"
-                title="研究模式"
+                title={locked ? "研究模式（對局結束後可用）" : "研究模式"}
                 aria-label="研究模式"
+                disabled={locked}
                 onClick={r.enter}
               >
                 <GitBranch />
@@ -493,8 +467,9 @@ function App() {
             )}
             {!s && r.resume && (
               <button
-                title="繼續研究"
+                title={locked ? "繼續研究（對局結束後可用）" : "繼續研究"}
                 aria-label="繼續研究"
+                disabled={locked}
                 onClick={r.resume}
               >
                 <CornerUpRight />
@@ -598,7 +573,7 @@ function App() {
                   : (p) => {
                       if ((!s || r.tool === "move") && judge.flip(p)) return;
                       const cand =
-                        allowOverlay && (a.on || a.single)
+                        s && allowOverlay && (a.on || a.single)
                           ? a.candidates.find((c) => c.point === p)
                           : undefined;
                       if (cand) {
@@ -676,7 +651,7 @@ function App() {
                     : g.status}
             </span>
             <span className="grow" />
-            {s && <span>第 {g.moves} 手</span>}
+            <span>第 {g.moves} 手</span>
             {!s && !scoring && collapsed && controls}
             <button
               title="旋轉棋盤"
@@ -741,98 +716,94 @@ function App() {
                       );
                   }}
                 />
-                <div className="tabs" role="tablist">
-                  <button
-                    role="tab"
-                    aria-selected={a.panel}
-                    onClick={() => a.show(true)}
-                  >
-                    AI 分析
-                  </button>
-                  <button
-                    role="tab"
-                    aria-selected={!a.panel}
-                    onClick={() => a.show(false)}
-                  >
-                    {s ? "棋譜樹" : "對局資訊"}
-                  </button>
-                </div>
-                {a.panel ? (
-                  <AnalysisPanel a={a} g={g} r={r} review={review}>
-                    {!s && bot.failure && (
-                      <OpponentStatus
-                        state={bot}
-                        settings={() => setModal("ai")}
-                      />
-                    )}
-                  </AnalysisPanel>
-                ) : s ? (
+                {s && (
+                  <div className="tabs" role="tablist">
+                    <button
+                      role="tab"
+                      aria-selected={a.panel}
+                      onClick={() => a.show(true)}
+                    >
+                      AI 分析
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={!a.panel}
+                      onClick={() => a.show(false)}
+                    >
+                      棋譜樹
+                    </button>
+                  </div>
+                )}
+                {s && !a.panel ? (
                   <Panel r={r} details={() => setModal("details")} />
                 ) : (
-                  <aside className="match-panel">
-                    <div className="meta">
-                      <em>{g.status}</em>
-                      <span>
-                        {g.size} × {g.size}
-                      </span>
-                      <span>{g.rule}規則</span>
-                      <span>貼 {config.komi} 目</span>
-                      {config.handicap > 0 && (
-                        <span>讓 {config.handicap} 子</span>
-                      )}
-                    </div>
-                    <div className="versus">
-                      {[1, 2].map((color) => (
-                        <div
-                          key={color}
-                          className={
-                            "player " +
-                            (active && color === g.turn ? "current" : "")
-                          }
-                        >
-                          <i className={"stone c" + color} />
-                          <div className="name">
-                            <strong
-                              title={
-                                config.ai?.color === color
-                                  ? "KataGo"
-                                  : color === 1
-                                    ? config.black
-                                    : config.white
+                  <AnalysisPanel a={a} g={g} r={r} review={review}>
+                    {!s && (
+                      <section className="match-info" aria-label="對局資訊">
+                        <div className="meta">
+                          <em>{g.status}</em>
+                          <span>
+                            {g.size} × {g.size}
+                          </span>
+                          <span>{g.rule}規則</span>
+                          <span>貼 {config.komi} 目</span>
+                          {config.handicap > 0 && (
+                            <span>讓 {config.handicap} 子</span>
+                          )}
+                        </div>
+                        <div className="versus">
+                          {[1, 2].map((color) => (
+                            <div
+                              key={color}
+                              className={
+                                "player " +
+                                (active && color === g.turn ? "current" : "")
                               }
                             >
-                              {config.ai?.color === color
-                                ? "KataGo"
-                                : color === 1
-                                  ? config.black || "黑棋"
-                                  : config.white || "白棋"}
-                            </strong>
-                            <Winner
-                              won={g.status.startsWith(
-                                color === 1 ? "黑勝" : "白勝",
-                              )}
-                            />
-                          </div>
-                          <span>
-                            提子 <b>{g.captures[color]}</b>
-                          </span>
+                              <i className={"stone c" + color} />
+                              <div className="name">
+                                <strong
+                                  title={
+                                    config.ai?.color === color
+                                      ? "KataGo"
+                                      : color === 1
+                                        ? config.black
+                                        : config.white
+                                  }
+                                >
+                                  {config.ai?.color === color
+                                    ? "KataGo"
+                                    : color === 1
+                                      ? config.black || "黑棋"
+                                      : config.white || "白棋"}
+                                </strong>
+                                <Winner
+                                  won={g.status.startsWith(
+                                    color === 1 ? "黑勝" : "白勝",
+                                  )}
+                                />
+                              </div>
+                              <span>
+                                提子 <b>{g.captures[color]}</b>
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    {config.ai && (
-                      <OpponentStatus
-                        state={bot}
-                        settings={() => setModal("ai")}
-                      />
+                        {config.ai && (
+                          <OpponentStatus
+                            state={bot}
+                            settings={() => setModal("ai")}
+                          />
+                        )}
+                        {g.repeated && active && (
+                          <button onClick={() => setModal("void")}>
+                            循環局面 · 判定無勝負
+                          </button>
+                        )}
+                        {g.status === "待計分" && <p>雙方已虛手。</p>}
+                      </section>
                     )}
-                    <HistoryList game={g} />
-                    {g.repeated && active && (
-                      <button onClick={() => setModal("void")}>
-                        循環局面 · 判定無勝負
-                      </button>
-                    )}
-                    {g.status === "待計分" && <p>雙方已虛手。</p>}
-                  </aside>
+                  </AnalysisPanel>
                 )}
                 {judge.active && <EstimatePanel e={judge} />}
                 <div className="dock-bottom">
@@ -846,6 +817,19 @@ function App() {
                       <Scale />
                       形勢判斷
                     </button>
+                    {!s && locked && (
+                      <button
+                        onClick={() =>
+                          window.matchStudy.open(
+                            matchRecord(live, config.komi, config.ai?.color)
+                              .sgf,
+                          )
+                        }
+                      >
+                        <ExternalLink />
+                        對局研究
+                      </button>
+                    )}
                     {!a.on && (
                       <button
                         disabled={!active || (bot.turn && !s)}
@@ -976,4 +960,7 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const study = new URLSearchParams(window.location.search).get("study");
+createRoot(document.getElementById("root")!).render(
+  study ? <MatchStudy sgf={study} /> : <App />,
+);

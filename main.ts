@@ -1,17 +1,20 @@
-import { app, BrowserWindow, Menu, nativeImage } from "electron";
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  nativeImage,
+  type BrowserWindowConstructorOptions,
+} from "electron";
 import { fileURLToPath } from "node:url";
-function openWindow() {
+function page() {
+  return fileURLToPath(new URL("../dist/index.html", import.meta.url));
+}
+function createWindow(options: BrowserWindowConstructorOptions) {
   const icon = nativeImage.createFromPath(
     fileURLToPath(new URL("../build/icon.png", import.meta.url)),
   );
   const window = new BrowserWindow({
-    title: "iGo 圍棋",
     icon: icon.isEmpty() ? undefined : icon,
-    width: 1240,
-    height: 870,
-    minWidth: 920,
-    minHeight: 680,
-    frame: false,
     backgroundColor: "#151c1b",
     webPreferences: {
       preload: fileURLToPath(new URL("../preload.cjs", import.meta.url)),
@@ -20,6 +23,20 @@ function openWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+    ...options,
+  });
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  return window;
+}
+function openWindow() {
+  const window = createWindow({
+    title: "iGo 圍棋",
+    width: 1240,
+    height: 870,
+    minWidth: 920,
+    minHeight: 680,
+    frame: false,
   });
   const winIpc = window.webContents.ipc;
   winIpc.on("window:minimize", () => window.minimize());
@@ -35,8 +52,6 @@ function openWindow() {
   };
   window.on("maximize", pushMax);
   window.on("unmaximize", pushMax);
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  window.webContents.on("will-navigate", (e) => e.preventDefault());
   window.webContents.on("will-prevent-unload", (event) => {
     if (
       dialog.showMessageBoxSync(window, {
@@ -50,9 +65,7 @@ function openWindow() {
   });
   connectEngine(window);
   connectUpdates(window);
-  void window.loadFile(
-    fileURLToPath(new URL("../dist/index.html", import.meta.url)),
-  );
+  void window.loadFile(page());
 }
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
@@ -251,11 +264,29 @@ function connectArchive(
   ipc.handle("review:save", (_, line, data) => db.saveReview(line, data));
   ipc.handle("library:find", (_, sgf) => db.find(sgf));
   ipc.handle("library:get", (_, id) => db.get(id));
+  const cancel = serveEvaluate(win, db, getPaths, worker);
+  const closeStudy = connectStudy(win, db, getPaths);
+  win.on("closed", () => {
+    closeStudy();
+    cancel();
+    db.close();
+  });
+  win.webContents.on("render-process-gone", () => {
+    cancel();
+  });
+  return cancel;
+}
+function serveEvaluate(
+  win: BrowserWindow,
+  db: Archive,
+  getPaths: () => Paths,
+  worker: Analyzer,
+) {
+  const ipc = win.webContents.ipc;
   const root = engineRoot();
   let owner: string | undefined;
   let running:
-    | { id: string; request: string; reject: (e: Error) => void }
-    | undefined;
+    { id: string; request: string; reject: (e: Error) => void } | undefined;
   function cancel(id?: string) {
     if (id && owner !== id) return;
     owner = undefined;
@@ -353,14 +384,48 @@ function connectArchive(
       });
     },
   );
-  win.on("closed", () => {
-    cancel();
-    db.close();
-  });
-  win.webContents.on("render-process-gone", () => {
-    cancel();
-  });
   return cancel;
+}
+// 對局研究視窗自備分析引擎，避免打斷主視窗的對弈、分析與復盤
+function connectStudy(main: BrowserWindow, db: Archive, getPaths: () => Paths) {
+  let study: BrowserWindow | undefined;
+  let shown = "";
+  main.webContents.ipc.on("study:open", (_, sgf: unknown) => {
+    if (typeof sgf !== "string" || Buffer.byteLength(sgf) > maxSize) return;
+    if (!study) {
+      const win = createWindow({
+        title: "iGo 對局研究",
+        width: 720,
+        height: 860,
+        minWidth: 480,
+        minHeight: 600,
+      });
+      const worker = new Analyzer(
+        engineRoot(),
+        join(app.getPath("userData"), "katago"),
+      );
+      const cancel = serveEvaluate(win, db, getPaths, worker);
+      const stop = () => {
+        cancel();
+        worker.close();
+      };
+      win.webContents.on("render-process-gone", stop);
+      win.on("closed", () => {
+        stop();
+        study = undefined;
+        shown = "";
+      });
+      study = win;
+    }
+    // 局面沒變就保留視窗內的試下
+    if (shown !== sgf) {
+      shown = sgf;
+      void study.loadFile(page(), { query: { study: sgf } });
+    }
+    if (study.isMinimized()) study.restore();
+    study.focus();
+  });
+  return () => study?.destroy();
 }
 
 import { Updates, github } from "./updates.js";
