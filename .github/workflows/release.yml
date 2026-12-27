@@ -104,6 +104,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # 本機 release:win --publish 建立標籤時也會觸發本流程，已是正式版就只做驗證
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v" + (Get-Content package.json -Raw | ConvertFrom-Json).version }
+          $isDraft = gh release view $tag --json isDraft --jq .isDraft 2>$null
+          if ($isDraft -eq "false") {
+            Write-Host "$tag 已是正式版，略過發布"
+            exit 0
+          }
+
           $argsList = @("scripts/release.mjs", "publish")
           if ($env:GITHUB_REF_TYPE -eq "tag") {
             $argsList += @("--tag", $env:GITHUB_REF_NAME)

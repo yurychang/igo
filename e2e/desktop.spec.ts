@@ -392,7 +392,8 @@ test("即時分析、建議落點、勝率歷史、地盤與試下不影響實�
       return w.evaluate(() => (window as any).best as string);
     };
     await click("AI 分析");
-    let best = await bestMove("600");
+    // CI 只有 CPU，搜尋次數要小到能在時限內跑完
+    let best = await bestMove("150");
     // 研究模式中點擊建議落點，直接擺出後續建議變化，不影響實戰
     const clickHint = async () => {
       const coord = best.match(/^([A-HJ-T])(\d+)$/);
@@ -418,7 +419,7 @@ test("即時分析、建議落點、勝率歷史、地盤與試下不影響實�
     for (let i = 0; i < branchMove; i++) await w.keyboard.press("ArrowRight");
     await expect(w.locator("footer")).toContainText("第 " + branchMove + " 手");
     // 再次點選建議落點，前一次編號清除並重新從 1 起算
-    best = await bestMove("800");
+    best = await bestMove("200");
     await clickHint();
     await expect(w.locator("footer")).not.toContainText(
       "第 " + branchMove + " 手",
