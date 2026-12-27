@@ -214,7 +214,13 @@ nav.rail button.unsaved::after {
   border-radius: 100%;
   background: #eea642;
 }
-button[title]:not(.primary, .node, .rail-mode, .analysis-settings-btn, .trend-reset) {
+button[title]:not(
+    .primary,
+    .node,
+    .rail-mode,
+    .analysis-settings-btn,
+    .trend-reset
+  ) {
   background: transparent;
   border: 0;
   color: var(--muted);
@@ -516,15 +522,6 @@ p {
   padding: 0 9px;
   font-size: 14px;
 }
-.players {
-  color: var(--muted);
-  font-size: 14px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  flex: none;
-  margin: 12px 0;
-}
 .tree {
   flex: 1;
   min-height: 100px;
@@ -636,9 +633,6 @@ input.detail {
   .research h3 {
     margin-top: 7px;
     padding: 6px 0;
-  }
-  .players {
-    margin: 6px 0;
   }
   .nav {
     margin: 6px 0;
@@ -813,6 +807,14 @@ footer {
 }
 .match-info {
   margin-bottom: 10px;
+}
+.dock > .match-info {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px 0;
+}
+.dock > .match-info .meta {
+  margin-bottom: 8px;
 }
 .match-info .meta {
   margin-top: 0;

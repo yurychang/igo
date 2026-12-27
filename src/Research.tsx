@@ -9,7 +9,6 @@ import {
   LocateFixed,
 } from "lucide-react";
 import { coordinate } from "./Board";
-import { Winner } from "./Winner";
 import type { Research } from "./useResearch";
 import type { Position, Study } from "./study";
 import { useRightDrag } from "./useRightDrag";
@@ -197,13 +196,6 @@ export function Panel({ r, details }: { r: Research; details: () => void }) {
             棋譜資訊
           </button>
         </div>
-      </div>
-      <div className="players" title={root.EV?.[0]}>
-        {root.PB?.[0] || "黑棋"}
-        <Winner won={!!root.RE?.[0]?.startsWith("B")} /> · {g.captures[1]}{" "}
-        提　／　
-        {root.PW?.[0] || "白棋"}
-        <Winner won={!!root.RE?.[0]?.startsWith("W")} /> · {g.captures[2]} 提
       </div>
       <Tree s={s} select={go} locate={locate} />
       <div className="nav">

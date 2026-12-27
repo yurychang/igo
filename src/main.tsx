@@ -44,7 +44,7 @@ import { useScore } from "./Adjudication";
 import { useReview } from "./ReviewPanel";
 import { useEstimate, EstimatePanel } from "./Estimate";
 import { Library } from "./Library";
-import { Winner } from "./Winner";
+import { MatchInfo, resultText } from "./MatchInfo";
 
 declare global {
   interface Window {
@@ -721,6 +721,24 @@ function App() {
                   }}
                 />
                 {s && (
+                  <MatchInfo
+                    game={g}
+                    status={resultText(s.root.props.RE?.[0])}
+                    komi={s.root.props.KM?.[0]}
+                    handicap={Number(s.root.props.HA?.[0] ?? 0)}
+                    names={[
+                      s.root.props.PB?.[0] || "黑棋",
+                      s.root.props.PW?.[0] || "白棋",
+                    ]}
+                    won={[
+                      !!s.root.props.RE?.[0]?.startsWith("B"),
+                      !!s.root.props.RE?.[0]?.startsWith("W"),
+                    ]}
+                    current={g.turn}
+                    title={s.root.props.EV?.[0]}
+                  />
+                )}
+                {s && (
                   <div className="tabs" role="tablist">
                     <button
                       role="tab"
@@ -749,56 +767,26 @@ function App() {
                     disabled={noAI}
                   >
                     {!s && (
-                      <section className="match-info" aria-label="對局資訊">
-                        <div className="meta">
-                          <em>{g.status}</em>
-                          <span>
-                            {g.size} × {g.size}
-                          </span>
-                          <span>{g.rule}規則</span>
-                          <span>貼 {config.komi} 目</span>
-                          {config.handicap > 0 && (
-                            <span>讓 {config.handicap} 子</span>
-                          )}
-                        </div>
-                        <div className="versus">
-                          {[1, 2].map((color) => (
-                            <div
-                              key={color}
-                              className={
-                                "player " +
-                                (active && color === g.turn ? "current" : "")
-                              }
-                            >
-                              <i className={"stone c" + color} />
-                              <div className="name">
-                                <strong
-                                  title={
-                                    config.ai?.color === color
-                                      ? "KataGo"
-                                      : color === 1
-                                        ? config.black
-                                        : config.white
-                                  }
-                                >
-                                  {config.ai?.color === color
-                                    ? "KataGo"
-                                    : color === 1
-                                      ? config.black || "黑棋"
-                                      : config.white || "白棋"}
-                                </strong>
-                                <Winner
-                                  won={g.status.startsWith(
-                                    color === 1 ? "黑勝" : "白勝",
-                                  )}
-                                />
-                              </div>
-                              <span>
-                                提子 <b>{g.captures[color]}</b>
-                              </span>
-                            </div>
-                          ))}
-                        </div>
+                      <MatchInfo
+                        game={g}
+                        status={g.status}
+                        komi={config.komi}
+                        handicap={config.handicap}
+                        names={
+                          [1, 2].map((color) =>
+                            config.ai?.color === color
+                              ? "KataGo"
+                              : color === 1
+                                ? config.black || "黑棋"
+                                : config.white || "白棋",
+                          ) as [string, string]
+                        }
+                        won={[
+                          g.status.startsWith("黑勝"),
+                          g.status.startsWith("白勝"),
+                        ]}
+                        current={active ? g.turn : undefined}
+                      >
                         {config.ai && (
                           <OpponentStatus
                             state={bot}
@@ -811,7 +799,7 @@ function App() {
                           </button>
                         )}
                         {g.status === "待計分" && <p>雙方已虛手。</p>}
-                      </section>
+                      </MatchInfo>
                     )}
                   </AnalysisPanel>
                 )}

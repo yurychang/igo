@@ -1061,7 +1061,8 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await w.getByRole("tab", { name: "棋譜樹" }).click();
     await expect(w.locator(".research")).toBeVisible();
     await expect(w.locator("footer")).toContainText("黑勝（白認輸）");
-    await expect(w.locator(".players .trophy")).toHaveCount(1);
+    await expect(w.locator(".match-info .trophy")).toHaveCount(1);
+    await expect(w.locator(".match-info em")).toHaveText("黑勝（白認輸）");
     await click("返回實戰");
     await expect(w.locator(".match-info")).toBeVisible();
     await expect(w.locator(".player").nth(0).locator(".trophy")).toBeVisible();
