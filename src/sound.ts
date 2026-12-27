@@ -5,16 +5,16 @@ const context = () => (audio ??= new AudioContext());
 // [頻率 Hz, 音量, 衰減秒數]
 type Mode = [number, number, number];
 const strike: Mode[] = [
-  [3500, 0.2, 0.014],
-  [2650, 0.14, 0.018],
-  [5000, 0.07, 0.01],
-  [1900, 0.13, 0.045],
-  [1500, 0.09, 0.05],
+  [3900, 0.22, 0.012],
+  [3000, 0.15, 0.015],
+  [6200, 0.11, 0.008],
+  [2300, 0.11, 0.028],
+  [1800, 0.05, 0.03],
 ];
 const clink: Mode[] = [
-  [3150, 0.16, 0.022],
-  [4300, 0.09, 0.016],
-  [2200, 0.08, 0.035],
+  [3700, 0.16, 0.018],
+  [5400, 0.11, 0.012],
+  [2700, 0.07, 0.026],
 ];
 
 function hit(ctx: AudioContext, at: number, modes: Mode[], volume = 1) {
@@ -23,14 +23,14 @@ function hit(ctx: AudioContext, at: number, modes: Mode[], volume = 1) {
       gain = ctx.createGain();
     o.frequency.value = frequency;
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(level * volume, at + 0.001);
+    gain.gain.exponentialRampToValueAtTime(level * volume, at + 0.0005);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + decay);
     o.connect(gain).connect(ctx.destination);
     o.start(at);
     o.stop(at + decay + 0.01);
   }
   // 撞擊瞬間的雜訊
-  const length = Math.ceil(ctx.sampleRate * 0.008),
+  const length = Math.ceil(ctx.sampleRate * 0.006),
     buffer = ctx.createBuffer(1, length, ctx.sampleRate),
     data = buffer.getChannelData(0);
   for (let i = 0; i < length; i++)
@@ -39,10 +39,10 @@ function hit(ctx: AudioContext, at: number, modes: Mode[], volume = 1) {
     filter = ctx.createBiquadFilter(),
     gain = ctx.createGain();
   source.buffer = buffer;
-  filter.type = "bandpass";
-  filter.frequency.value = 3200;
-  filter.Q.value = 0.9;
-  gain.gain.value = 0.7 * volume;
+  filter.type = "highpass";
+  filter.frequency.value = 2800;
+  filter.Q.value = 0.7;
+  gain.gain.value = 0.6 * volume;
   source.connect(filter).connect(gain).connect(ctx.destination);
   source.start(at);
 }
