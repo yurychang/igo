@@ -336,37 +336,34 @@ export function ReviewSection({ review: v }: { review: Review }) {
           <table className="totals">
             <thead>
               <tr>
-                <td />
                 <th scope="col">
                   <i className="stone c1" /> 黑
                 </th>
+                <td />
                 <th scope="col">
                   <i className="stone c2" /> 白
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <th scope="row">最佳手吻合率</th>
-                {([1, 2] as const).map((color) => (
-                  <td key={color}>
-                    {rows.some((r) => r.color === color)
-                      ? `${stats[color === 1 ? "black" : "white"].match.toFixed(1)}%`
-                      : "—"}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">平均損失</th>
-                {([1, 2] as const).map((color) => (
-                  <td key={color}>
-                    {rows.some((r) => r.color === color)
-                      ? stats[color === 1 ? "black" : "white"].loss.toFixed(2)
-                      : "—"}{" "}
-                    目
-                  </td>
-                ))}
-              </tr>
+              {(
+                [
+                  ["最佳手吻合率", (v) => `${v.match.toFixed(1)}%`],
+                  ["平均損失", (v) => `${v.loss.toFixed(2)} 目`],
+                ] as [string, (v: typeof stats.black) => string][]
+              ).map(([name, format]) => {
+                const value = (color: 1 | 2) =>
+                  rows.some((r) => r.color === color)
+                    ? format(color === 1 ? stats.black : stats.white)
+                    : "—";
+                return (
+                  <tr key={name}>
+                    <td>{value(1)}</td>
+                    <th scope="row">{name}</th>
+                    <td>{value(2)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           <div className="filters">
