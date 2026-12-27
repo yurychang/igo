@@ -391,9 +391,7 @@ export function AnalysisPanel({
     <aside className="inspector">
       <div className="analysis-body">
         {children}
-        {disabled ? (
-          <p>對局結束後可使用 AI 分析。</p>
-        ) : (
+        {!disabled && (
           <>
             <div className="analysis-top">
               <button

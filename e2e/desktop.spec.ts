@@ -28,7 +28,6 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
     // 對局中停用 AI 分析
     for (const name of ["即時分析", "提示一手", "開始復盤"])
       await expect(w.getByRole("button", { name, exact: true })).toHaveCount(0);
-    await expect(w.getByText("對局結束後可使用 AI 分析。")).toBeVisible();
     await expect(w.getByText("行棋紀錄")).toHaveCount(0);
     const board = w.locator("canvas");
     await expect(board).toBeVisible({ timeout: 4000 });
