@@ -357,9 +357,11 @@ function Trend({
 export function AnalysisSettings({
   a,
   review,
+  onClose,
 }: {
   a: Analysis;
   review: Review;
+  onClose: () => void;
 }) {
   return (
     <div className="analysis-settings" role="region" aria-label="分析設定">
@@ -430,6 +432,7 @@ export function AnalysisSettings({
         onRerun={() => {
           review.run(true);
           if (!a.on) a.toggle();
+          onClose();
         }}
       />
     </div>

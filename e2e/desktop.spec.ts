@@ -734,7 +734,6 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤固定原棋譜主線並�
     // 停在分支上「重新復盤」，仍只復盤原棋譜主線
     await click("分析設定");
     await click("重新復盤");
-    await click("分析設定");
     await expect(w.locator(".review progress")).toHaveCount(0, {
       timeout: 45000,
     });
@@ -869,7 +868,6 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("10");
     await click("重新復盤");
-    await click("分析設定");
     await expect(w.locator(".match-info .totals")).toBeVisible({
       timeout: 45000,
     });
@@ -890,7 +888,6 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await expect(w.locator(".review progress")).toHaveCount(0);
     await click("分析設定");
     await click("重新復盤");
-    await click("分析設定");
     await expect(w.locator(".review progress")).toBeVisible();
     await click("AI 分析");
     await expect(w.locator(".review progress")).toHaveCount(0);

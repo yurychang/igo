@@ -810,7 +810,11 @@ function App() {
                   </AnalysisPanel>
                 )}
                 {settings && !noAI && (
-                  <AnalysisSettings a={a} review={review} />
+                  <AnalysisSettings
+                    a={a}
+                    review={review}
+                    onClose={() => showSettings(false)}
+                  />
                 )}
                 <div className="dock-bottom">
                   {!s && controls}

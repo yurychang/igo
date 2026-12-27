@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { RotateCw } from "lucide-react";
 import { useMatch } from "./store";
 import { finished, type Research } from "./useResearch";
 import { fromMatch, type Position, type Study } from "./study";
@@ -300,7 +301,13 @@ export function ReviewSettings({
             ))}
           </select>
         </label>
-        <button type="button" disabled={v.busy} onClick={onRerun}>
+        <button
+          type="button"
+          className="rerun"
+          disabled={v.busy}
+          onClick={onRerun}
+        >
+          <RotateCw aria-hidden="true" />
           重新復盤
         </button>
       </div>
