@@ -400,34 +400,6 @@ footer:has(.estimate) {
   color: var(--red);
   overflow-wrap: anywhere;
 }
-.board .fork[title] {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  aspect-ratio: 1;
-  min-width: 22px;
-  min-height: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 2px solid white;
-  border-radius: 50%;
-  background: #d6246e;
-  color: white;
-  box-shadow:
-    0 6px 12px #0008,
-    0 2px 4px #0006;
-  cursor: pointer;
-  z-index: 1;
-}
-.board .fork[title]:hover {
-  background: #ee3d86;
-  transform: translate(-50%, -50%) scale(1.12);
-}
-.board .fork svg {
-  width: 65%;
-  height: 65%;
-  stroke-width: 2.5;
-}
 @media (max-height: 760px) {
   .analysis-body {
     padding: 12px 15px;

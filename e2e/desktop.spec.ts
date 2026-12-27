@@ -562,10 +562,8 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await app.close();
   }
 });
-test("AI 推薦與棋譜下一手重疊時，滑鼠停留可按鈕走棋譜，直接點擊擺出 AI 變化", async ({}, info) => {
-  test.setTimeout(90000);
-  const path = info.outputPath("overlap.sgf");
-  // 貼目均勢的 9 路空盤，天元穩定列入 AI 推薦
+test("試下後按結束試下回到原棋譜", async ({}, info) => {
+  const path = info.outputPath("trial.sgf");
   await writeFile(path, "(;SZ[9]KM[7];B[ee])");
   const app = await _electron.launch({
     executablePath: process.env.IGO_EXE,
@@ -585,43 +583,25 @@ test("AI 推薦與棋譜下一手重疊時，滑鼠停留可按鈕走棋譜，�
     const w = await app.firstWindow();
     const button = (name: string) =>
       w.getByRole("button", { name, exact: true });
-    const click = (name: string) => button(name).click({ timeout: 5000 });
-    await click("開啟棋譜");
+    await button("開啟棋譜").click();
     const footer = w.locator("footer");
     await expect(footer).toContainText("第 1 手");
+    await expect(button("結束試下")).toHaveCount(0);
     await w.keyboard.press("ArrowLeft");
-    await click("AI 分析");
-    await click("分析設定");
-    await w.getByLabel("分析引擎").selectOption("cpu");
-    await w.getByLabel("搜尋精度").selectOption("100");
-    await click("分析設定");
-    await expect(w.locator(".odds")).toContainText("%", { timeout: 60000 });
-    await expect(w.locator(".analyzing-icon")).toHaveCount(0, {
-      timeout: 60000,
-    });
     const board = w.locator("canvas");
-    const hoverCenter = async () => {
-      const side = (await board.boundingBox())!.width;
-      await board.hover({ position: { x: side / 2, y: side / 2 } });
-    };
-    await hoverCenter();
-    await expect(button("走棋譜下一手")).toBeVisible();
-    await w.screenshot({ path: info.outputPath("fork.png") });
-    // 游標從停留點斜移到按鈕，途中按鈕不能消失
-    const target = (await button("走棋譜下一手").boundingBox())!;
-    await w.mouse.move(
-      target.x + target.width / 2,
-      target.y + target.height / 2,
-      { steps: 20 },
-    );
-    await w.mouse.down();
-    await w.mouse.up();
+    const side = (await board.boundingBox())!.width;
+    // 在原棋譜以外的點連下兩手
+    await board.click({ position: { x: side * 0.3, y: side * 0.3 } });
+    await board.click({ position: { x: side * 0.7, y: side * 0.7 } });
+    await expect(footer).toContainText("第 2 手");
+    await w.screenshot({ path: info.outputPath("trial.png") });
+    await button("結束試下").click();
+    await expect(footer).toContainText("第 0 手");
+    await expect(button("結束試下")).toHaveCount(0);
+    // 前進沿原棋譜走，不回到試下分支
+    await w.keyboard.press("ArrowRight");
     await expect(footer).toContainText("第 1 手");
-    await expect(button("走棋譜下一手")).toHaveCount(0);
-    await w.keyboard.press("ArrowLeft");
-    await hoverCenter();
-    await board.click();
-    await expect(footer).toContainText(/第 ([2-9]|[1-9]\d+) 手/);
+    await expect(button("結束試下")).toHaveCount(0);
   } finally {
     await app.close();
   }

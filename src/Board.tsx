@@ -1,5 +1,4 @@
 import { useRef, useState, useLayoutEffect, type MouseEvent } from "react";
-import { StepForward } from "lucide-react";
 import type { Game } from "./game";
 import { letters } from "./coordinates";
 export { coordinate } from "./coordinates";
@@ -250,7 +249,6 @@ export function Board({
   marks,
   numbers,
   overlay,
-  fork,
 }: {
   game: Game;
   view: View;
@@ -258,23 +256,15 @@ export function Board({
   numbers?: Record<number, number>;
   overlay?: Overlay;
   move: (p: number) => void;
-  // AI 推薦與棋譜下一手重疊的點，滑鼠停留時提供只走棋譜的按鈕
-  fork?: { point: number; record: () => void };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [hover, setHover] = useState(-1);
-  const [onRecord, setOnRecord] = useState(false);
-  const menu = useRef<HTMLButtonElement>(null);
   const paint = useRef(() => {});
-  const choosing = fork && hover === fork.point ? fork : undefined;
-  // 指向棋譜下一手按鈕時收起 AI 變化預覽，露出原局面
-  const shown = choosing && onRecord ? -1 : hover;
-  const spot = choosing && project(choosing.point, game.size, view);
   useLayoutEffect(() => {
     paint.current = () =>
-      draw(ref.current!, game, view, shown, marks, overlay, numbers);
+      draw(ref.current!, game, view, hover, marks, overlay, numbers);
     paint.current();
-  }, [game, view, shown, marks, overlay, numbers]);
+  }, [game, view, hover, marks, overlay, numbers]);
   useLayoutEffect(() => {
     const canvas = ref.current!;
     const resize = new ResizeObserver(() => {
@@ -297,55 +287,16 @@ export function Board({
     for (let i = 0; i < view.rotation; i++) [col, row] = [row, n - 1 - col];
     return row * n + (view.flip ? n - 1 - col : col);
   }
-  // 浮在停留點右上方且小於棋子；游標斜移時不會經過其他落點，最外路也不超出棋盤
-  function buttonStyle(p: number) {
-    const n = game.size,
-      cell = 100 / (n + 1);
-    return {
-      left: ((p % n) + 1.65) * cell + "%",
-      top: (Math.floor(p / n) + 0.35) * cell + "%",
-      width: 0.7 * cell + "%",
-    };
-  }
-  const leave = (to: EventTarget | null) => {
-    if (to instanceof Node && menu.current?.contains(to)) return;
-    setHover(-1);
-    setOnRecord(false);
-  };
   return (
-    <>
-      <canvas
-        aria-label="圍棋棋盤"
-        ref={ref}
-        onMouseMove={(e) => {
-          setHover(point(e));
-          setOnRecord(false);
-        }}
-        onMouseLeave={(e) => leave(e.relatedTarget)}
-        onClick={(e) => {
-          const p = point(e);
-          if (p >= 0) move(p);
-        }}
-      />
-      {choosing && (
-        <button
-          className="fork"
-          aria-label="走棋譜下一手"
-          title="走棋譜下一手"
-          ref={menu}
-          style={buttonStyle(spot!)}
-          onMouseEnter={() => setOnRecord(true)}
-          onMouseLeave={(e) => {
-            if (e.relatedTarget !== ref.current) leave(null);
-          }}
-          onClick={() => {
-            setOnRecord(false);
-            choosing.record();
-          }}
-        >
-          <StepForward />
-        </button>
-      )}
-    </>
+    <canvas
+      aria-label="圍棋棋盤"
+      ref={ref}
+      onMouseMove={(e) => setHover(point(e))}
+      onMouseLeave={() => setHover(-1)}
+      onClick={(e) => {
+        const p = point(e);
+        if (p >= 0) move(p);
+      }}
+    />
   );
 }

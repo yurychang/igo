@@ -223,6 +223,18 @@ export function useResearch(
       (child) => doc!.original.has(child) && (child.props.B || child.props.W),
     ),
     numbers: study?.numbers(),
+    // 目前局面已離開原棋譜
+    trial: !!study && !doc!.original.has(study.current),
+    endTrial: () =>
+      edit(() => {
+        let p = study!.current;
+        while (!doc!.original.has(p)) p = p.parent!;
+        // 先經過原棋譜的下一手，之後前進才不會又走回試下分支
+        const next = p.children.find((c) => doc!.original.has(c));
+        if (next) study!.current = next;
+        study!.current = p;
+        choose("move");
+      }),
     dirty,
     ending:
       !!study &&

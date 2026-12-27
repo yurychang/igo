@@ -38,3 +38,4 @@
 | 30 | 未發布 | [棋譜庫卡片整張可點開 AI 詳情](issues/30-library-card.md#answer) | resolved | 29 |
 | 31 | 未發布 | [合併分析與復盤按鈕並調整版面](issues/31-merge-analysis.md#answer) | resolved | 30 |
 | 32 | 未發布 | [形勢判斷結果移到棋盤下方](issues/32-estimate-footer.md#answer) | resolved | 31 |
+| 33 | 未發布 | [結束試下按鈕與移除走棋譜下一手](issues/33-end-trial.md#answer) | resolved | 32 |
