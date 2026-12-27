@@ -152,30 +152,10 @@
   flex: 1;
   scrollbar-width: thin;
 }
-.analysis-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.analysis-top .live-switch {
-  flex: 1;
-}
-.inspector button.analysis-settings-btn {
+.tools-row .analysis-settings-btn {
   flex: none;
-  width: 34px;
-  min-width: 34px;
+  width: 38px;
   padding: 0;
-  background: var(--tile);
-  border: 1px solid var(--line);
-  color: var(--muted);
-}
-.inspector button.analysis-settings-btn:hover:not(:disabled) {
-  background: var(--line);
-  color: var(--text);
-}
-.inspector button.analysis-settings-btn[aria-pressed="true"] {
-  color: var(--accent);
-  border-color: var(--accent);
 }
 @keyframes spin {
   to {
@@ -190,7 +170,11 @@
   height: 15px;
 }
 .analysis-settings {
-  margin: 10px 0 4px;
+  flex: none;
+  max-height: 45vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 8px 16px;
   padding: 10px 12px;
   background: var(--tile);
   border: 1px solid var(--line);
@@ -225,7 +209,7 @@
   display: flex;
   gap: 4px;
 }
-.inspector .metric-toggle button {
+.analysis-settings .metric-toggle button {
   min-height: 28px;
   min-width: 52px;
   padding: 0 8px;
@@ -441,17 +425,6 @@
   height: 65%;
   stroke-width: 2.5;
 }
-.hint {
-  position: absolute;
-  bottom: 8%;
-  left: 50%;
-  transform: translateX(-50%);
-  border-radius: 30px;
-  background: #112327ef;
-  color: white;
-  max-width: 90%;
-  white-space: normal;
-}
 @media (max-height: 760px) {
   .analysis-body {
     padding: 12px 15px;
@@ -496,9 +469,6 @@
     margin: 3px 0;
   }
 }
-.hint {
-  overflow-wrap: anywhere;
-}
 .inspector .progress small {
   font-size: 12px;
 }
@@ -533,9 +503,6 @@
   footer button[title] {
     min-width: 30px;
   }
-}
-.inspector .live-switch {
-  width: 100%;
 }
 .trend .mistake {
   stroke: var(--panel);

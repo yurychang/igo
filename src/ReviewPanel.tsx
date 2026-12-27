@@ -47,7 +47,9 @@ export function ordered(limits: number[]) {
 export function useReview(r: Research, live: Game) {
   const { config, date, backend } = useMatch();
   const [subject, setSubject] = useState<Subject>();
-  const [visits, setVisits] = useState(30);
+  const [visits, setVisits] = useState(
+    () => Number(localStorage.reviewVisits) || 30,
+  );
   const [limits, adjust] = useState(reviewLimits);
   const [results, set] = useState<Row[]>([]);
   const [points, plot] = useState<Point[]>([]);
@@ -94,10 +96,8 @@ export function useReview(r: Research, live: Game) {
         const saved = JSON.parse(data) as Saved;
         reset();
         setSubject({ study, live: r.study ? r.source : live });
-        setVisits(saved.visits);
         size(steps.length);
-        set(saved.rows.map((row, i) => ({ ...row, node: steps[i] })));
-        plot(saved.points);
+        apply(saved, steps);
       })
       .catch((e) => setError(e.message));
     return () => {
@@ -109,6 +109,11 @@ export function useReview(r: Research, live: Game) {
     plot([]);
     setError("");
   }
+  function apply(saved: Saved, steps: Position[]) {
+    set(saved.rows.map((row, i) => ({ ...row, node: steps[i] })));
+    plot(saved.points);
+  }
+  // 開啟 AI 分析時呼叫；路線與精度都沒變就沿用已完成的復盤
   async function run() {
     stop();
     const study =
@@ -120,7 +125,7 @@ export function useReview(r: Research, live: Game) {
         metadata(config, date, live),
       );
     const steps = line(study.current, study);
-    if (!steps.length) return setError("尚無可復盤的棋步");
+    if (!steps.length) return;
     const komi = Number(study.root.props.KM?.[0] ?? 0);
     const id = (job.current = crypto.randomUUID());
     reset();
@@ -143,8 +148,11 @@ export function useReview(r: Research, live: Game) {
       curve: Point[] = [];
     // 中途停止時，不以較短的結果蓋掉先前較完整的紀錄
     const stored = await window.archive.review(key);
-    const kept = stored ? (JSON.parse(stored) as Saved).rows.length : 0;
+    const saved = stored ? (JSON.parse(stored) as Saved) : undefined;
+    const kept = saved?.rows.length ?? 0;
     if (id !== job.current) return;
+    if (saved && kept === steps.length && saved.visits === visits)
+      return apply(saved, steps);
     wait(true);
     async function evaluate(g: Game) {
       const known = evaluations.get(g);
@@ -233,6 +241,7 @@ export function useReview(r: Research, live: Game) {
     cancel,
     precision(v: number) {
       setVisits(v);
+      localStorage.reviewVisits = String(v);
     },
     threshold(i: number, value: number) {
       const next = limits.slice();
@@ -301,26 +310,48 @@ export function ReviewSettings({ review: v }: { review: Review }) {
   );
 }
 
+// 放在棋手資訊下方，欄位左黑右白對齊棋手卡片
+export function ReviewTotals({ review: v }: { review: Review }) {
+  const { rows } = v;
+  if (!rows.length) return null;
+  const stats = summary(rows as Judgement[]);
+  const metrics: [string, (own: typeof stats.black) => string][] = [
+    ["最佳手吻合率", (own) => `${own.match.toFixed(1)}%`],
+    ["平均損失", (own) => `${own.loss.toFixed(2)} 目`],
+  ];
+  return (
+    <table className="totals" aria-label="復盤總計">
+      <tbody>
+        {metrics.map(([name, format]) => {
+          const value = (color: 1 | 2) =>
+            rows.some((r) => r.color === color)
+              ? format(color === 1 ? stats.black : stats.white)
+              : "—";
+          return (
+            <tr key={name}>
+              <td aria-label={"黑" + name}>{value(1)}</td>
+              <th scope="row">{name}</th>
+              <td aria-label={"白" + name}>{value(2)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function ReviewSection({ review: v }: { review: Review }) {
   const [major, filter] = useState(true);
   const [side, setSide] = useState<0 | 1 | 2>(0);
   const { rows, limits, busy } = v;
-  const stats = summary(rows as Judgement[]);
-  const valid = ordered(limits);
   const sideRows = side ? rows.filter((row) => row.color === side) : rows;
   const mistakeCount = sideRows.filter((row) => grade(row, limits) >= 3).length;
   const shown = sideRows.filter((row) => !major || grade(row, limits) >= 3);
   return (
     <section className="review">
-      <div className="filters review-header">
+      <div className="filters">
         <strong>全局復盤</strong>
-        {busy ? (
-          <button onClick={v.cancel}>停止復盤</button>
-        ) : (
-          <button className="primary" onClick={v.run} disabled={!valid}>
-            開始復盤
-          </button>
-        )}
+        {!busy && !rows.length && <small>開啟 AI 分析後自動復盤</small>}
       </div>
       {busy && (
         <div className="filters">
@@ -333,39 +364,6 @@ export function ReviewSection({ review: v }: { review: Review }) {
       {v.error && <p className="review-error">{v.error}</p>}
       {rows.length > 0 && (
         <>
-          <table className="totals">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <i className="stone c1" /> 黑
-                </th>
-                <td />
-                <th scope="col">
-                  <i className="stone c2" /> 白
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ["最佳手吻合率", (v) => `${v.match.toFixed(1)}%`],
-                  ["平均損失", (v) => `${v.loss.toFixed(2)} 目`],
-                ] as [string, (v: typeof stats.black) => string][]
-              ).map(([name, format]) => {
-                const value = (color: 1 | 2) =>
-                  rows.some((r) => r.color === color)
-                    ? format(color === 1 ? stats.black : stats.white)
-                    : "—";
-                return (
-                  <tr key={name}>
-                    <td>{value(1)}</td>
-                    <th scope="row">{name}</th>
-                    <td>{value(2)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
           <div className="filters">
             <button aria-pressed={major} onClick={() => filter(!major)}>
               只看失誤（{mistakeCount}）

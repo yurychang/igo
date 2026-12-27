@@ -811,7 +811,7 @@ footer {
 .dock > .match-info {
   flex: none;
   margin: 0;
-  padding: 10px 16px 0;
+  padding: 10px 16px 6px;
 }
 .dock > .match-info .meta {
   margin-bottom: 8px;

@@ -49,7 +49,6 @@ export function useAnalysis(
 ) {
   const [on, enable] = useState(false);
   const [panel, show] = useState(true);
-  const [hint, ask] = useState<Game>();
   const [preset, pick] = useState("500");
   const [custom, adjust] = useState(200);
   const preferred = useMatch((s) => s.backend);
@@ -64,18 +63,16 @@ export function useAnalysis(
   const [attempt, retry] = useState(0);
   const [snapshot, set] = useState<Snapshot>();
   const [, redraw] = useState(0);
-  const single = hint === game && !on;
-  const limit = single ? 32 : preset === "custom" ? custom : Number(preset);
-  const active = !suspended && (on || single);
+  const limit = preset === "custom" ? custom : Number(preset);
+  const active = !suspended && on;
   const data = snapshot?.game === game ? snapshot : undefined;
   const frame = data?.frame;
   const job = useMemo(
     () =>
       trendJobs(game, { has: (g) => rates.has(keyOf(g, komi, backend)) }, node),
-    [game, node, komi, backend, attempt, active, single],
+    [game, node, komi, backend, attempt, active],
   );
   useEffect(() => {
-    ask(undefined);
     hover(undefined);
   }, [game]);
   useEffect(() => {
@@ -101,7 +98,7 @@ export function useAnalysis(
       !!saved &&
       limit > 0 &&
       Math.max(saved.frame.visits, saved.limit) >= limit;
-    const samples = single ? [] : job.samples;
+    const samples = job.samples;
     const shown = saved && {
       ...saved.frame,
       complete: done || saved.frame.complete,
@@ -158,19 +155,16 @@ export function useAnalysis(
       unsubscribe();
       window.analysis.cancel(id);
     };
-  }, [active, game, job, komi, limit, backend, attempt, single, preset]);
+  }, [active, game, job, komi, limit, backend, attempt, preset]);
   const curve = [...job.positions].reverse().flatMap(([move, g]) => {
     const black = rates.get(keyOf(g, komi, backend));
     return black === undefined ? [] : [{ move, black }];
   });
   function toggle() {
     enable(!on);
-    ask(undefined);
     hover(undefined);
   }
-  const candidates = active
-    ? (frame?.candidates.slice(0, single ? 1 : 5) ?? [])
-    : [];
+  const candidates = active ? (frame?.candidates.slice(0, 5) ?? []) : [];
   const limits = useMemo(reviewLimits, [suspended]);
   const leads = candidates.map((c) => c.lead);
   const grades = candidates.map((_, i) => candidateGrade(leads, i, limits));
@@ -193,12 +187,6 @@ export function useAnalysis(
     curve,
     status: data?.status,
     error: data?.error,
-    single,
-    hint: () => {
-      if (on) {
-        show(true);
-      } else ask(single ? undefined : game);
-    },
     retry: () => {
       window.analysis.close();
       retry((i) => i + 1);

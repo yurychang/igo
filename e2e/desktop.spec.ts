@@ -26,7 +26,7 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
     await expect(w.getByRole("tab")).toHaveCount(0);
     await expect(w.getByLabel("對局資訊")).toBeVisible();
     // 對局中停用 AI 分析
-    for (const name of ["即時分析", "提示一手", "開始復盤"])
+    for (const name of ["AI 分析"])
       await expect(w.getByRole("button", { name, exact: true })).toHaveCount(0);
     await expect(w.getByText("行棋紀錄")).toHaveCount(0);
     const board = w.locator("canvas");
@@ -322,7 +322,7 @@ test("找不到自訂引擎時保留棋局並切換 CPU", async ({}, info) => {
     await app.close();
   }
 });
-test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", async ({}, info) => {
+test("即時分析、建議落點、勝率歷史、地盤與試下不影響實戰", async ({}, info) => {
   test.setTimeout(90000);
   const app = await _electron.launch({
     executablePath: process.env.IGO_EXE,
@@ -342,13 +342,12 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     const board = w.locator("canvas");
     await board.click();
     // 對局中不能用 AI 分析，也不能切進研究模式；認輸後自動進入
-    await expect(button("即時分析")).toHaveCount(0);
-    await expect(button("提示一手")).toHaveCount(0);
+    await expect(button("AI 分析")).toHaveCount(0);
     await expect(button("研究模式")).toBeDisabled();
     await click("認輸");
     await click("確認認輸");
     await expect(button("返回實戰")).toBeVisible();
-    await click("即時分析");
+    await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
     await w.getByLabel("搜尋精度").selectOption("100");
@@ -366,18 +365,37 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     await click("形勢判斷");
     await expect(button("形勢判斷")).toHaveAttribute("aria-pressed", "true");
     await w.screenshot({ path: info.outputPath("analysis.png") });
-    await click("即時分析");
+    await click("AI 分析");
     await expect(
       w.locator("footer").getByText("第 1 手", { exact: true }),
     ).toBeVisible();
-    await click("提示一手");
-    await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
-      timeout: 30000,
+    // 記下引擎回傳的首選，之後點它
+    await w.evaluate(() => {
+      window.analysis.subscribe((event) => {
+        if (event.data && event.sample === undefined)
+          (window as any).best = event.data.moveInfos[0]?.move;
+      });
     });
+    // 調高搜尋上限讓目前局面重新分析，才收得到首選
+    const bestMove = async (visits: string) => {
+      await w.evaluate(() => ((window as any).best = undefined));
+      await click("分析設定");
+      await w.getByLabel("搜尋精度").selectOption("custom");
+      await w.getByLabel("搜尋次數上限").fill(visits);
+      await click("分析設定");
+      await expect
+        .poll(() => w.evaluate(() => (window as any).best), { timeout: 35000 })
+        .toBeTruthy();
+      await expect(w.locator(".analyzing-icon")).toHaveCount(0, {
+        timeout: 35000,
+      });
+      return w.evaluate(() => (window as any).best as string);
+    };
+    await click("AI 分析");
+    let best = await bestMove("600");
     // 研究模式中點擊建議落點，直接擺出後續建議變化，不影響實戰
     const clickHint = async () => {
-      const hintText = await w.getByRole("status").innerText();
-      const coord = hintText.match(/推薦 ([A-HJ-T])(\d+)/);
+      const coord = best.match(/^([A-HJ-T])(\d+)$/);
       expect(coord).not.toBeNull();
       const letters = "ABCDEFGHJKLMNOPQRST";
       const col = letters.indexOf(coord![1]) + 1;
@@ -389,7 +407,7 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     };
     await clickHint();
     await expect(button("返回實戰")).toBeVisible();
-    await expect(w.locator("footer")).toContainText(/第 [2-9]\d* 手/);
+    await expect(w.locator("footer")).toContainText(/第 ([2-9]|\d\d+) 手/);
     const branchMove = Number(
       (await w.locator("footer").innerText()).match(/第 (\d+) 手/)![1],
     );
@@ -400,10 +418,7 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     for (let i = 0; i < branchMove; i++) await w.keyboard.press("ArrowRight");
     await expect(w.locator("footer")).toContainText("第 " + branchMove + " 手");
     // 再次點選建議落點，前一次編號清除並重新從 1 起算
-    await click("提示一手");
-    await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
-      timeout: 30000,
-    });
+    best = await bestMove("800");
     await clickHint();
     await expect(w.locator("footer")).not.toContainText(
       "第 " + branchMove + " 手",
@@ -509,7 +524,7 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await expect(w.getByText(/棋譜下一手/)).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("next-move.png") });
     await w.keyboard.press("ArrowRight");
-    await click("即時分析");
+    await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
     await w.getByLabel("搜尋精度").selectOption("0");
@@ -540,7 +555,7 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await w.getByRole("tab", { name: "AI 分析" }).click();
     await expect(w.locator(".analyzing-icon")).toHaveCount(0);
     await expect(w.locator(".odds")).toContainText("%");
-    await click("即時分析");
+    await click("AI 分析");
     await w.getByRole("tab", { name: "棋譜樹" }).click();
     await expect(w.getByLabel("節點註解")).toHaveValue(/小目/);
   } finally {
@@ -575,7 +590,7 @@ test("AI 推薦與棋譜下一手重疊時，滑鼠停留可按鈕走棋譜，�
     const footer = w.locator("footer");
     await expect(footer).toContainText("第 1 手");
     await w.keyboard.press("ArrowLeft");
-    await click("即時分析");
+    await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
     await w.getByLabel("搜尋精度").selectOption("100");
@@ -657,8 +672,8 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("10");
     await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({
+    await click("AI 分析");
+    await expect(w.locator(".match-info .totals")).toBeVisible({
       timeout: 35000,
     });
     await expect(w.locator(".review progress")).toHaveCount(0);
@@ -669,14 +684,16 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await click("棋譜庫");
     await w.getByLabel("搜尋棋手").fill("秋山");
     await w.locator(".entry").first().getByRole("button").last().click();
-    // 重啟後不按開始復盤即顯示上次結果
-    await expect(w.locator(".review .totals")).toBeVisible();
+    // 重啟後不開啟分析即顯示上次結果
+    await expect(w.locator(".match-info .totals")).toBeVisible();
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue("cpu");
     await expect(w.getByLabel("復盤精度")).toHaveValue("10");
     await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({ timeout: 10000 });
+    await click("AI 分析");
+    await expect(w.locator(".match-info .totals")).toBeVisible({
+      timeout: 10000,
+    });
     await expect(w.locator(".review progress")).toHaveCount(0);
     await click("返回實戰");
     await click("棋譜庫");
@@ -726,8 +743,8 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("10");
     await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({
+    await click("AI 分析");
+    await expect(w.locator(".match-info .totals")).toBeVisible({
       timeout: 45000,
     });
     await expect(w.locator(".review progress")).toHaveCount(0, {
@@ -853,23 +870,19 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await click("關閉");
     await click("認輸");
     await click("確認認輸");
-    await click("即時分析");
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue(mode);
     await w.getByLabel("搜尋精度").selectOption("0");
     await w.getByLabel("復盤精度").selectOption("3000");
     await click("分析設定");
-    await expect(w.locator(".odds")).toContainText("%", {
-      timeout: 45000,
-    });
-    await click("開始復盤");
+    await click("AI 分析");
     await expect(w.locator(".review progress")).toBeVisible();
-    await click("停止復盤");
+    await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("10");
     await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({
+    await click("AI 分析");
+    await expect(w.locator(".match-info .totals")).toBeVisible({
       timeout: 45000,
     });
     await expect(w.locator(".review progress")).toHaveCount(0, {
@@ -879,8 +892,18 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await expect(w.locator(".odds")).toContainText("%", {
       timeout: 45000,
     });
+    // 改了復盤精度，下次開啟分析時重新復盤
+    await click("AI 分析");
+    await click("分析設定");
+    await w.getByLabel("復盤精度").selectOption("3000");
+    await click("分析設定");
+    await click("AI 分析");
+    await expect(w.locator(".review progress")).toBeVisible();
+    await click("AI 分析");
+    await expect(w.locator(".review progress")).toHaveCount(0);
+    await click("AI 分析");
     if (gpu) {
-      await click("即時分析");
+      await click("AI 分析");
       await w.getByTitle("棋盤設定").click();
       await w.getByLabel("全域運算引擎").selectOption("auto");
       await click("關閉");

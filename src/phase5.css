@@ -86,46 +86,31 @@ dialog:has(.library) {
 }
 .totals {
   width: 100%;
-  margin: 10px 0;
-  padding: 4px 0;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
+  padding: 2px 0;
   background: var(--tile);
   border-radius: 10px;
   text-align: center;
 }
 .totals th,
 .totals td {
-  padding: 5px 6px;
+  padding: 3px 4px;
 }
 .totals th {
   color: var(--muted);
   font-size: 12px;
   font-weight: normal;
 }
-.totals thead th {
-  font-size: 13px;
-  border-bottom: 1px solid var(--line);
-}
-.totals thead td {
-  border-bottom: 1px solid var(--line);
-}
-.totals tbody td {
-  font-size: 18px;
+.totals td {
+  font-size: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.totals .stone {
-  width: 11px;
-  height: 11px;
-  margin-right: 3px;
 }
 .review label {
   min-height: 40px;
-}
-.review-header {
-  justify-content: space-between;
 }
 .review-error {
   color: var(--red);

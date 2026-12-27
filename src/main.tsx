@@ -25,7 +25,6 @@ import {
   ExternalLink,
   Focus,
   LibraryBig,
-  Lightbulb,
   Scale,
   FolderOpen,
   Save,
@@ -33,6 +32,8 @@ import {
   GitBranch,
   ArrowLeft,
   CornerUpRight,
+  Activity,
+  Loader2,
 } from "lucide-react";
 import { useMatch, type Config } from "./store";
 import { Board, coordinate } from "./Board";
@@ -41,8 +42,8 @@ import "./style.css";
 import "./phase5.css";
 import { Clocks, TimeControls } from "./TimeControls";
 import { useScore } from "./Adjudication";
-import { useReview } from "./ReviewPanel";
-import { useEstimate, EstimatePanel } from "./Estimate";
+import { ReviewTotals, useReview } from "./ReviewPanel";
+import { useEstimate, EstimatePanel, EstimateResult } from "./Estimate";
 import { Library } from "./Library";
 import { MatchInfo, resultText } from "./MatchInfo";
 
@@ -202,7 +203,7 @@ import { useResearch, finished } from "./useResearch";
 import { marks, matchRecord } from "./study";
 import { MatchStudy } from "./MatchStudy";
 import { useAnalysis } from "./useAnalysis";
-import { AnalysisPanel, location } from "./AnalysisPanel";
+import { AnalysisPanel, AnalysisSettings } from "./AnalysisPanel";
 import { countdownBeep, stoneSound } from "./sound";
 function App() {
   const updates = useUpdates();
@@ -303,9 +304,20 @@ function App() {
     window.analysis.warm(backend);
   }, [backend]);
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
-  // 對局結束前停用 AI 分析 (即時分析、提示一手、全局復盤)
+  // 對局結束前停用 AI 分析 (即時分析、全局復盤)
   const noAI = !s && locked;
   const a = useAnalysis(g, komi, s?.current, review.busy || noAI);
+  // 回到進行中的實戰就關閉分析，下一局重新開啟時再復盤
+  useEffect(() => {
+    if (noAI && a.on) a.toggle();
+  }, [noAI, a.on]);
+  const [settings, showSettings] = useState(false);
+  const analyzing = a.on && !a.error && (review.busy || !a.frame?.complete);
+  function toggleAnalysis() {
+    if (a.on) review.cancel();
+    else review.run();
+    a.toggle();
+  }
   const liveOwnership =
     a.on && !a.error && a.frame?.ownership.length === g.board.length
       ? a.frame.ownership
@@ -328,7 +340,7 @@ function App() {
   };
   // AI 推薦與棋譜下一手重疊時，提供只走棋譜的選項
   const overlap =
-    s && allowOverlay && (a.on || a.single)
+    s && allowOverlay && a.on
       ? a.candidates.find((c) => c.point === r.next?.game.last)
       : undefined;
   const fork = overlap && {
@@ -576,7 +588,7 @@ function App() {
                   : (p) => {
                       if ((!s || r.tool === "move") && judge.flip(p)) return;
                       const cand =
-                        s && allowOverlay && (a.on || a.single)
+                        s && allowOverlay && a.on
                           ? a.candidates.find((c) => c.point === p)
                           : undefined;
                       if (cand) {
@@ -598,7 +610,7 @@ function App() {
                         c === 1 ? 1 : c === 2 ? -1 : 0,
                       ),
                     }
-                  : a.on || a.single || judge.overlay || next
+                  : a.on || judge.overlay || next
                     ? {
                         candidates: allowOverlay ? a.candidates : [],
                         grades: a.grades,
@@ -614,19 +626,6 @@ function App() {
               numbers={scoring ? undefined : r.numbers}
               fork={fork}
             />
-            {a.single && (
-              <button className="hint" role="status" onClick={() => a.hint()}>
-                {a.error ??
-                  (a.candidates[0]
-                    ? "推薦 " +
-                      location(a.candidates[0].point, g.size) +
-                      " · " +
-                      (100 * a.candidates[0].rate).toFixed(1) +
-                      "%"
-                    : "正在尋找推薦手…")}
-                　×
-              </button>
-            )}
             {message && <div role="alert">{message}</div>}
           </div>
           {gpuNotice && (
@@ -657,6 +656,18 @@ function App() {
             <span className="grow" />
             <span>第 {g.moves} 手</span>
             {!s && !scoring && collapsed && controls}
+            {collapsed && judge.active && <EstimateResult e={judge} />}
+            {!scoring && (
+              <button
+                title="形勢判斷"
+                aria-label="形勢判斷"
+                disabled={review.busy}
+                aria-pressed={judge.on}
+                onClick={judge.toggle}
+              >
+                <Scale />
+              </button>
+            )}
             <button
               title="旋轉棋盤"
               onClick={() =>
@@ -736,7 +747,9 @@ function App() {
                     ]}
                     current={g.turn}
                     title={s.root.props.EV?.[0]}
-                  />
+                  >
+                    <ReviewTotals review={review} />
+                  </MatchInfo>
                 )}
                 {s && (
                   <div className="tabs" role="tablist">
@@ -787,6 +800,7 @@ function App() {
                         ]}
                         current={active ? g.turn : undefined}
                       >
+                        {!noAI && <ReviewTotals review={review} />}
                         {config.ai && (
                           <OpponentStatus
                             state={bot}
@@ -804,17 +818,12 @@ function App() {
                   </AnalysisPanel>
                 )}
                 {judge.active && <EstimatePanel e={judge} />}
+                {settings && !noAI && (
+                  <AnalysisSettings a={a} review={review} />
+                )}
                 <div className="dock-bottom">
                   {!s && controls}
                   <div className="tools-row">
-                    <button
-                      disabled={review.busy}
-                      aria-pressed={judge.on}
-                      onClick={judge.toggle}
-                    >
-                      <Scale />
-                      形勢判斷
-                    </button>
                     {!s && locked && (
                       <button
                         onClick={() =>
@@ -828,15 +837,35 @@ function App() {
                         對局研究
                       </button>
                     )}
-                    {!noAI && !a.on && (
-                      <button
-                        disabled={!active}
-                        aria-pressed={a.single}
-                        onClick={a.hint}
-                      >
-                        <Lightbulb />
-                        提示一手
-                      </button>
+                    {!noAI && (
+                      <>
+                        <button
+                          className="live-switch"
+                          aria-pressed={a.on}
+                          aria-busy={analyzing}
+                          onClick={toggleAnalysis}
+                        >
+                          <Activity />
+                          AI 分析
+                          {analyzing && (
+                            <Loader2
+                              className="spin analyzing-icon"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="analysis-settings-btn"
+                          title="分析設定"
+                          aria-label="分析設定"
+                          aria-expanded={settings}
+                          aria-pressed={settings}
+                          onClick={() => showSettings((v) => !v)}
+                        >
+                          <Settings />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
