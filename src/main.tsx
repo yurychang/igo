@@ -197,27 +197,13 @@ function Setup({ close }: { close: () => void }) {
     </Modal>
   );
 }
-let audio: AudioContext | undefined;
-function stoneSound() {
-  const ctx = (audio ??= new AudioContext());
-  const o = ctx.createOscillator(),
-    gain = ctx.createGain();
-  o.type = "triangle";
-  o.frequency.value = 880;
-  o.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.055);
-  gain.gain.setValueAtTime(0.26, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-  o.connect(gain);
-  gain.connect(ctx.destination);
-  o.start();
-  o.stop(ctx.currentTime + 0.09);
-}
 import { Panel, Details } from "./Research";
 import { useResearch, finished } from "./useResearch";
 import { marks, matchRecord } from "./study";
 import { MatchStudy } from "./MatchStudy";
 import { useAnalysis } from "./useAnalysis";
 import { AnalysisPanel, location } from "./AnalysisPanel";
+import { countdownBeep, stoneSound } from "./sound";
 function App() {
   const updates = useUpdates();
   const [installing, lockSettings] = useState(false);
@@ -309,8 +295,8 @@ function App() {
     r.enter();
     notify("對局結束：" + live.status + "，已進入研究模式");
   }, [id, live]);
-  const bot = useOpponent(paused, () => {
-    if (sound) stoneSound();
+  const bot = useOpponent(paused, (captured) => {
+    if (sound) stoneSound(captured);
   });
   const backend = useMatch((state) => state.backend);
   useEffect(() => {
@@ -351,7 +337,8 @@ function App() {
     }
     if (typeof a !== "number") return;
     judge.close();
-    if (sound) stoneSound();
+    const taken = useMatch.getState().game.captures[live.turn];
+    if (sound) stoneSound(taken - live.captures[live.turn]);
   }
   const turn = g.turn === 1 ? "黑" : "白";
   const controls = (
@@ -635,7 +622,7 @@ function App() {
           {live.clocks && (
             <Clocks
               beep={() => {
-                if (sound && localStorage.countdown !== "off") stoneSound();
+                if (sound && localStorage.countdown !== "off") countdownBeep();
               }}
             />
           )}

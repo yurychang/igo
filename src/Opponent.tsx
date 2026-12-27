@@ -199,7 +199,10 @@ export function EngineOptions({
     </div>
   );
 }
-export function useOpponent(paused: boolean, sound: () => void) {
+export function useOpponent(
+  paused: boolean,
+  sound: (captured: number) => void,
+) {
   const { game, config, move, backend } = useMatch();
   const ai = config.ai;
   const turn = !!ai && game.turn === ai.color && game.status === "對弈中";
@@ -230,7 +233,9 @@ export function useOpponent(paused: boolean, sound: () => void) {
         move(action, { backend, version, model });
         show(result.backend);
         detail(result.note);
-        if (typeof action === "number") audio.current();
+        if (typeof action !== "number") return;
+        const taken = useMatch.getState().game.captures[game.turn];
+        audio.current(taken - game.captures[game.turn]);
       })
       .catch((e) => {
         if (current) fail(e.message.replace(/^.*?Error: /, ""));
