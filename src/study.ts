@@ -55,6 +55,8 @@ export class Study {
   root: Position;
   private _current: Position;
   private preferred = new WeakMap<Position, Position>();
+  // 最近一次點選建議落點時自動擺上的手順 (1, 2, 3...) 與其末端
+  private suggested?: { end: Position; sequence: Map<Position, number> };
   constructor(text: string) {
     const data = parse(text),
       p = data.props;
@@ -84,8 +86,28 @@ export class Study {
   }
   set current(node: Position) {
     this._current = node;
-    for (let p = node; p.parent; p = p.parent)
-      this.preferred.set(p.parent, p);
+    for (let p = node; p.parent; p = p.parent) this.preferred.set(p.parent, p);
+    // 走到建議手順以外的分支即移除編號；沿同一分支上下切換則保留
+    const end = this.suggested?.end;
+    if (end && !contains(node, end) && !contains(end, node))
+      this.suggested = undefined;
+  }
+  suggest(moves: (number | "pass")[]) {
+    const previous = this.suggested;
+    this.suggested = undefined;
+    const sequence = new Map<Position, number>();
+    for (const move of moves) {
+      try {
+        this.move(move);
+      } catch {
+        break;
+      }
+      sequence.set(this.current, sequence.size + 1);
+    }
+    this.suggested = sequence.size ? { end: this.current, sequence } : previous;
+  }
+  numbers() {
+    return sequenceNumbers(this.current, this.suggested?.sequence);
   }
   next(node: Position = this._current): Position | undefined {
     const chosen = this.preferred.get(node);
@@ -169,6 +191,12 @@ export class Study {
       props: { ...this.root.props, FF: ["4"], GM: ["1"], CA: ["UTF-8"] },
     });
   }
+}
+// node 是否位於 from 到根節點的路徑上
+function contains(from: Position, node: Position) {
+  for (let p: Position | undefined = from; p; p = p.parent)
+    if (p === node) return true;
+  return false;
 }
 export function sequenceNumbers(
   current: Position,

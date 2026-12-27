@@ -1,7 +1,7 @@
 import { metadata, studyEntry } from "./records";
 import { useMatch } from "./store";
 import { useState, useEffect, useReducer, useMemo } from "react";
-import { fromMatch, sequenceNumbers, Study, type Position } from "./study";
+import { fromMatch, Study } from "./study";
 import type { Game } from "./game";
 
 type FileRef = { id: string; name: string };
@@ -17,8 +17,6 @@ type Workspace = {
   study: Study;
   // 載入時的主線節點，用來分辨原棋譜與之後的試下
   original: Set<Study["current"]>;
-  // 最近一次點選建議落點時自動擺上的手數順序 (1, 2, 3...)
-  sequence?: Map<Position, number>;
   source?: Game;
   end?: Study["current"];
   file?: FileRef;
@@ -43,7 +41,8 @@ export function useResearch(
   ai?: 1 | 2,
 ) {
   const { config, date } = useMatch();
-  const liveStudy = () => fromMatch(live, komi, ai, metadata(config, date, live));
+  const liveStudy = () =>
+    fromMatch(live, komi, ai, metadata(config, date, live));
   const [doc, setDoc] = useState<Workspace>();
   const [active, setActive] = useState(false);
   const [revision, refresh] = useReducer((n) => n + 1, 0);
@@ -107,23 +106,9 @@ export function useResearch(
   function branch(moves: (number | "pass") | (number | "pass")[]) {
     const line = Array.isArray(moves) ? moves : [moves];
     if (!line.length) return;
-    const playLine = (target: Study) => {
-      const sequence = new Map<Position, number>();
-      let n = 0;
-      for (const step of line) {
-        try {
-          target.move(step);
-          sequence.set(target.current, ++n);
-        } catch {
-          break;
-        }
-      }
-      return sequence;
-    };
     edit(() => {
       if (study) {
-        const sequence = playLine(study);
-        if (sequence.size) doc!.sequence = sequence;
+        study.suggest(line);
         choose("move");
         return;
       }
@@ -134,8 +119,7 @@ export function useResearch(
             steps.push(g.last);
         doc.study.current = doc.study.root;
         for (const step of steps.reverse()) doc.study.move(step);
-        const sequence = playLine(doc.study);
-        if (sequence.size) doc.sequence = sequence;
+        doc.study.suggest(line);
         choose("move");
         setActive(true);
         return;
@@ -144,15 +128,9 @@ export function useResearch(
       const saved = s.save(),
         end = s.current;
       const original = mainLine(s);
-      const sequence = playLine(s);
+      s.suggest(line);
       replace(
-        {
-          study: s,
-          source: live,
-          end,
-          saved,
-          sequence: sequence.size ? sequence : undefined,
-        },
+        { study: s, source: live, end, saved },
         crypto.randomUUID(),
         original,
       );
@@ -244,7 +222,7 @@ export function useResearch(
     next: study?.current.children.find(
       (child) => doc!.original.has(child) && (child.props.B || child.props.W),
     ),
-    numbers: study ? sequenceNumbers(study.current, doc?.sequence) : undefined,
+    numbers: study?.numbers(),
     dirty,
     ending:
       !!study &&

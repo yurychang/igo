@@ -109,6 +109,38 @@ test("建議落點編號依序標註 1..N，退回分岔前隱藏，再次點選
   s.jump(7);
   expect(sequenceNumbers(s.current, secondSeq)).toBeUndefined();
 });
+test("同一分支上下切換保留建議編號，走到其他分支後移除", () => {
+  const s = new Study("(;SZ[9];B[aa];W[bb](;B[cc]))");
+  s.jump(2);
+  const fork = s.current;
+  s.suggest([30, 31, 40]);
+  const end = s.current;
+  const all = { 30: 1, 31: 2, 40: 3 };
+  expect(s.numbers()).toEqual(all);
+  // 退到分岔前再沿同一分支走回來
+  s.jump(0);
+  expect(s.numbers()).toBeUndefined();
+  s.jump(Infinity);
+  expect(s.numbers()).toEqual(all);
+  // 在分支末端之後續下仍屬同一分支
+  s.move(50);
+  expect(s.numbers()).toEqual(all);
+  // 回到上游改走其他分支後，再回來也不顯示
+  s.current = fork;
+  s.current = fork.children[0];
+  s.current = end;
+  expect(s.numbers()).toBeUndefined();
+  // 在建議手順中途改走別手也算離開
+  s.current = fork;
+  s.suggest([30, 31, 40]);
+  s.back();
+  s.move(60);
+  s.back();
+  s.forward();
+  s.jump(2);
+  s.current = end;
+  expect(s.numbers()).toBeUndefined();
+});
 test("在同一局面試下可復用分支、提升、設為主線及刪除", () => {
   const s = new Study("(;SZ[9];B[aa](;W[bb])(;W[cc]))");
   s.jump(1);
