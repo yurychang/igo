@@ -365,12 +365,14 @@ export function AnalysisPanel({
   g,
   r,
   review,
+  disabled = false,
   children,
 }: {
   a: Analysis;
   g: Game;
   r: Research;
   review: Review;
+  disabled?: boolean;
   children?: ReactNode;
 }) {
   const [showSettings, toggleSettings] = useState(false);
@@ -389,148 +391,156 @@ export function AnalysisPanel({
     <aside className="inspector">
       <div className="analysis-body">
         {children}
-        <div className="analysis-top">
-          <button
-            className="live-switch"
-            aria-pressed={a.on}
-            aria-busy={analyzing}
-            disabled={!a.on && g.status !== "對弈中"}
-            onClick={a.toggle}
-          >
-            <Activity />
-            即時分析
-            {analyzing && (
-              <Loader2 className="spin analyzing-icon" aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            className="analysis-settings-btn"
-            title="分析設定"
-            aria-label="分析設定"
-            aria-expanded={showSettings}
-            aria-pressed={showSettings}
-            onClick={() => toggleSettings((v) => !v)}
-          >
-            <Settings />
-          </button>
-        </div>
-        {showSettings && (
-          <div
-            className="analysis-settings"
-            role="region"
-            aria-label="分析設定"
-          >
-            <div className="setting-group">
-              <h4>即時分析設定</h4>
-              <label>
-                搜尋精度
-                <select
-                  aria-label="搜尋精度"
-                  value={a.preset}
-                  onChange={(e) => a.pick(e.target.value)}
-                >
-                  <option value="100">快速 · 100</option>
-                  <option value="500">一般 · 500</option>
-                  <option value="3000">深度 · 3,000</option>
-                  <option value="0">持續分析</option>
-                  <option value="custom">自訂搜尋</option>
-                </select>
-              </label>
-              {a.preset === "custom" && (
-                <label>
-                  搜尋次數上限
-                  <input
-                    type="number"
-                    value={a.custom || ""}
-                    min={1}
-                    max={1000000}
-                    onChange={(e) => a.adjust(+e.target.value)}
-                  />
-                </label>
-              )}
-              <label>
-                分析引擎
-                <select
-                  aria-label="分析引擎"
-                  title="內建運算方式套用至所有 AI 功能"
-                  value={a.backend}
-                  onChange={(e) =>
-                    a.setBackend(e.target.value as typeof a.backend)
-                  }
-                >
-                  <option value="auto">自動運算</option>
-                  <option value="cpu">CPU</option>
-                  <option value="gpu">GPU · OpenCL</option>
-                  <option value="custom">自訂引擎</option>
-                </select>
-              </label>
-              <label>
-                盤面標示
-                <div className="metric-toggle">
-                  <button
-                    type="button"
-                    aria-pressed={a.metric === "rate"}
-                    onClick={() => a.display("rate")}
-                  >
-                    勝率
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={a.metric === "lead"}
-                    onClick={() => a.display("lead")}
-                  >
-                    目差
-                  </button>
+        {disabled ? (
+          <p>對局結束後可使用 AI 分析。</p>
+        ) : (
+          <>
+            <div className="analysis-top">
+              <button
+                className="live-switch"
+                aria-pressed={a.on}
+                aria-busy={analyzing}
+                disabled={!a.on && g.status !== "對弈中"}
+                onClick={a.toggle}
+              >
+                <Activity />
+                即時分析
+                {analyzing && (
+                  <Loader2 className="spin analyzing-icon" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                className="analysis-settings-btn"
+                title="分析設定"
+                aria-label="分析設定"
+                aria-expanded={showSettings}
+                aria-pressed={showSettings}
+                onClick={() => toggleSettings((v) => !v)}
+              >
+                <Settings />
+              </button>
+            </div>
+            {showSettings && (
+              <div
+                className="analysis-settings"
+                role="region"
+                aria-label="分析設定"
+              >
+                <div className="setting-group">
+                  <h4>即時分析設定</h4>
+                  <label>
+                    搜尋精度
+                    <select
+                      aria-label="搜尋精度"
+                      value={a.preset}
+                      onChange={(e) => a.pick(e.target.value)}
+                    >
+                      <option value="100">快速 · 100</option>
+                      <option value="500">一般 · 500</option>
+                      <option value="3000">深度 · 3,000</option>
+                      <option value="0">持續分析</option>
+                      <option value="custom">自訂搜尋</option>
+                    </select>
+                  </label>
+                  {a.preset === "custom" && (
+                    <label>
+                      搜尋次數上限
+                      <input
+                        type="number"
+                        value={a.custom || ""}
+                        min={1}
+                        max={1000000}
+                        onChange={(e) => a.adjust(+e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    分析引擎
+                    <select
+                      aria-label="分析引擎"
+                      title="內建運算方式套用至所有 AI 功能"
+                      value={a.backend}
+                      onChange={(e) =>
+                        a.setBackend(e.target.value as typeof a.backend)
+                      }
+                    >
+                      <option value="auto">自動運算</option>
+                      <option value="cpu">CPU</option>
+                      <option value="gpu">GPU · OpenCL</option>
+                      <option value="custom">自訂引擎</option>
+                    </select>
+                  </label>
+                  <label>
+                    盤面標示
+                    <div className="metric-toggle">
+                      <button
+                        type="button"
+                        aria-pressed={a.metric === "rate"}
+                        onClick={() => a.display("rate")}
+                      >
+                        勝率
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={a.metric === "lead"}
+                        onClick={() => a.display("lead")}
+                      >
+                        目差
+                      </button>
+                    </div>
+                  </label>
                 </div>
-              </label>
-            </div>
-            <ReviewSettings review={review} />
-          </div>
-        )}
-        {a.on && a.error && (
-          <div className="problem">
-            <p>{a.error}</p>
-            <button onClick={a.retry}>重新分析</button>
-          </div>
-        )}
-        {a.on && !a.error && (
-          <div className="odds">
-            <div className="odds-row">
-              <div className="odds-side">
-                <strong>
-                  <i className="stone c1" />黑 {f ? pct(f.black) : "—"}
-                </strong>
-                {f && lead >= 0.05 && (
-                  <span className="lead-pill black">+{lead.toFixed(1)}</span>
-                )}
+                <ReviewSettings review={review} />
               </div>
-              {f && Math.abs(lead) < 0.05 && (
-                <span className="lead-pill even">持平</span>
-              )}
-              <div className="odds-side right">
-                {f && lead <= -0.05 && (
-                  <span className="lead-pill white">
-                    +{Math.abs(lead).toFixed(1)}
-                  </span>
-                )}
-                <strong>
-                  {f ? pct(1 - f.black) : "—"} 白<i className="stone c2" />
-                </strong>
+            )}
+            {a.on && a.error && (
+              <div className="problem">
+                <p>{a.error}</p>
+                <button onClick={a.retry}>重新分析</button>
               </div>
-            </div>
-            <div className="meter">
-              <div style={{ width: (f ? 100 * f.black : 50) + "%" }} />
-            </div>
-          </div>
+            )}
+            {a.on && !a.error && (
+              <div className="odds">
+                <div className="odds-row">
+                  <div className="odds-side">
+                    <strong>
+                      <i className="stone c1" />黑 {f ? pct(f.black) : "—"}
+                    </strong>
+                    {f && lead >= 0.05 && (
+                      <span className="lead-pill black">
+                        +{lead.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                  {f && Math.abs(lead) < 0.05 && (
+                    <span className="lead-pill even">持平</span>
+                  )}
+                  <div className="odds-side right">
+                    {f && lead <= -0.05 && (
+                      <span className="lead-pill white">
+                        +{Math.abs(lead).toFixed(1)}
+                      </span>
+                    )}
+                    <strong>
+                      {f ? pct(1 - f.black) : "—"} 白<i className="stone c2" />
+                    </strong>
+                  </div>
+                </div>
+                <div className="meter">
+                  <div style={{ width: (f ? 100 * f.black : 50) + "%" }} />
+                </div>
+              </div>
+            )}
+            <Trend
+              curve={review.curve.length ? review.curve : a.curve}
+              current={g.moves}
+              marks={review.mistakes}
+              pick={seek}
+            />
+            <ReviewSection review={review} />
+          </>
         )}
-        <Trend
-          curve={review.curve.length ? review.curve : a.curve}
-          current={g.moves}
-          marks={review.mistakes}
-          pick={seek}
-        />
-        <ReviewSection review={review} />
       </div>
     </aside>
   );

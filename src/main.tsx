@@ -303,7 +303,9 @@ function App() {
     window.analysis.warm(backend);
   }, [backend]);
   const komi = s ? Number(s.root.props.KM?.[0] ?? 0) : config.komi;
-  const a = useAnalysis(g, komi, s?.current, review.busy || scoring);
+  // 對局結束前停用 AI 分析 (即時分析、提示一手、全局復盤)
+  const noAI = !s && locked;
+  const a = useAnalysis(g, komi, s?.current, review.busy || noAI);
   const liveOwnership =
     a.on && !a.error && a.frame?.ownership.length === g.board.length
       ? a.frame.ownership
@@ -312,7 +314,7 @@ function App() {
     g,
     komi,
     review.busy || scoring || tally.busy,
-    a.on && !a.error,
+    a.on && !noAI && !a.error,
     liveOwnership,
   );
   const [width, resize] = useState(() =>
@@ -726,7 +728,13 @@ function App() {
                 {s && !a.panel ? (
                   <Panel r={r} details={() => setModal("details")} />
                 ) : (
-                  <AnalysisPanel a={a} g={g} r={r} review={review}>
+                  <AnalysisPanel
+                    a={a}
+                    g={g}
+                    r={r}
+                    review={review}
+                    disabled={noAI}
+                  >
                     {!s && (
                       <section className="match-info" aria-label="對局資訊">
                         <div className="meta">
@@ -819,9 +827,9 @@ function App() {
                         對局研究
                       </button>
                     )}
-                    {!a.on && (
+                    {!noAI && !a.on && (
                       <button
-                        disabled={!active || (bot.turn && !s)}
+                        disabled={!active}
                         aria-pressed={a.single}
                         onClick={a.hint}
                       >

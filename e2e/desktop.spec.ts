@@ -25,9 +25,10 @@ test("桌面雙人棋局可以落子、悔棋、虛手、恢復及開新局", as
     // 對局資訊與 AI 分析同頁，沒有分頁與行棋紀錄
     await expect(w.getByRole("tab")).toHaveCount(0);
     await expect(w.getByLabel("對局資訊")).toBeVisible();
-    await expect(
-      w.getByRole("button", { name: "即時分析", exact: true }),
-    ).toBeVisible();
+    // 對局中停用 AI 分析
+    for (const name of ["即時分析", "提示一手", "開始復盤"])
+      await expect(w.getByRole("button", { name, exact: true })).toHaveCount(0);
+    await expect(w.getByText("對局結束後可使用 AI 分析。")).toBeVisible();
     await expect(w.getByText("行棋紀錄")).toHaveCount(0);
     const board = w.locator("canvas");
     await expect(board).toBeVisible({ timeout: 4000 });
@@ -334,6 +335,13 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     const click = (name: string) => button(name).click({ timeout: 3500 });
     const board = w.locator("canvas");
     await board.click();
+    // 對局中不能用 AI 分析，也不能切進研究模式；認輸後自動進入
+    await expect(button("即時分析")).toHaveCount(0);
+    await expect(button("提示一手")).toHaveCount(0);
+    await expect(button("研究模式")).toBeDisabled();
+    await click("認輸");
+    await click("確認認輸");
+    await expect(button("返回實戰")).toBeVisible();
     await click("即時分析");
     await click("分析設定");
     await w.getByLabel("分析引擎").selectOption("cpu");
@@ -356,11 +364,6 @@ test("即時分析、提示、勝率歷史、地盤與試下不影響實戰", as
     await expect(
       w.locator("footer").getByText("第 1 手", { exact: true }),
     ).toBeVisible();
-    // 對局中不能切進研究模式，認輸後自動進入
-    await expect(button("研究模式")).toBeDisabled();
-    await click("認輸");
-    await click("確認認輸");
-    await expect(button("返回實戰")).toBeVisible();
     await click("提示一手");
     await expect(w.getByRole("status")).toContainText(/推薦 [A-HJ-T]\d+/, {
       timeout: 30000,
@@ -561,34 +564,16 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     await w.getByLabel("黑棋姓名").fill("秋山", { timeout: 3000 });
     await click("開始對弈");
     await w.locator("canvas").click();
-    await click("分析設定");
-    await w.getByLabel("分析引擎").selectOption("cpu");
-    await w.getByLabel("復盤精度").selectOption("10");
-    await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({
-      timeout: 35000,
-    });
-    await expect(w.locator(".review progress")).toHaveCount(0);
-    await w.screenshot({ path: info.outputPath("review.png") });
-    await w.getByRole("button", { name: /只看失誤/ }).click();
-    await expect(w.getByRole("button", { name: "查看第 1 手" })).toBeDisabled();
+    await w.getByTitle("棋盤設定").click();
+    await w.getByLabel("全域運算引擎").selectOption("cpu");
+    await click("關閉");
     await app.close();
     app = await launch();
     w = await app.firstWindow();
     await click("棋譜庫");
     await w.getByLabel("搜尋棋手").fill("秋山");
     await click("續弈");
-    // 重啟後不按開始復盤即顯示上次結果
-    await expect(w.locator(".review .totals")).toBeVisible();
     await expect(w.locator("footer")).toContainText("第 1 手");
-    await click("分析設定");
-    await expect(w.getByLabel("分析引擎")).toHaveValue("cpu");
-    await expect(w.getByLabel("復盤精度")).toHaveValue("10");
-    await click("分析設定");
-    await click("開始復盤");
-    await expect(w.locator(".review .totals")).toBeVisible({ timeout: 10000 });
-    await expect(w.locator(".review progress")).toHaveCount(0);
     await click("虛手");
     await click("虛手");
     await expect(w.getByText(/AI 建議/)).toBeVisible({ timeout: 35000 });
@@ -598,6 +583,32 @@ test("全局復盤與快取、計分確認、棋譜庫重啟續弈與超時", as
     ).toHaveCount(0);
     await w.screenshot({ path: info.outputPath("score.png") });
     await click("確認結果");
+    // 終局後自動進入研究模式，才能復盤
+    await click("分析設定");
+    await w.getByLabel("復盤精度").selectOption("10");
+    await click("分析設定");
+    await click("開始復盤");
+    await expect(w.locator(".review .totals")).toBeVisible({
+      timeout: 35000,
+    });
+    await expect(w.locator(".review progress")).toHaveCount(0);
+    await w.screenshot({ path: info.outputPath("review.png") });
+    await app.close();
+    app = await launch();
+    w = await app.firstWindow();
+    await click("棋譜庫");
+    await w.getByLabel("搜尋棋手").fill("秋山");
+    await w.locator(".entry").first().getByRole("button").last().click();
+    // 重啟後不按開始復盤即顯示上次結果
+    await expect(w.locator(".review .totals")).toBeVisible();
+    await click("分析設定");
+    await expect(w.getByLabel("分析引擎")).toHaveValue("cpu");
+    await expect(w.getByLabel("復盤精度")).toHaveValue("10");
+    await click("分析設定");
+    await click("開始復盤");
+    await expect(w.locator(".review .totals")).toBeVisible({ timeout: 10000 });
+    await expect(w.locator(".review progress")).toHaveCount(0);
+    await click("返回實戰");
     await click("棋譜庫");
     await expect(w.getByRole("button", { name: "續弈" })).toHaveCount(0);
     await click("關閉");
@@ -770,6 +781,8 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await w.getByTitle("棋盤設定").click();
     await w.getByLabel("全域運算引擎").selectOption(mode);
     await click("關閉");
+    await click("認輸");
+    await click("確認認輸");
     await click("即時分析");
     await click("分析設定");
     await expect(w.getByLabel("分析引擎")).toHaveValue(mode);
@@ -801,6 +814,9 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
       await w.getByTitle("棋盤設定").click();
       await w.getByLabel("全域運算引擎").selectOption("auto");
       await click("關閉");
+      await click("返回實戰");
+      await click("新對局");
+      await click("開始對弈");
       await click("虛手");
       await click("虛手");
       await expect(w.getByText(/AI 建議/)).toContainText("OpenCL", {
