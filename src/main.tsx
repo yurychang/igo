@@ -349,7 +349,9 @@ function App() {
       timer.current = window.setTimeout(() => tell(""), 1800);
       return;
     }
-    if (typeof a === "number" && sound) stoneSound();
+    if (typeof a !== "number") return;
+    judge.close();
+    if (sound) stoneSound();
   }
   const turn = g.turn === 1 ? "黑" : "白";
   const controls = (

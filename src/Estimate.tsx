@@ -87,6 +87,7 @@ export function useEstimate(
     rule: g.rule,
     komi,
     toggle: () => enable(!on),
+    close: () => enable(false),
     pick(next: Level) {
       localStorage.strictness = next;
       choose(next);

@@ -973,8 +973,10 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     await strict.click();
     await expect(strict).toHaveAttribute("aria-pressed", "true");
     await w.screenshot({ path: info.outputPath("estimate.png") });
-    await click("形勢判斷");
+    // 對局中落子後自動關閉
+    await w.locator("canvas").click({ position: { x: 120, y: 120 } });
     await expect(estimate).toHaveCount(0);
+    await click("悔棋");
     await click("認輸");
     await click("確認認輸");
     await w.getByRole("tab", { name: "棋譜樹" }).click();
@@ -1068,6 +1070,9 @@ test("對局研究另開視窗，試下帶手數且不影響實戰", async ({}, 
     await undo.click();
     await expect(undo).toBeDisabled();
     await click(4, 4);
+    // 對局研究中落子不關閉形勢判斷
+    await expect(clear).toBeEnabled();
+    await expect(study.getByLabel("形勢判斷結果")).toBeVisible();
     await clear.click();
     await expect(clear).toBeDisabled();
     // 局面沒變時沿用同一個視窗
