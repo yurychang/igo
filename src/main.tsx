@@ -43,7 +43,7 @@ import "./phase5.css";
 import { Clocks, TimeControls } from "./TimeControls";
 import { useScore } from "./Adjudication";
 import { ReviewTotals, useReview } from "./ReviewPanel";
-import { useEstimate, EstimatePanel, EstimateResult } from "./Estimate";
+import { useEstimate, EstimatePanel } from "./Estimate";
 import { Library } from "./Library";
 import { MatchInfo, resultText } from "./MatchInfo";
 
@@ -656,7 +656,7 @@ function App() {
             <span className="grow" />
             <span>第 {g.moves} 手</span>
             {!s && !scoring && collapsed && controls}
-            {collapsed && judge.active && <EstimateResult e={judge} />}
+            {judge.active && <EstimatePanel e={judge} />}
             {!scoring && (
               <button
                 title="形勢判斷"
@@ -817,7 +817,6 @@ function App() {
                     )}
                   </AnalysisPanel>
                 )}
-                {judge.active && <EstimatePanel e={judge} />}
                 {settings && !noAI && (
                   <AnalysisSettings a={a} review={review} />
                 )}

@@ -1076,6 +1076,7 @@ test("收合側欄無捲軸、棋手並排、終局進研究模式與匯入棋�
     const estimate = w.getByLabel("形勢判斷結果");
     await expect(estimate).toContainText("領先", { timeout: 45000 });
     await expect(estimate).toHaveAttribute("title", /貼 7\.5/);
+    await expect(w.locator("footer .estimate")).toBeVisible();
     const strict = w
       .getByLabel("判定鬆緊")
       .getByRole("button", { name: "嚴格" });
