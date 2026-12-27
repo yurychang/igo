@@ -223,6 +223,7 @@ export function useResearch(
       (child) => doc!.original.has(child) && (child.props.B || child.props.W),
     ),
     numbers: study?.numbers(),
+    original: study ? doc!.original : undefined,
     // 目前局面已離開原棋譜
     trial: !!study && !doc!.original.has(study.current),
     endTrial: () =>

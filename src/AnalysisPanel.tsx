@@ -425,7 +425,13 @@ export function AnalysisSettings({
           </div>
         </label>
       </div>
-      <ReviewSettings review={review} />
+      <ReviewSettings
+        review={review}
+        onRerun={() => {
+          review.rerun();
+          if (!a.on) a.toggle();
+        }}
+      />
     </div>
   );
 }

@@ -731,6 +731,13 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤沿選取的分支跳回�
     await expect(w.locator(".review progress")).toHaveCount(0, {
       timeout: 45000,
     });
+    // 第一次自動復盤原棋譜，選定的分支要按「重新復盤」
+    await click("分析設定");
+    await click("重新復盤");
+    await click("分析設定");
+    await expect(w.locator(".review progress")).toHaveCount(0, {
+      timeout: 45000,
+    });
     await w.getByRole("button", { name: /只看失誤/ }).click();
     // 篩選黑白按鈕（預設雙方 -> 黑棋 -> 白棋 -> 雙方）
     await expect(w.locator("button.cols")).toHaveCount(6);
@@ -861,8 +868,8 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("10");
+    await click("重新復盤");
     await click("分析設定");
-    await click("AI 分析");
     await expect(w.locator(".match-info .totals")).toBeVisible({
       timeout: 45000,
     });
@@ -873,12 +880,17 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
     await expect(w.locator(".odds")).toContainText("%", {
       timeout: 45000,
     });
-    // 改了復盤精度，下次開啟分析時重新復盤
+    // 改了復盤精度也不自動重跑，按「重新復盤」才重算
     await click("AI 分析");
     await click("分析設定");
     await w.getByLabel("復盤精度").selectOption("3000");
     await click("分析設定");
     await click("AI 分析");
+    await expect(w.locator(".match-info .totals")).toBeVisible();
+    await expect(w.locator(".review progress")).toHaveCount(0);
+    await click("分析設定");
+    await click("重新復盤");
+    await click("分析設定");
     await expect(w.locator(".review progress")).toBeVisible();
     await click("AI 分析");
     await expect(w.locator(".review progress")).toHaveCount(0);

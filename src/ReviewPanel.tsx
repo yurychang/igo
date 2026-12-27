@@ -19,12 +19,22 @@ function line(p: Position, study: Study) {
   let end = p;
   while (end.children.length) end = study.next(end)!;
   for (let n: Position | undefined = end; n; n = n.parent) nodes.push(n);
-  return nodes
-    .reverse()
-    .filter(
-      (n) =>
-        n.game.moves > (n.parent?.game.moves ?? 0) && n.game.last !== undefined,
-    );
+  return moves(nodes.reverse());
+}
+// 原棋譜的主線；original 用來排除本次研究中接在末手後的試下
+function record(study: Study, original?: Set<Position>) {
+  let end = study.root;
+  while (end.children[0] && (!original || original.has(end.children[0])))
+    end = end.children[0];
+  const nodes: Position[] = [];
+  for (let n: Position | undefined = end; n; n = n.parent) nodes.push(n);
+  return moves(nodes.reverse());
+}
+function moves(nodes: Position[]) {
+  return nodes.filter(
+    (n) =>
+      n.game.moves > (n.parent?.game.moves ?? 0) && n.game.last !== undefined,
+  );
 }
 const names = ["最佳手", "好手", "疑問手", "失誤", "大失誤"];
 type StoredRow = Omit<Judgement, "scoreDelta"> & { scoreDelta?: number };
@@ -74,36 +84,17 @@ export function useReview(r: Research, live: Game) {
   useEffect(() => {
     if (busy && !valid) cancel();
   }, [busy, valid]);
-  // 目前路線復盤過就直接載入，不必重算
-  useEffect(() => {
-    if (busy || valid) return;
-    const study =
+  function open() {
+    return (
       r.study ??
       fromMatch(
         live,
         config.komi,
         config.ai?.color,
         metadata(config, date, live),
-      );
-    const steps = line(study.current, study);
-    if (!steps.length) return;
-    const komi = Number(study.root.props.KM?.[0] ?? 0);
-    let current = true;
-    window.archive
-      .review(keyOf(steps.at(-1)!.game, komi))
-      .then((data) => {
-        if (!current || !data) return;
-        const saved = JSON.parse(data) as Saved;
-        reset();
-        setSubject({ study, live: r.study ? r.source : live });
-        size(steps.length);
-        apply(saved, steps);
-      })
-      .catch((e) => setError(e.message));
-    return () => {
-      current = false;
-    };
-  }, [busy, valid, live, r.study, r.study?.current]);
+      )
+    );
+  }
   function reset() {
     set([]);
     plot([]);
@@ -113,24 +104,61 @@ export function useReview(r: Research, live: Game) {
     set(saved.rows.map((row, i) => ({ ...row, node: steps[i] })));
     plot(saved.points);
   }
-  // 開啟 AI 分析時呼叫；路線與精度都沒變就沿用已完成的復盤
-  async function run() {
-    stop();
-    const study =
-      r.study ??
-      fromMatch(
-        live,
-        config.komi,
-        config.ai?.color,
-        metadata(config, date, live),
-      );
-    const steps = line(study.current, study);
-    if (!steps.length) return;
-    const komi = Number(study.root.props.KM?.[0] ?? 0);
-    const id = (job.current = crypto.randomUUID());
+  function show(study: Study, steps: Position[], saved?: Saved) {
     reset();
     setSubject({ study, live: r.study ? r.source : live });
     size(steps.length);
+    if (saved) apply(saved, steps);
+  }
+  function keyFor(study: Study, steps: Position[]) {
+    return keyOf(steps.at(-1)!.game, Number(study.root.props.KM?.[0] ?? 0));
+  }
+  // 已存的復盤：先找目前路線，沒有就用原棋譜
+  async function find(study: Study) {
+    for (const steps of [
+      line(study.current, study),
+      record(study, r.original),
+    ]) {
+      if (!steps.length) continue;
+      const data = await window.archive.review(keyFor(study, steps));
+      if (data) return { steps, saved: JSON.parse(data) as Saved };
+    }
+  }
+  // 復盤過就直接載入，不必重算
+  useEffect(() => {
+    if (busy || valid) return;
+    const study = open();
+    let current = true;
+    find(study)
+      .then((found) => {
+        if (current && found) show(study, found.steps, found.saved);
+      })
+      .catch((e) => setError(e.message));
+    return () => {
+      current = false;
+    };
+  }, [busy, valid, live, r.study, r.study?.current]);
+  // 開啟 AI 分析時呼叫；只有從未復盤過的棋譜會自動復盤
+  async function run() {
+    stop();
+    const study = open();
+    const id = (job.current = crypto.randomUUID());
+    const found = await find(study);
+    if (id !== job.current) return;
+    if (found) return show(study, found.steps, found.saved);
+    await evaluateLine(id, study, record(study, r.original));
+  }
+  // 分析設定的「重新復盤」：重算目前選定的路線
+  async function rerun() {
+    stop();
+    const study = open();
+    const id = (job.current = crypto.randomUUID());
+    await evaluateLine(id, study, line(study.current, study));
+  }
+  async function evaluateLine(id: string, study: Study, steps: Position[]) {
+    if (!steps.length) return;
+    const komi = Number(study.root.props.KM?.[0] ?? 0);
+    show(study, steps);
     const plan = steps.map((node) => {
       const g = node.game,
         prior = node.parent?.game ?? g.previous!;
@@ -142,17 +170,14 @@ export function useReview(r: Research, live: Game) {
         before: prior.turn === color ? prior : { ...prior, turn: color },
       };
     });
-    const key = keyOf(steps.at(-1)!.game, komi);
+    const key = keyFor(study, steps);
     const evaluations = new Map<Game, Eval>();
     const output: Row[] = [],
       curve: Point[] = [];
     // 中途停止時，不以較短的結果蓋掉先前較完整的紀錄
     const stored = await window.archive.review(key);
-    const saved = stored ? (JSON.parse(stored) as Saved) : undefined;
-    const kept = saved?.rows.length ?? 0;
+    const kept = stored ? (JSON.parse(stored) as Saved).rows.length : 0;
     if (id !== job.current) return;
-    if (saved && kept === steps.length && saved.visits === visits)
-      return apply(saved, steps);
     wait(true);
     async function evaluate(g: Game) {
       const known = evaluations.get(g);
@@ -238,6 +263,7 @@ export function useReview(r: Research, live: Game) {
     visits,
     limits,
     run,
+    rerun,
     cancel,
     precision(v: number) {
       setVisits(v);
@@ -268,7 +294,13 @@ export function useReview(r: Research, live: Game) {
 }
 export type Review = ReturnType<typeof useReview>;
 
-export function ReviewSettings({ review: v }: { review: Review }) {
+export function ReviewSettings({
+  review: v,
+  onRerun,
+}: {
+  review: Review;
+  onRerun: () => void;
+}) {
   const valid = ordered(v.limits);
   return (
     <>
@@ -289,6 +321,9 @@ export function ReviewSettings({ review: v }: { review: Review }) {
             ))}
           </select>
         </label>
+        <button type="button" disabled={v.busy} onClick={onRerun}>
+          重新復盤
+        </button>
       </div>
       <div className="setting-group">
         <h4>失誤門檻（目）</h4>
