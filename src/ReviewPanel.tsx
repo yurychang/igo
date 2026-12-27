@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMatch } from "./store";
 import { finished, type Research } from "./useResearch";
 import { fromMatch, type Position, type Study } from "./study";
@@ -333,28 +333,42 @@ export function ReviewSection({ review: v }: { review: Review }) {
       {v.error && <p className="review-error">{v.error}</p>}
       {rows.length > 0 && (
         <>
-          <div className="totals">
-            {(
-              [
-                ["黑", 1, stats.black],
-                ["白", 2, stats.white],
-              ] as const
-            ).map(([name, color, own]) => {
-              const played = rows.some((r) => r.color === color);
-              return (
-                <Fragment key={color}>
-                  <span>
-                    {name}最佳手吻合率
-                    <b>{played ? `${own.match.toFixed(1)}%` : "—"}</b>
-                  </span>
-                  <span>
-                    {name}平均損失
-                    <b>{played ? own.loss.toFixed(2) : "—"} 目</b>
-                  </span>
-                </Fragment>
-              );
-            })}
-          </div>
+          <table className="totals">
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">
+                  <i className="stone c1" /> 黑
+                </th>
+                <th scope="col">
+                  <i className="stone c2" /> 白
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">最佳手吻合率</th>
+                {([1, 2] as const).map((color) => (
+                  <td key={color}>
+                    {rows.some((r) => r.color === color)
+                      ? `${stats[color === 1 ? "black" : "white"].match.toFixed(1)}%`
+                      : "—"}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row">平均損失</th>
+                {([1, 2] as const).map((color) => (
+                  <td key={color}>
+                    {rows.some((r) => r.color === color)
+                      ? stats[color === 1 ? "black" : "white"].loss.toFixed(2)
+                      : "—"}{" "}
+                    目
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
           <div className="filters">
             <button aria-pressed={major} onClick={() => filter(!major)}>
               只看失誤（{mistakeCount}）

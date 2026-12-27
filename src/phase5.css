@@ -15,7 +15,6 @@ dialog:has(.library) {
 .filters,
 .names,
 .entry,
-.totals,
 .clocks,
 .clocks b {
   display: flex;
@@ -23,15 +22,13 @@ dialog:has(.library) {
   gap: 10px;
 }
 .filters,
-.entry,
-.totals {
+.entry {
   margin: 12px 0;
 }
 .filters input,
 .filters select,
 .filters progress,
-.entry > div,
-.totals span {
+.entry > div {
   flex: 1;
   min-width: 0;
 }
@@ -79,19 +76,6 @@ dialog:has(.library) {
 .review progress {
   accent-color: var(--accent);
 }
-.totals span {
-  background: var(--tile);
-  border-radius: 10px;
-  padding: 14px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.totals b {
-  display: block;
-  color: var(--text);
-  font-size: 22px;
-  margin-top: 5px;
-}
 .review {
   border-top: 1px solid var(--line);
   margin-top: 4px;
@@ -100,17 +84,34 @@ dialog:has(.library) {
   gap: 7px;
   font-size: 13px;
 }
-.review .totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.totals {
+  width: 100%;
+  margin: 8px 0;
+  padding: 4px 8px;
+  table-layout: fixed;
+  background: var(--tile);
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: center;
 }
-.review .totals span {
-  padding: 8px;
-  font-size: 12px;
+.totals th,
+.totals td {
+  padding: 2px 0;
 }
-.review .totals b {
-  font-size: 17px;
+.totals th {
+  color: var(--muted);
+  font-weight: normal;
+}
+.totals th[scope="row"] {
+  text-align: left;
+}
+.totals td:not(:empty) {
+  font-weight: 600;
+  font-size: 15px;
+}
+.totals .stone {
+  width: 11px;
+  height: 11px;
 }
 .review label {
   min-height: 40px;
