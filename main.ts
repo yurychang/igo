@@ -493,17 +493,6 @@ function connectUpdates(win: BrowserWindow) {
     if (confirming || !supported || updates.state.phase !== "ready") return;
     confirming = true;
     try {
-      const choice = await dialog.showMessageBox(win, {
-        type: "question",
-        message: "安裝 iGo v" + updates.state.version + "？",
-        detail: installed
-          ? "將關閉 iGo 並執行更新，完成後重新啟動。"
-          : "目前為免安裝版。將關閉 iGo 並開啟安裝精靈，原資料夾不會被替換。",
-        buttons: ["稍後", "立即安裝"],
-        defaultId: 0,
-        cancelId: 0,
-      });
-      if (choice.response !== 1 || win.isDestroyed()) return;
       const file = await updates.installer();
       if (win.isDestroyed()) return;
       const child = spawn(
