@@ -24,10 +24,11 @@ function expand(s: string, n: number) {
   if (!list.length) throw Error("棋盤範圍錯誤");
   return list;
 }
-// 野狐的貼目以百分之一記錄，中國規則的單位是子 (375 = 3.75 子 = 7.5 目)
+// 野狐的貼目以百分之一記錄，中國規則的單位是子 (375 = 3.75 子 = 7.5 目)。
+// 實際貼目不會到 100，只看數值即可，棋譜經其他軟體改寫 AP 後仍認得出來
 function normalizeKomi(p: Props, rule: Game["rule"]) {
   const komi = Number(p.KM?.[0]);
-  if (p.AP?.includes("foxwq") && Math.abs(komi) >= 100)
+  if (Math.abs(komi) >= 100)
     p.KM = [String((komi / 100) * (rule === "中國" ? 2 : 1))];
 }
 function position(props: Props, base: Game, parent?: Position): Position {
