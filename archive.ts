@@ -11,6 +11,9 @@ export type Entry = {
   ai?: string;
 };
 export type Listing = Omit<Entry, "sgf" | "snapshot"> & { live: number };
+// 新增來源時在此加入代號與判斷條件，棋譜庫的篩選即可多選
+export type Source = "match" | "foxwq" | "sgf";
+const sourceOf = `CASE WHEN id LIKE 'foxwq-%' THEN 'foxwq' WHEN length(snapshot)>0 THEN 'match' ELSE 'sgf' END`;
 export class Archive {
   private db: DatabaseSync;
   constructor(path: string) {
@@ -66,15 +69,28 @@ export class Archive {
       .prepare("SELECT id FROM games WHERE sgf=? AND snapshot=''")
       .get(sgf)?.id as string | undefined;
   }
-  list(player = "", date = "", result = "") {
+  // sources 為空代表不限來源
+  list(player = "", date = "", result = "", sources: Source[] = []) {
+    const wanted = JSON.stringify(sources);
     return this.db
       .prepare(
         `SELECT id,date,black,white,moves,result,ai,length(snapshot)>0 AND result='' AS live FROM games LEFT JOIN game_ai USING(id,updated)
    WHERE (instr(lower(black),lower(?))>0 OR instr(lower(white),lower(?))>0)
    AND (?='' OR date=?) AND (?='' OR CASE WHEN ?='live' THEN result='' AND length(snapshot)>0 ELSE substr(result,1,1)=? END)
+   AND (?='[]' OR ${sourceOf} IN (SELECT value FROM json_each(?)))
    ORDER BY updated DESC`,
       )
-      .all(player, player, date, date, result, result, result) as Listing[];
+      .all(
+        player,
+        player,
+        date,
+        date,
+        result,
+        result,
+        result,
+        wanted,
+        wanted,
+      ) as Listing[];
   }
   get(id: string) {
     return this.db

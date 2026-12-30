@@ -141,3 +141,28 @@ test("形勢判斷依歸屬預測點目，死子依規則計入", () => {
   expect(estimate(g, 7.5, own, 0.7).territory).toEqual([0, 1, 0]);
   expect(estimate(g, 7.5, own, 0.5, [1]).dead).toEqual([]);
 });
+
+test("棋譜庫依來源篩選，可複選", () => {
+  const db = new Archive(":memory:");
+  const row = {
+    date: "2026-02-01",
+    black: "甲",
+    white: "乙",
+    moves: 1,
+    result: "",
+    sgf: "(;SZ[9])",
+    snapshot: "",
+  };
+  db.save({ ...row, id: "a", snapshot: "{}" });
+  db.save({ ...row, id: "foxwq-1" });
+  db.save({ ...row, id: "b" });
+  const ids = (...sources: ("match" | "foxwq" | "sgf")[]) =>
+    db
+      .list("", "", "", sources)
+      .map((r) => r.id)
+      .sort();
+  expect(ids()).toEqual(["a", "b", "foxwq-1"]);
+  expect(ids("foxwq")).toEqual(["foxwq-1"]);
+  expect(ids("match", "sgf")).toEqual(["a", "b"]);
+  db.close();
+});

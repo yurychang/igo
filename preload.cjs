@@ -6,6 +6,10 @@ contextBridge.exposeInMainWorld("files", {
   open: () => ipcRenderer.invoke("sgf:open"),
   save: (text, id) => ipcRenderer.invoke("sgf:save", text, id),
 });
+contextBridge.exposeInMainWorld("foxwq", {
+  list: (name) => ipcRenderer.invoke("foxwq:list", name),
+  get: (id) => ipcRenderer.invoke("foxwq:get", id),
+});
 contextBridge.exposeInMainWorld("ai", {
   warm: (settings) => ipcRenderer.send("ai:warm", settings),
   generate: (query, settings) =>
@@ -28,8 +32,8 @@ contextBridge.exposeInMainWorld("analysis", {
 });
 contextBridge.exposeInMainWorld("archive", {
   save: (row) => ipcRenderer.invoke("library:save", row),
-  list: (name, date, result) =>
-    ipcRenderer.invoke("library:list", name, date, result),
+  list: (name, date, result, sources) =>
+    ipcRenderer.invoke("library:list", name, date, result, sources),
   get: (id) => ipcRenderer.invoke("library:get", id),
   find: (sgf) => ipcRenderer.invoke("library:find", sgf),
   review: (line) => ipcRenderer.invoke("review:get", line),

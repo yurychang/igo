@@ -3,13 +3,18 @@ import type { Props } from "./sgf";
 import { matchRecord, type Study } from "./study";
 import type { Game } from "./game";
 import type { Config } from "./store";
-import type { Entry, Listing } from "../archive";
+import type { Entry, Listing, Source } from "../archive";
 import type { AnalysisQuery, Packet } from "./analysis";
 declare global {
   interface Window {
     archive: {
       save: (row: Entry) => Promise<void>;
-      list: (name: string, date: string, result: string) => Promise<Listing[]>;
+      list: (
+        name: string,
+        date: string,
+        result: string,
+        sources?: Source[],
+      ) => Promise<Listing[]>;
       get: (id: string) => Promise<Entry>;
       find: (sgf: string) => Promise<string | undefined>;
       review: (line: string) => Promise<string | undefined>;

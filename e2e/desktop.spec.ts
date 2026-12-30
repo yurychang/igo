@@ -1183,3 +1183,84 @@ test("對局研究另開視窗，試下帶手數且不影響實戰", async ({}, 
     await app.close();
   }
 });
+
+test("野狐匯入：記住帳號、依日期一鍵匯入主線，重複匯入略過", async ({}, info) => {
+  const app = await _electron.launch({
+    executablePath: process.env.IGO_EXE,
+    args: [
+      ...(process.env.IGO_EXE ? [] : ["."]),
+      "--user-data-dir=" + info.outputPath("profile"),
+    ],
+  });
+  try {
+    // 以假回應取代野狐伺服器
+    await app.evaluate(() => {
+      const game = (chessid: string, date: string) => ({
+        chessid,
+        blacknick: "甲",
+        whitenick: "乙",
+        starttime: date + " 21:56:08",
+        movenum: 2,
+        winner: 2,
+      });
+      globalThis.fetch = async (url) => {
+        const address = String(url);
+        const body = address.includes("QueryUserInfoPanel")
+          ? { result: 0, uid: "12" }
+          : address.includes("YHWQFetchChessList")
+            ? {
+                result: 0,
+                chesslist: [game("2", "2026-02-01"), game("1", "2026-01-01")],
+              }
+            : {
+                result: 0,
+                chess:
+                  "(;GM[1]SZ[19]PB[甲]PW[乙]KM[375]RU[Chinese]AP[foxwq];B[pd](;W[dd]C[解說])(;W[ot]))",
+              };
+        return new Response(JSON.stringify(body));
+      };
+    });
+    const w = await app.firstWindow();
+    const action = (name: string) =>
+      w.getByRole("button", { name, exact: true }).click();
+    const entries = w.locator("dialog .entry");
+    await action("野狐匯入");
+    for (const name of ["甲", "丙"]) {
+      await w.getByLabel("野狐暱稱").fill(name);
+      await action("查詢");
+      await expect(entries).toHaveCount(2);
+    }
+    await w.getByLabel("日期範圍").selectOption("custom");
+    await w.getByLabel("起始日期").fill("2026-02-01");
+    await expect(entries).toHaveCount(1);
+    await action("匯入符合的 1 盤");
+    await expect(w.locator("dialog")).toContainText("新增 1 盤");
+    await w.getByLabel("日期範圍").selectOption("");
+    await action("匯入符合的 2 盤");
+    await expect(w.locator("dialog")).toContainText(
+      "新增 1 盤，略過已匯入 1 盤",
+    );
+    await w.screenshot({ path: info.outputPath("foxwq.png") });
+    await entries.first().getByRole("button", { name: "匯入" }).click();
+    await expect(w.locator("dialog")).toHaveCount(0);
+    await expect(
+      w.locator("footer").getByText("第 2 手", { exact: true }),
+    ).toBeVisible();
+    await action("棋譜庫");
+    await expect(entries).toHaveCount(2);
+    await action("本機對弈");
+    await expect(entries).toHaveCount(0);
+    await action("野狐");
+    await expect(entries).toHaveCount(2);
+    await w.screenshot({ path: info.outputPath("library-source.png") });
+    await action("關閉");
+    await action("野狐匯入");
+    await expect(w.getByLabel("野狐暱稱")).toHaveValue("丙");
+    await action("移除 甲");
+    await expect(
+      w.getByRole("button", { name: "甲", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});

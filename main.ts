@@ -65,6 +65,8 @@ function openWindow() {
   });
   connectEngine(window);
   connectUpdates(window);
+  winIpc.handle("foxwq:list", (_, name) => listGames(fetch, name));
+  winIpc.handle("foxwq:get", (_, id) => fetchGame(fetch, id));
   void window.loadFile(page());
 }
 app.whenReady().then(() => {
@@ -257,8 +259,8 @@ function connectArchive(
   const ipc = win.webContents.ipc;
   const db = new Archive(join(app.getPath("userData"), "igo.sqlite"));
   ipc.handle("library:save", (_, row) => db.save(row));
-  ipc.handle("library:list", (_, name, date, result) =>
-    db.list(name, date, result),
+  ipc.handle("library:list", (_, name, date, result, sources) =>
+    db.list(name, date, result, sources),
   );
   ipc.handle("review:get", (_, line) => db.review(line));
   ipc.handle("review:save", (_, line, data) => db.saveReview(line, data));
@@ -428,6 +430,7 @@ function connectStudy(main: BrowserWindow, db: Archive, getPaths: () => Paths) {
   return () => study?.destroy();
 }
 
+import { fetchGame, listGames } from "./foxwq.js";
 import { Updates, github } from "./updates.js";
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";

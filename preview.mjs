@@ -29,6 +29,7 @@ writeFileSync(
 console.log("Windows " + process.arch + " preview: " + join(out, "iGo.exe"));
 cpSync("preload.cjs", join(app, "preload.cjs"));
 cpSync("dist-electron/engine.js", join(app, "dist-electron/engine.js"));
+cpSync("dist-electron/foxwq.js", join(app, "dist-electron/foxwq.js"));
 cpSync("engines", join(app, "engines"), { recursive: true });
 cpSync("dist-electron/analyzer.js", join(app, "dist-electron/analyzer.js"));
 cpSync("dist-electron/archive.js", join(app, "dist-electron/archive.js"));

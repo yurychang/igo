@@ -1,24 +1,31 @@
 import { useEffect, useState } from "react";
 import { useMatch } from "./store";
-import type { Listing } from "../archive";
+import type { Listing, Source } from "../archive";
 import { Study } from "./study";
 import type { Research } from "./useResearch";
 import { studyEntry } from "./records";
 import { rankName, readHistory, type Segment } from "./aiHistory";
 import { Winner } from "./Winner";
 
+const sourceNames: Record<Source, string> = {
+  match: "本機對弈",
+  foxwq: "野狐",
+  sgf: "SGF 與研究",
+};
+
 export function Library({ r, close }: { r: Research; close: () => void }) {
   const [rows, list] = useState<Listing[]>([]);
   const [name, search] = useState(""),
     [date, setDate] = useState(""),
     [result, filter] = useState("");
+  const [sources, setSources] = useState<Source[]>([]);
   const [expanded, expand] = useState<string>();
   const [msg, report] = useState("");
   const [version, update] = useState(0);
   useEffect(() => {
     let active = true;
     window.archive
-      .list(name, date, result)
+      .list(name, date, result, sources)
       .then((data) => {
         if (active) list(data);
       })
@@ -26,7 +33,7 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
     return () => {
       active = false;
     };
-  }, [name, date, result, version]);
+  }, [name, date, result, sources, version]);
   async function load(id: string, live = false) {
     try {
       const row = await window.archive.get(id);
@@ -73,6 +80,24 @@ export function Library({ r, close }: { r: Research; close: () => void }) {
           <option value="V">無勝負</option>
           <option value="live">可續弈</option>
         </select>
+      </div>
+      <div className="sources" role="group" aria-label="棋譜來源">
+        <span>來源</span>
+        {(Object.keys(sourceNames) as Source[]).map((key) => (
+          <button
+            key={key}
+            aria-pressed={sources.includes(key)}
+            onClick={() =>
+              setSources(
+                sources.includes(key)
+                  ? sources.filter((other) => other !== key)
+                  : [...sources, key],
+              )
+            }
+          >
+            {sourceNames[key]}
+          </button>
+        ))}
       </div>
       {r.study && (
         <button

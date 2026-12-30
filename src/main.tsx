@@ -25,6 +25,7 @@ import {
   ExternalLink,
   Focus,
   LibraryBig,
+  CloudDownload,
   Scale,
   FolderOpen,
   Save,
@@ -45,6 +46,7 @@ import { useScore } from "./Adjudication";
 import { ReviewTotals, useReview } from "./ReviewPanel";
 import { useEstimate, EstimatePanel } from "./Estimate";
 import { Library } from "./Library";
+import { Foxwq } from "./Foxwq";
 import { MatchInfo, resultText } from "./MatchInfo";
 
 declare global {
@@ -272,7 +274,9 @@ function App() {
   const locked = !finished(live);
   const review = useReview(r, live);
   const paused =
-    !!s || review.busy || ["new", "ai", "library", "settings"].includes(modal);
+    !!s ||
+    review.busy ||
+    ["new", "ai", "library", "foxwq", "settings"].includes(modal);
   const scoring = !s && live.status === "待計分";
   const tally = useScore();
   useEffect(() => {
@@ -487,6 +491,13 @@ function App() {
               onClick={() => setModal("library")}
             >
               <LibraryBig />
+            </button>
+            <button
+              title="野狐匯入"
+              aria-label="野狐匯入"
+              onClick={() => setModal("foxwq")}
+            >
+              <CloudDownload />
             </button>
             <button
               title="開啟棋譜 (Ctrl+O)"
@@ -872,6 +883,11 @@ function App() {
       {modal === "library" && (
         <Modal title="棋譜庫" close={close}>
           <Library r={r} close={close} />
+        </Modal>
+      )}
+      {modal === "foxwq" && (
+        <Modal title="野狐匯入" close={close}>
+          <Foxwq r={r} close={close} />
         </Modal>
       )}
       {modal === "details" && s && (

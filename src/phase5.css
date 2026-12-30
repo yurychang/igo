@@ -323,3 +323,29 @@ div.cols {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.accounts span {
+  display: flex;
+  gap: 2px;
+}
+.accounts svg {
+  width: 14px;
+  height: 14px;
+}
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.sources span {
+  color: var(--muted);
+}
+.sources button[aria-pressed="true"] {
+  color: var(--accent);
+}

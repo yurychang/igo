@@ -13,6 +13,7 @@ files:
   - dist-electron/archive.js
   - dist-electron/analyzer.js
   - dist-electron/engine.js
+  - dist-electron/foxwq.js
   - preload.cjs
   - "!node_modules/**/*"
 extraResources:

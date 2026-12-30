@@ -48,7 +48,8 @@ export function parse(text: string) {
     return { props, children: [] };
   }
   function branch(depth: number): RecordNode {
-    if (depth > 256) throw Error("棋譜分支過深");
+    // 野狐的解說棋譜每個有變化的手都多一層，常超過 256
+    if (depth > 1000) throw Error("棋譜分支過深");
     requireChar("(");
     const root = node();
     let tail = root;
