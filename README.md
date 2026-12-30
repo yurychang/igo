@@ -1,16 +1,16 @@
 # iGo 圍棋
 
-iGo v0.11.1 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、形勢判斷、全局復盤、計時和終局計分。
+iGo v0.11.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究、形勢判斷、全局復盤、計時和終局計分。
 
-**交付狀態**　v0.11.1 為最新 Windows x64 正式版，支援免登入自動更新。v0.6.2 已通過 Windows 11 x64 本機安裝、雙人對弈與 KataGo 實戰。Windows 10、跨版本升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
+**交付狀態**　v0.11.2 為最新 Windows x64 正式版，支援免登入自動更新。v0.6.2 已通過 Windows 11 x64 本機安裝、雙人對弈與 KataGo 實戰。Windows 10、跨版本升級、解除安裝及資料保留仍[待驗收](docs/TESTING.md)。
 
 [操作指南](docs/USER_GUIDE.md) · [疑難排解與限制](docs/KNOWN_ISSUES.md) · [版本紀錄](CHANGELOG.md) · [後續規劃](ROADMAP.md)
 
 ## Windows 安裝
 
-1. 從 [GitHub Releases](https://github.com/yurychang/igo/releases/tag/v0.11.1) 下載並執行 [iGo-Setup-0.11.1-x64.exe](https://github.com/yurychang/igo/releases/download/v0.11.1/iGo-Setup-0.11.1-x64.exe)，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
+1. 從 [GitHub Releases](https://github.com/yurychang/igo/releases/tag/v0.11.2) 下載並執行 [iGo-Setup-0.11.2-x64.exe](https://github.com/yurychang/igo/releases/download/v0.11.2/iGo-Setup-0.11.2-x64.exe)，依精靈選擇安裝位置。安裝檔包含 Electron、KataGo CPU 與 OpenCL 引擎、一般模型及人類棋風模型。使用者無需另外安裝 Node.js 或下載模型。
 2. 安裝完成後從開始功能表開啟「iGo 圍棋」。此版本未加數位簽章，Windows 可能顯示未知發行者。請核對檔案來源。
-3. 自行建置後也可以開啟 `release/windows/0.11.1/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
+3. 自行建置後也可以開啟 `release/windows/0.11.2/win-unpacked/iGo.exe`，直接執行時必須保留整個 win-unpacked 目錄。兩種方式使用相同的本機使用者資料目錄。
 4. 可在 Windows「已安裝的應用程式」中解除安裝。安裝設定預期保留使用者資料，升級或移除前請先[備份](docs/BACKUP.md)。棋譜庫位於 `%APPDATA%\igo-desktop\igo.sqlite`，備份前請先關閉程式。
 
 ![Windows 對局畫面](docs/desktop-preview.png)
