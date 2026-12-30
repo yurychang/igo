@@ -188,3 +188,12 @@ test("範例棋譜提供兩種白棋應手與對應標記", () => {
   expect(s.current.children.map((p) => p.props.W[0])).toEqual(["dp", "cq"]);
   expect(marks(s.current)).toEqual({ 288: "A", 306: "B" });
 });
+test("野狐棋譜的貼目換算為目數", () => {
+  const komi = (props: string) => new Study(`(;SZ[19]${props})`).root.props.KM;
+  // 中國規則以百分之一子記錄，野狐檔案另有一個 AP
+  expect(komi("RU[Chinese]KM[375]AP[GNU Go:3.8]AP[foxwq]")).toEqual(["7.5"]);
+  expect(komi("RU[Japanese]KM[650]AP[foxwq]")).toEqual(["6.5"]);
+  expect(komi("RU[Chinese]KM[0]AP[foxwq]")).toEqual(["0"]);
+  expect(komi("RU[Chinese]KM[7.5]AP[foxwq]")).toEqual(["7.5"]);
+  expect(komi("RU[Chinese]KM[375]")).toEqual(["375"]);
+});

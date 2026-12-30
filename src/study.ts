@@ -24,6 +24,12 @@ function expand(s: string, n: number) {
   if (!list.length) throw Error("棋盤範圍錯誤");
   return list;
 }
+// 野狐的貼目以百分之一記錄，中國規則的單位是子 (375 = 3.75 子 = 7.5 目)
+function normalizeKomi(p: Props, rule: Game["rule"]) {
+  const komi = Number(p.KM?.[0]);
+  if (p.AP?.includes("foxwq") && Math.abs(komi) >= 100)
+    p.KM = [String((komi / 100) * (rule === "中國" ? 2 : 1))];
+}
 function position(props: Props, base: Game, parent?: Position): Position {
   let game = base;
   const n = base.size;
@@ -70,6 +76,7 @@ export class Study {
       !p.AB && handicap >= 2 ? handicap : 0,
     );
     if (handicap >= 2) initial.turn = 2;
+    normalizeKomi(p, initial.rule);
     this.root = this._current = position(p, initial);
     const stack: [Position, RecordNode][] = [[this.root, data]];
     while (stack.length) {
