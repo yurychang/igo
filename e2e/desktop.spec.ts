@@ -518,6 +518,22 @@ test("SGF 分支即時分析可跳轉、持續搜尋及切換自訂上限", asyn
     await expect(footer).toContainText("第 " + (+last - 1) + " 手");
     await w.mouse.wheel(0, 100);
     await expect(footer).toContainText("第 " + last + " 手");
+    // 設定對調後，往下滾是上一手
+    const swap = async () => {
+      await click("棋盤設定");
+      await w.getByLabel("滾輪向上為下一手").click();
+      await click("關閉");
+      await w.mouse.move(
+        articleBox.x + 8,
+        articleBox.y + articleBox.height / 2,
+      );
+    };
+    await swap();
+    await w.mouse.wheel(0, 100);
+    await expect(footer).toContainText("第 " + (+last - 1) + " 手");
+    await w.mouse.wheel(0, -100);
+    await expect(footer).toContainText("第 " + last + " 手");
+    await swap();
     await w.getByRole("tab", { name: "AI 分析" }).click();
     // 面板不顯示棋譜下一手文字提示（僅於棋盤顯示）
     await expect(w.getByText(/棋譜下一手/)).toHaveCount(0);

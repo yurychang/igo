@@ -569,7 +569,9 @@ function App() {
             // 觸控板會送出多個小位移，累積到一定量才走一手
             wheel.current += e.deltaY;
             if (Math.abs(wheel.current) < 50) return;
-            const forward = wheel.current > 0;
+            // 預設往下滾是下一手
+            const forward =
+              wheel.current > 0 !== (localStorage.wheel === "reverse");
             wheel.current = 0;
             r.edit(() => {
               if (forward) s.forward();
@@ -952,6 +954,16 @@ function App() {
             套用至 AI 對弈、即時分析、復盤與死子判定。自訂引擎僅限個別功能。GPU
             啟動失敗時改用 CPU。
           </p>
+          <label>
+            滾輪向上為下一手
+            <input
+              type="checkbox"
+              defaultChecked={localStorage.wheel === "reverse"}
+              onChange={(e) =>
+                (localStorage.wheel = e.target.checked ? "reverse" : "")
+              }
+            />
+          </label>
           <label>
             讀秒提示音
             <input
