@@ -48,6 +48,9 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
     localStorage.foxwqNames = JSON.stringify(next);
     setNames(next);
   }
+  // 排到最前面的帳號，下次打開會自動查詢
+  const keep = (value: string) =>
+    remember([value, ...names.filter((n) => n !== value)].slice(0, 10));
   function filter(next: Partial<Range>) {
     const value = { ...range, ...next };
     localStorage.foxwqRange = JSON.stringify(value);
@@ -72,7 +75,7 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
       list(undefined);
       const games = await window.foxwq.list(value);
       if (!active.current) return;
-      remember([value, ...names.filter((n) => n !== value)].slice(0, 10));
+      keep(value);
       list(games);
     });
   const open = (row: FoxGame) =>
@@ -148,6 +151,13 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
         />
         <button className="primary" disabled={busy || !name.trim()}>
           查詢
+        </button>
+        <button
+          type="button"
+          disabled={busy || !name.trim() || names.includes(name.trim())}
+          onClick={() => keep(name.trim())}
+        >
+          儲存
         </button>
       </form>
       {!!names.length && (

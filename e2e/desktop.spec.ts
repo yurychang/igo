@@ -1225,6 +1225,15 @@ test("野狐匯入：記住帳號、依日期一鍵匯入主線，重複匯入�
       w.getByRole("button", { name, exact: true }).click();
     const entries = w.locator("dialog .entry");
     await action("野狐匯入");
+    // 不查詢也能儲存暱稱
+    const save = w.locator("dialog").getByRole("button", { name: "儲存" });
+    await w.getByLabel("野狐暱稱").fill("丁");
+    await save.click();
+    await expect(save).toBeDisabled();
+    await action("關閉");
+    await action("野狐匯入");
+    await expect(w.getByLabel("野狐暱稱")).toHaveValue("丁");
+    await expect(entries).toHaveCount(2);
     for (const name of ["甲", "丙"]) {
       await w.getByLabel("野狐暱稱").fill(name);
       await action("查詢");
