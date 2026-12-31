@@ -315,6 +315,10 @@ function App() {
   useEffect(() => {
     if (noAI && a.on) a.toggle();
   }, [noAI, a.on]);
+  // 分析開著時開啟另一份棋譜，比照按下「AI 分析」復盤
+  useEffect(() => {
+    if (a.on && s && !r.source) review.run();
+  }, [s]);
   const [settings, showSettings] = useState(false);
   const analyzing = a.on && !a.error && (review.busy || !a.frame?.complete);
   function toggleAnalysis() {

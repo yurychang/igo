@@ -816,11 +816,22 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤固定原棋譜主線並�
     await expect(w.getByRole("button", { name: "重設縮放" })).toHaveCount(0);
     expect(await heading.boundingBox()).toEqual(titleBox);
     expect(await chart.boundingBox()).toEqual(cbox);
+    // 分析開著時開啟另一份棋譜，不必重按就自動復盤
+    const other = info.outputPath("other.sgf");
+    writeFileSync(other, "(;GM[1]SZ[19]KM[7.5];B[dd];W[pp])");
+    await app.evaluate(({ dialog }, path) => {
+      Object.assign(dialog, {
+        showOpenDialog: async () => ({ filePaths: [path], canceled: false }),
+      });
+    }, other);
+    await click("開啟棋譜");
+    await w.getByRole("button", { name: /只看失誤/ }).click({ timeout: 45000 });
+    await expect(w.locator("button.cols")).toHaveCount(2, { timeout: 45000 });
   } finally {
     await app.close();
   }
 });
-import { cpSync } from "node:fs";
+import { cpSync, writeFileSync } from "node:fs";
 test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
   const gpu = process.env.IGO_TEST_GPU === "1";
   // 首次載入人類棋風模型時，可能還要調校另一組 OpenCL 參數。
