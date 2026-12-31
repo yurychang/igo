@@ -323,10 +323,40 @@ div.cols {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.nickname {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.nickname input {
+  padding-right: 64px;
+}
+.nickname button {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 13px;
+}
 .accounts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 8px;
+}
+.accounts small {
+  min-width: 4em;
+  color: var(--muted);
+}
+.accounts button {
+  min-height: 26px;
+  min-width: 24px;
+  padding: 0 8px;
+  font-size: 13px;
 }
 .accounts span {
   display: flex;

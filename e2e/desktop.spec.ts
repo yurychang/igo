@@ -1226,7 +1226,9 @@ test("野狐匯入：記住帳號、依日期一鍵匯入主線，重複匯入�
     const entries = w.locator("dialog .entry");
     await action("野狐匯入");
     // 不查詢也能儲存暱稱
-    const save = w.locator("dialog").getByRole("button", { name: "儲存" });
+    const save = w
+      .locator("dialog")
+      .getByRole("button", { name: "儲存", exact: true });
     await w.getByLabel("野狐暱稱").fill("丁");
     await save.click();
     await expect(save).toBeDisabled();
@@ -1249,6 +1251,25 @@ test("野狐匯入：記住帳號、依日期一鍵匯入主線，重複匯入�
     await expect(w.locator("dialog")).toContainText(
       "新增 1 盤，略過已匯入 1 盤",
     );
+    // 已儲存與最近查詢分開，最近查詢最多 5 個
+    const saved = w.getByRole("group", { name: "已儲存" });
+    const recent = w.getByRole("group", { name: "最近查詢" });
+    for (const name of ["戊", "己", "庚", "辛"]) {
+      await w.getByLabel("野狐暱稱").fill(name);
+      await action("查詢");
+      await expect(entries).toHaveCount(2);
+    }
+    await expect(saved.getByRole("button", { name: /^移除/ })).toHaveCount(1);
+    await expect(recent.getByRole("button", { name: /^移除/ })).toHaveCount(5);
+    await expect(
+      recent.getByRole("button", { name: "甲", exact: true }),
+    ).toHaveCount(0);
+    await w.getByLabel("野狐暱稱").fill("丙");
+    await save.click();
+    await expect(saved.getByRole("button", { name: /^移除/ })).toHaveCount(2);
+    await expect(recent.getByRole("button", { name: /^移除/ })).toHaveCount(4);
+    await action("查詢");
+    await expect(entries).toHaveCount(2);
     await w.screenshot({ path: info.outputPath("foxwq.png") });
     await entries.first().getByRole("button", { name: "匯入" }).click();
     await expect(w.locator("dialog")).toHaveCount(0);
@@ -1265,9 +1286,9 @@ test("野狐匯入：記住帳號、依日期一鍵匯入主線，重複匯入�
     await action("關閉");
     await action("野狐匯入");
     await expect(w.getByLabel("野狐暱稱")).toHaveValue("丙");
-    await action("移除 甲");
+    await action("移除 丁");
     await expect(
-      w.getByRole("button", { name: "甲", exact: true }),
+      w.getByRole("button", { name: "丁", exact: true }),
     ).toHaveCount(0);
   } finally {
     await app.close();

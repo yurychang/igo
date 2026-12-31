@@ -31,8 +31,16 @@ async function download(id: string) {
 }
 
 export function Foxwq({ r, close }: { r: Research; close: () => void }) {
-  const [names, setNames] = useState(() => stored<string[]>("foxwqNames", []));
-  const [name, setName] = useState(names[0] ?? "");
+  const [saved, setSaved] = useState(() => stored<string[]>("foxwqSaved", []));
+  const [recent, setRecent] = useState(() =>
+    stored<string[]>("foxwqNames", []).slice(0, 5),
+  );
+  const [name, setName] = useState(() => {
+    const last = localStorage.foxwqLast;
+    return [...saved, ...recent].includes(last)
+      ? last
+      : (recent[0] ?? saved[0] ?? "");
+  });
   const [range, setRange] = useState(() =>
     stored<Range>("foxwqRange", { days: "", from: "", to: "" }),
   );
@@ -44,13 +52,20 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
   const busy = !!status;
   const shown = rows?.filter((row) => inRange(row.time, range, today()));
 
-  function remember(next: string[]) {
-    localStorage.foxwqNames = JSON.stringify(next);
-    setNames(next);
+  function storeSaved(next: string[]) {
+    localStorage.foxwqSaved = JSON.stringify(next);
+    setSaved(next);
   }
-  // 排到最前面的帳號，下次打開會自動查詢
-  const keep = (value: string) =>
-    remember([value, ...names.filter((n) => n !== value)].slice(0, 10));
+  function storeRecent(next: string[]) {
+    localStorage.foxwqNames = JSON.stringify(next);
+    setRecent(next);
+  }
+  // 已儲存的帳號不再佔最近查詢的名額
+  function save(value: string) {
+    localStorage.foxwqLast = value;
+    storeSaved([...saved, value]);
+    storeRecent(recent.filter((n) => n !== value));
+  }
   function filter(next: Partial<Range>) {
     const value = { ...range, ...next };
     localStorage.foxwqRange = JSON.stringify(value);
@@ -75,7 +90,10 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
       list(undefined);
       const games = await window.foxwq.list(value);
       if (!active.current) return;
-      keep(value);
+      // 下次打開自動查詢這個帳號
+      localStorage.foxwqLast = value;
+      if (!saved.includes(value))
+        storeRecent([value, ...recent.filter((n) => n !== value)].slice(0, 5));
       list(games);
     });
   const open = (row: FoxGame) =>
@@ -142,42 +160,58 @@ export function Foxwq({ r, close }: { r: Research; close: () => void }) {
           void search(name);
         }}
       >
-        <input
-          aria-label="野狐暱稱"
-          placeholder="野狐暱稱"
-          maxLength={40}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <div className="nickname">
+          <input
+            aria-label="野狐暱稱"
+            placeholder="野狐暱稱"
+            maxLength={40}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button
+            type="button"
+            disabled={busy || !name.trim() || saved.includes(name.trim())}
+            onClick={() => save(name.trim())}
+          >
+            儲存
+          </button>
+        </div>
         <button className="primary" disabled={busy || !name.trim()}>
           查詢
         </button>
-        <button
-          type="button"
-          disabled={busy || !name.trim() || names.includes(name.trim())}
-          onClick={() => keep(name.trim())}
-        >
-          儲存
-        </button>
       </form>
-      {!!names.length && (
-        <div className="accounts" role="group" aria-label="記住的帳號">
-          {names.map((n) => (
-            <span key={n}>
-              <button disabled={busy} onClick={() => search(n)}>
-                {n}
-              </button>
-              <button
-                title={"移除 " + n}
-                aria-label={"移除 " + n}
-                disabled={busy}
-                onClick={() => remember(names.filter((other) => other !== n))}
-              >
-                <X />
-              </button>
-            </span>
-          ))}
-        </div>
+      {(
+        [
+          ["已儲存", saved, storeSaved],
+          ["最近查詢", recent, storeRecent],
+        ] as const
+      ).map(
+        ([label, names, store]) =>
+          !!names.length && (
+            <div
+              className="accounts"
+              role="group"
+              aria-label={label}
+              key={label}
+            >
+              <small>{label}</small>
+              {names.map((n) => (
+                <span key={n}>
+                  <button disabled={busy} onClick={() => search(n)}>
+                    {n}
+                  </button>
+                  <button
+                    title={"移除 " + n}
+                    aria-label={"移除 " + n}
+                    disabled={busy}
+                    onClick={() => store(names.filter((other) => other !== n))}
+                  >
+                    <X />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ),
       )}
       <div className="filters">
         <select
