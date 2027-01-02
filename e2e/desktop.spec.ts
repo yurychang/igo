@@ -793,6 +793,18 @@ test("悔至空盤仍能從棋譜庫復原，SGF 復盤固定原棋譜主線並�
     const chart = w.getByRole("img", { name: "黑白勝率曲線" });
     await expectStableWidth(w.locator(".analysis-body"));
     const cbox = (await chart.boundingBox())!;
+    // 圖表填滿面板寬度，首尾資料點只留 6px 內距
+    const fit = await chart.evaluate((svg: SVGSVGElement) => {
+      const points = svg.querySelector("polyline")!.points;
+      return {
+        view: svg.viewBox.baseVal.width,
+        first: points.getItem(0).x,
+        last: points.getItem(points.numberOfItems - 1).x,
+      };
+    });
+    expect(Math.abs(fit.view - cbox.width)).toBeLessThan(1);
+    expect(fit.first).toBeCloseTo(6);
+    expect(Math.abs(cbox.width - fit.last - 6)).toBeLessThan(1);
     await w.mouse.move(cbox.x + cbox.width * 0.85, cbox.y + cbox.height / 2);
     await w.mouse.down();
     await w.mouse.move(cbox.x + 4, cbox.y + cbox.height / 2, { steps: 6 });

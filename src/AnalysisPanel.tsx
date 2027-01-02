@@ -1,6 +1,6 @@
 import {
   useEffect,
-  useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent,
@@ -20,6 +20,7 @@ export function location(p: Candidate["point"], n: number) {
   return p === "pass" ? "虛手" : coordinate(p, n);
 }
 const pct = (v: number) => (100 * v).toFixed(1) + "%";
+const TREND_PAD = 6;
 const gradeLabel = (g: number) => (g >= 4 ? "大失誤" : "失誤");
 
 function Trend({
@@ -33,12 +34,25 @@ function Trend({
   marks?: Review["mistakes"];
   pick?: (move: number) => void;
 }) {
-  const clipId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
   const lastPicked = useRef<number | undefined>(undefined);
   const [cursor, select] = useState<number>();
   const [zoom, setZoom] = useState<[number, number] | null>(null);
+  const [size, setSize] = useState({ width: 300, height: 100 });
+
+  // viewBox 與顯示像素 1:1，圖表才能填滿任何面板寬度而不變形
+  useLayoutEffect(() => {
+    const svg = svgRef.current!;
+    function measure() {
+      const { width, height } = svg.getBoundingClientRect();
+      if (width && height) setSize({ width, height });
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
 
   const minMove = curve[0]?.move ?? 0;
   const maxMove = curve.at(-1)?.move ?? 0;
@@ -58,19 +72,22 @@ function Trend({
   const viewFrom = zoom ? zoom[0] : minMove;
   const viewTo = zoom ? zoom[1] : maxMove;
   const viewSpan = Math.max(1, viewTo - viewFrom);
+  const plotWidth = size.width - 2 * TREND_PAD;
+  const plotHeight = size.height - 2 * TREND_PAD;
   const pan = useRightDrag<SVGSVGElement>((svg) => {
     const scale = svg.getScreenCTM()?.a;
     if (!scale || !zoom) return;
     select(undefined);
     return (dx) => {
-      const from = viewFrom - (dx * viewSpan) / (288 * scale);
+      const from = viewFrom - (dx * viewSpan) / (plotWidth * scale);
       const left = Math.max(minMove, Math.min(from, maxMove - viewSpan));
       setZoom([left, left + viewSpan]);
     };
   });
 
-  const x = (move: number) => 6 + ((move - viewFrom) * 288) / viewSpan;
-  const y = (rate: number) => 6 + (1 - rate) * 68;
+  const x = (move: number) =>
+    TREND_PAD + ((move - viewFrom) * plotWidth) / viewSpan;
+  const y = (rate: number) => TREND_PAD + (1 - rate) * plotHeight;
 
   const stateRef = useRef({
     minMove,
@@ -79,23 +96,39 @@ function Trend({
     viewFrom,
     viewTo,
     viewSpan,
+    plotWidth,
   });
-  stateRef.current = { minMove, maxMove, fullSpan, viewFrom, viewTo, viewSpan };
+  stateRef.current = {
+    minMove,
+    maxMove,
+    fullSpan,
+    viewFrom,
+    viewTo,
+    viewSpan,
+    plotWidth,
+  };
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     function onWheel(e: WheelEvent) {
-      const { minMove, maxMove, fullSpan, viewFrom, viewTo, viewSpan } =
-        stateRef.current;
+      const {
+        minMove,
+        maxMove,
+        fullSpan,
+        viewFrom,
+        viewTo,
+        viewSpan,
+        plotWidth,
+      } = stateRef.current;
       if (fullSpan <= 2) return;
       e.preventDefault();
       e.stopPropagation();
       const ctm = svg!.getScreenCTM();
       const svgX = ctm
         ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()).x
-        : 150;
-      const ratio = Math.max(0, Math.min(1, (svgX - 6) / 288));
+        : TREND_PAD + plotWidth / 2;
+      const ratio = Math.max(0, Math.min(1, (svgX - TREND_PAD) / plotWidth));
 
       // 橫向滾輪或 Shift+滾輪：平移
       const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
@@ -227,7 +260,7 @@ function Trend({
       <svg
         {...pan}
         ref={svgRef}
-        viewBox="0 0 300 80"
+        viewBox={`0 0 ${size.width} ${size.height}`}
         role="img"
         aria-label="黑白勝率曲線"
         onPointerDown={onPointerDown}
@@ -239,115 +272,89 @@ function Trend({
         }}
         onDoubleClick={() => setZoom(null)}
       >
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="2" y="0" width="296" height="80" />
-          </clipPath>
-        </defs>
-        {[6, 40, 74].map((t) => (
+        {[0, 0.5, 1].map((rate) => (
           <path
-            key={t}
-            d={"M6 " + t + "H294"}
-            stroke="var(--line)"
-            strokeDasharray={t === 40 ? "4 3" : ""}
+            key={rate}
+            className="trend-grid"
+            d={`M${TREND_PAD} ${y(rate)}H${size.width - TREND_PAD}`}
+            strokeDasharray={rate === 0.5 ? "4 3" : ""}
           />
         ))}
-        <g clipPath={`url(#${clipId})`}>
-          {hoverPoint &&
-            hoverPoint.move >= viewFrom &&
-            hoverPoint.move <= viewTo && (
-              <path
-                className="hover-line"
-                d={"M" + x(hoverPoint.move) + " 4V76"}
-                stroke="var(--muted)"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-                opacity="0.55"
-              />
-            )}
-          {showNowLine && (
+        {hoverPoint &&
+          hoverPoint.move >= viewFrom &&
+          hoverPoint.move <= viewTo && (
             <path
-              className="now"
-              d={"M" + x(current) + " 2V78"}
-              stroke="var(--text)"
-              strokeWidth="1.2"
-              opacity="0.65"
+              className="hover-line"
+              d={`M${x(hoverPoint.move)} 0V${size.height}`}
+              strokeDasharray="2 2"
             />
           )}
-          {[true, false].map((black) => (
-            <g
-              key={String(black)}
-              stroke={black ? "var(--accent)" : "var(--muted)"}
-            >
-              <polyline
-                fill="none"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                points={curve
-                  .map(
-                    (p) => x(p.move) + "," + y(black ? p.black : 1 - p.black),
-                  )
-                  .join(" ")}
-              />
-              {activePoint &&
-                activePoint.move >= viewFrom &&
-                activePoint.move <= viewTo &&
-                !(black ? activeBlackMistake : activeWhiteMistake) && (
-                  <circle
-                    className="now-dot"
-                    cx={x(activePoint.move)}
-                    cy={y(black ? activePoint.black : 1 - activePoint.black)}
-                    r={3}
-                    strokeWidth="2"
-                    fill="var(--base)"
-                  />
-                )}
-            </g>
-          ))}
-          {visibleMarks.map((m) => {
-            const p = curve.find((v) => v.move === m.move);
-            if (!p) return null;
-            const cx = x(p.move);
-            const cy = y(m.color === 1 ? p.black : 1 - p.black);
-            const isCurrent = m.move === current;
-            const sd =
-              (m.scoreDelta > 0 ? "+" : "") + m.scoreDelta.toFixed(1) + " 目";
-            return (
-              <g
-                key={m.move}
-                className={"mistake-hit" + (isCurrent ? " is-current" : "")}
-                role="button"
-                aria-label={`跳至第 ${m.move} 手${gradeLabel(m.grade)}`}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  e.stopPropagation();
-                  select(m.move);
-                  pick?.(m.move);
-                }}
-                onMouseEnter={() => select(m.move)}
-              >
-                <title>
-                  {`第 ${m.move} 手 · ${m.color === 1 ? "黑" : "白"} ${gradeLabel(m.grade)} (${sd})`}
-                </title>
-                <circle className="hit-area" cx={cx} cy={cy} r={7} />
+        {showNowLine && (
+          <path className="now" d={`M${x(current)} 0V${size.height}`} />
+        )}
+        {[true, false].map((black) => (
+          <g key={String(black)} className={black ? "black" : "white"}>
+            <polyline
+              points={curve
+                .map((p) => x(p.move) + "," + y(black ? p.black : 1 - p.black))
+                .join(" ")}
+            />
+            {activePoint &&
+              activePoint.move >= viewFrom &&
+              activePoint.move <= viewTo &&
+              !(black ? activeBlackMistake : activeWhiteMistake) && (
                 <circle
-                  className={
-                    "mistake g" +
-                    m.grade +
-                    (isCurrent ? " current-mistake" : "")
-                  }
-                  cx={cx}
-                  cy={cy}
-                  r={isCurrent ? 4.6 : 3.4}
+                  className="now-dot"
+                  cx={x(activePoint.move)}
+                  cy={y(black ? activePoint.black : 1 - activePoint.black)}
+                  r={4}
                 />
-              </g>
-            );
-          })}
-        </g>
+              )}
+          </g>
+        ))}
+        {visibleMarks.map((m) => {
+          const p = curve.find((v) => v.move === m.move);
+          if (!p) return null;
+          const cx = x(p.move);
+          const cy = y(m.color === 1 ? p.black : 1 - p.black);
+          const isCurrent = m.move === current;
+          const sd =
+            (m.scoreDelta > 0 ? "+" : "") + m.scoreDelta.toFixed(1) + " 目";
+          return (
+            <g
+              key={m.move}
+              className={"mistake-hit" + (isCurrent ? " is-current" : "")}
+              role="button"
+              aria-label={`跳至第 ${m.move} 手${gradeLabel(m.grade)}`}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.stopPropagation();
+                select(m.move);
+                pick?.(m.move);
+              }}
+              onMouseEnter={() => select(m.move)}
+            >
+              <title>
+                {`第 ${m.move} 手 · ${m.color === 1 ? "黑" : "白"} ${gradeLabel(m.grade)} (${sd})`}
+              </title>
+              <circle className="hit-area" cx={cx} cy={cy} r={7} />
+              <circle
+                className={
+                  "mistake g" + m.grade + (isCurrent ? " current-mistake" : "")
+                }
+                cx={cx}
+                cy={cy}
+                r={isCurrent ? 4.6 : 3.4}
+              />
+            </g>
+          );
+        })}
       </svg>
       <div className="line">
         <span>第 {Math.round(viewFrom)} 手</span>
-        <span>綠線黑棋 · 灰線白棋</span>
+        <span className="trend-legend">
+          <i className="stone c1" />黑<i className="stone c2" />白
+        </span>
         <span>第 {Math.round(viewTo)} 手</span>
       </div>
     </div>

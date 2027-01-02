@@ -340,13 +340,60 @@ footer:has(.estimate) {
   font-size: 12px;
   color: var(--muted);
 }
+/* 底色取中間調，黑線與白線的對比都約 4.2:1，深淺主題共用 */
 .trend svg[role="img"] {
+  --black: #141619;
+  --white: #fff;
   width: 100%;
-  height: auto;
-  margin: 5px 0;
+  height: 120px;
+  margin: 6px 0;
   display: block;
+  background: #6f7f7b;
+  border-radius: 7px;
   cursor: crosshair;
   touch-action: none;
+}
+.trend-grid {
+  stroke: #ffffff3d;
+}
+.trend .hover-line {
+  stroke: #ffffffa6;
+}
+.trend .now {
+  stroke: #a6ecd5;
+  stroke-width: 1.5;
+}
+.trend polyline {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+.trend .black polyline {
+  stroke: var(--black);
+}
+.trend .white polyline {
+  stroke: var(--white);
+}
+.trend .black .now-dot {
+  fill: var(--black);
+  stroke: var(--white);
+}
+.trend .white .now-dot {
+  fill: var(--white);
+  stroke: var(--black);
+}
+.trend-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.trend-legend .stone {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 1px var(--muted);
+}
+.trend-legend .c2 {
+  margin-left: 8px;
 }
 .trend .mistake-hit {
   cursor: pointer;
@@ -355,12 +402,9 @@ footer:has(.estimate) {
   fill: transparent;
   stroke: none;
 }
-.trend .mistake-hit:hover .mistake {
-  stroke: var(--text);
-  stroke-width: 1.5;
-}
+.trend .mistake-hit:hover .mistake,
 .trend .mistake.current-mistake {
-  stroke: var(--text);
+  stroke: var(--white);
   stroke-width: 1.8;
 }
 .trend {
@@ -436,7 +480,7 @@ footer:has(.estimate) {
     margin: 8px 0;
   }
   .trend svg[role="img"] {
-    max-height: 63px;
+    height: 72px;
   }
   .inspector button.suggestion {
     min-height: 29px;
@@ -458,7 +502,7 @@ footer:has(.estimate) {
     padding: 10px 12px;
   }
   .trend svg[role="img"] {
-    max-height: 70px;
+    height: 96px;
   }
   .inspector button.suggestion {
     min-height: 32px;
@@ -501,7 +545,7 @@ footer:has(.estimate) {
   }
 }
 .trend .mistake {
-  stroke: var(--panel);
+  stroke: var(--black);
   stroke-width: 1.2;
 }
 .mistake.g3 {
