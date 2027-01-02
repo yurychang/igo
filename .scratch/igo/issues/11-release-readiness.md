@@ -35,6 +35,8 @@ Blocked by: 08, 09
 
 [v0.12.2](https://github.com/yurychang/igo/releases/tag/v0.12.2) 依使用者授權由提交 `f21212b` 推送標籤，經 [Release Windows](https://github.com/yurychang/igo/actions/runs/53329730479) 發布為 Latest。未簽章 Windows x64 安裝檔為 307,875,819 位元組，SHA-256 為 `88A4AE846857613261B0818E78BB1A23645894AAC37EDFDE0AC187A9B9B42C95`。59 項單元與整合測試通過、1 項效能基準於 CI 略過，17 項打包版桌面測試通過。匿名下載安裝檔比對 SHA-256 相符。未做安裝與跨版本升級。
 
+[v0.13.0](https://github.com/yurychang/igo/releases/tag/v0.13.0) 依使用者授權由提交 `ca7eacf` 推送標籤，經 [Release Windows](https://github.com/yurychang/igo/actions/runs/53350190572) 發布為 Latest，再由本機 Mac 以 `release.mjs publish` 補上首個 macOS 安裝檔。未簽章 Windows x64 安裝檔為 307,877,383 位元組，SHA-256 為 `79E66D55A2D8068F1BC05F9E3EEB938AB05FB89F1758D37C89B5EDB2C9B59B87`。未公證 macOS arm64 DMG 為 317,227,609 位元組，SHA-256 為 `46453BE2AB94E3FAA115C86E57D0C2DA0B05F1D1729318D2A0900E66615C49D5`。兩個平台各通過 61 項單元與整合測試 (各略過 1 項) 與 17 項打包版桌面測試。匿名下載五項附件，SHA-256 均與 GitHub digest 相符。未做 Windows 安裝與跨版本升級，也未驗證 macOS 下載後首次開啟的放行步驟。
+
 待驗收項目仍包含完整第三方與模型條款審查、安裝及跨版本升級測試。
 
 [返回任務索引](../map.md)

@@ -27,6 +27,8 @@ Blocked by: none
 - App 補上 Electron 與 Chromium 授權檔，Windows 由打包工具自動附上，macOS 原本缺少。
 - 引擎原始碼改以 `curl` 下載。Node 的 `fetch` 會帶 `Sec-Fetch-Mode: cors`，GitLab 在 CDN 沒有快取時以 406 拒絕。
 
+發布驗證 (v0.13.0，2027-01-03): 本機 61 項單元與整合測試 (略過 1 項 Windows 限定) 及 17 項打包版桌面測試通過。匿名下載 DMG 後，SHA-256、簽章、版本與授權檔核對相符。紀錄見[任務 11](11-release-readiness.md)。
+
 未包含: Intel Mac、Apple 開發者簽章與公證、自動更新。
 
 ## Comments
