@@ -33,6 +33,8 @@ Blocked by: 08, 09
 
 [v0.12.1](https://github.com/yurychang/igo/releases/tag/v0.12.1) 依使用者授權由提交 `6ed78e5` 以本機 `release:win --publish --bump patch --skip-e2e` 發布為 Latest。未簽章 Windows x64 安裝檔為 307,875,537 位元組，SHA-256 為 `6425257C3ADA8C77A81D14ADAEBBE9D494AF8473C908B68A8B2246742E73AA01`。60 項單元與整合測試通過，遠端附件的大小與 SHA-256 核對一致。本機依使用者要求略過打包版桌面測試; 先前一次嘗試中有擷取畫面逾時 (時好時壞，原因未查明)。推送標籤後的 [GitHub Actions 執行](https://github.com/yurychang/igo/actions/runs/52955496829)通過，含 17 項打包版桌面測試。未做匿名下載校驗、安裝與跨版本升級。
 
+[v0.12.2](https://github.com/yurychang/igo/releases/tag/v0.12.2) 依使用者授權由提交 `f21212b` 推送標籤，經 [Release Windows](https://github.com/yurychang/igo/actions/runs/53329730479) 發布為 Latest。未簽章 Windows x64 安裝檔為 307,875,819 位元組，SHA-256 為 `88A4AE846857613261B0818E78BB1A23645894AAC37EDFDE0AC187A9B9B42C95`。59 項單元與整合測試通過、1 項效能基準於 CI 略過，17 項打包版桌面測試通過。匿名下載安裝檔比對 SHA-256 相符。未做安裝與跨版本升級。
+
 待驗收項目仍包含完整第三方與模型條款審查、安裝及跨版本升級測試。
 
 [返回任務索引](../map.md)
