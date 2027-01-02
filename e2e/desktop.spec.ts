@@ -1,5 +1,8 @@
 import { test, expect, _electron, type Locator } from "@playwright/test";
 
+const mac = process.platform === "darwin";
+const gpuName = mac ? "Metal" : "OpenCL";
+
 async function expectStableWidth(panel: Locator) {
   const [hidden, visible] = await panel.evaluate((el) => {
     const previous = el.style.overflowY;
@@ -865,8 +868,8 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
   // 首次載入人類棋風模型時，可能還要調校另一組 OpenCL 參數。
   test.setTimeout(gpu ? 1050000 : 150000);
   const mode = gpu ? "gpu" : "cpu";
-  const label = gpu ? "OpenCL" : "CPU";
-  if (gpu)
+  const label = gpu ? gpuName : "CPU";
+  if (gpu && !mac)
     cpSync(
       ".tools/opencltuning",
       info.outputPath("profile", "katago", "opencltuning"),
@@ -941,7 +944,7 @@ test("全域引擎、停止復盤與即時分析恢復", async ({}, info) => {
       await click("開始對弈");
       await click("虛手");
       await click("虛手");
-      await expect(w.getByText(/AI 建議/)).toContainText("OpenCL", {
+      await expect(w.getByText(/AI 建議/)).toContainText(gpuName, {
         timeout: 45000,
       });
     }
@@ -1023,6 +1026,13 @@ test("軟體更新可停用並記住偏好，手動檢查公開發行來源", as
     await w.getByTitle("棋盤設定").click();
     const toggle = w.getByLabel("自動檢查並下載更新");
     await expect(toggle).toBeChecked();
+    if (mac) {
+      await expect(toggle).toBeDisabled();
+      await expect(w.locator(".software-update")).toContainText(
+        "目前僅支援 Windows x64 更新",
+      );
+      return;
+    }
     if (process.env.IGO_TEST_RELEASES === "1" && process.env.IGO_EXE) {
       await expect(w.locator(".software-update")).toContainText(
         /尚無正式版本|已是最新版本|準備安裝|下載中/,

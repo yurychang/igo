@@ -27,4 +27,4 @@
 - 安裝程式未簽章。
 - 已驗證 Windows 11 x64 本機安裝，以及安裝版的雙人對弈和 KataGo 實戰。
 - 尚未驗證 Windows 10 安裝、跨版本自動更新與重啟、手動升級、解除安裝、重裝及資料保留。進度見[系統驗收](../.scratch/igo/issues/09-installation-testing.md)。
-- 目前交付 Windows x64。macOS 所需的原生引擎和發布流程尚未完成。
+- 正式發布只有 Windows x64。macOS 需在 Apple 晶片的 Mac 自行建置，不支援 Intel Mac，也沒有公證、自動更新與 CI 發布流程。進度見[任務 10](../.scratch/igo/issues/10-macos-support.md)。

@@ -4,7 +4,7 @@
 
 ## 資料位置
 
-安裝版和 `win-unpacked` 打包版使用 `%APPDATA%\igo-desktop`。在檔案總管的網址列貼上即可開啟。
+Windows 安裝版和 `win-unpacked` 打包版使用 `%APPDATA%\igo-desktop`。在檔案總管的網址列貼上即可開啟。macOS 使用 `~/Library/Application Support/igo-desktop`，在 Finder 按 ⇧⌘G 貼上即可開啟。
 
 | 路徑 | 內容 |
 | --- | --- |
@@ -29,12 +29,18 @@ $target = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "iGo-backup-$(
 Copy-Item -Recurse -LiteralPath "$env:APPDATA\igo-desktop" -Destination $target
 ```
 
+macOS 在「終端機」執行:
+
+```sh
+cp -R "$HOME/Library/Application Support/igo-desktop" "$HOME/Documents/iGo-backup-$(date +%Y%m%d-%H%M%S)"
+```
+
 三個 `igo.sqlite` 檔案要一起保存，只複製主檔可能遺失最近的棋局。
 
 ## 復原
 
 1. 關閉 iGo。
-2. 將現有的 `%APPDATA%\igo-desktop` 改名保留。
+2. 將現有的資料夾 (Windows 為 `%APPDATA%\igo-desktop`) 改名保留。
 3. 把備份資料夾複製回原位置並命名為 `igo-desktop`。
 4. 開啟 iGo，在棋譜庫核對棋局和可續弈紀錄。
 

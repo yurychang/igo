@@ -1,4 +1,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("platform", process.platform);
 contextBridge.exposeInMainWorld("matchStudy", {
   open: (sgf) => ipcRenderer.send("study:open", sgf),
 });

@@ -204,6 +204,7 @@ import { Panel, Details } from "./Research";
 import { useResearch, finished } from "./useResearch";
 import { marks, matchRecord } from "./study";
 import { MatchStudy } from "./MatchStudy";
+import { gpuName, mac, shortcut } from "./platform";
 import { useAnalysis } from "./useAnalysis";
 import { AnalysisPanel, AnalysisSettings } from "./AnalysisPanel";
 import { countdownBeep, stoneSound } from "./sound";
@@ -247,7 +248,7 @@ function App() {
   useEffect(() => {
     const labels = {
       init: "GPU 初始化中…",
-      ready: "GPU 初始化完成（OpenCL）",
+      ready: `GPU 初始化完成（${gpuName}）`,
       failed: "GPU 不可用，已改用 CPU",
     } as const;
     return window.gpu?.subscribe((state) => {
@@ -396,7 +397,7 @@ function App() {
     </div>
   );
   return (
-    <div className={light ? "shell light" : "shell"}>
+    <div className={"shell" + (light ? " light" : "") + (mac ? " mac" : "")}>
       <header className="titlebar">
         <div className="titlebar-brand">
           <img className="brand-icon" src={logo} alt="" />
@@ -414,33 +415,35 @@ function App() {
           </span>
         </div>
         <div className="grow" />
-        <div className="win-controls">
-          <button
-            type="button"
-            aria-label="最小化"
-            title="最小化"
-            onClick={() => window.win?.minimize()}
-          >
-            <Minus />
-          </button>
-          <button
-            type="button"
-            aria-label={maximized ? "還原" : "最大化"}
-            title={maximized ? "還原" : "最大化"}
-            onClick={() => window.win?.maximize()}
-          >
-            {maximized ? <Copy /> : <Square />}
-          </button>
-          <button
-            type="button"
-            className="win-close"
-            aria-label="關閉視窗"
-            title="關閉視窗"
-            onClick={() => window.win?.close()}
-          >
-            <X />
-          </button>
-        </div>
+        {!mac && (
+          <div className="win-controls">
+            <button
+              type="button"
+              aria-label="最小化"
+              title="最小化"
+              onClick={() => window.win?.minimize()}
+            >
+              <Minus />
+            </button>
+            <button
+              type="button"
+              aria-label={maximized ? "還原" : "最大化"}
+              title={maximized ? "還原" : "最大化"}
+              onClick={() => window.win?.maximize()}
+            >
+              {maximized ? <Copy /> : <Square />}
+            </button>
+            <button
+              type="button"
+              className="win-close"
+              aria-label="關閉視窗"
+              title="關閉視窗"
+              onClick={() => window.win?.close()}
+            >
+              <X />
+            </button>
+          </div>
+        )}
       </header>
       <main>
         <nav className="rail" aria-label="主工具列">
@@ -504,18 +507,18 @@ function App() {
               <CloudDownload />
             </button>
             <button
-              title="開啟棋譜 (Ctrl+O)"
+              title={`開啟棋譜 (${shortcut("O")})`}
               aria-label="開啟棋譜"
-              aria-keyshortcuts="Control+O"
+              aria-keyshortcuts={`${mac ? "Meta" : "Control"}+O`}
               disabled={r.busy}
               onClick={() => r.open()}
             >
               <FolderOpen />
             </button>
             <button
-              title="儲存棋譜 (Ctrl+S)"
+              title={`儲存棋譜 (${shortcut("S")})`}
               aria-label="儲存棋譜"
-              aria-keyshortcuts="Control+S"
+              aria-keyshortcuts={`${mac ? "Meta" : "Control"}+S`}
               className={s && r.dirty ? "unsaved" : ""}
               disabled={r.busy}
               onClick={() => r.save()}
@@ -524,7 +527,7 @@ function App() {
             </button>
             {s && (
               <button
-                title="另存新檔 (Ctrl+Shift+S)"
+                title={`另存新檔 (${shortcut("S", true)})`}
                 aria-label="另存新檔"
                 disabled={r.busy}
                 onClick={() => r.save(true)}
@@ -1003,7 +1006,14 @@ function App() {
                 <div key={name}>
                   {name}
                   <kbd>
-                    {["Ctrl + O", "Ctrl + S", "Ctrl + Shift + S", "← / →"][i]}
+                    {
+                      [
+                        shortcut("O"),
+                        shortcut("S"),
+                        shortcut("S", true),
+                        "← / →",
+                      ][i]
+                    }
                   </kbd>
                 </div>
               ),

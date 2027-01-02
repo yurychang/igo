@@ -15,7 +15,7 @@
 | 07 | 6 | [介面、效能和 Windows 打包](issues/07-windows-packaging.md#answer) | resolved | none |
 | 08 | 7 提案 | [全專案品質審查](issues/08-quality-review.md) | open | none |
 | 09 | 發布驗收 | [Windows 安裝與升級驗證（已驗證 Windows 11 本機安裝）](issues/09-installation-testing.md) | open | none |
-| 10 | 未排程 | [macOS 移植評估](issues/10-macos-support.md) | open | none |
+| 10 | 未發布 | [macOS 支援](issues/10-macos-support.md#answer) | resolved | none |
 | 11 | 發布追蹤 | [授權、簽章和發布決策（v0.9.0 已發布）](issues/11-release-readiness.md) | open | 08, 09 |
 | 12 | 6.1 | [文件與狀態整理](issues/12-documentation.md#answer) | resolved | none |
 | 13 | 0.6.1 | [Windows 自動更新](issues/13-auto-update.md#answer) | resolved | none |

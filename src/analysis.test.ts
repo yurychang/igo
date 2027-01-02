@@ -58,7 +58,8 @@ test("固定黑方視角，白先候選轉為白方勝率與目差，順序以�
 });
 import { Analyzer } from "../analyzer";
 import { resolve } from "node:path";
-test.runIf(process.platform === "win32")(
+const hasEngines = ["win32", "darwin"].includes(process.platform);
+test.runIf(hasEngines)(
   "真實引擎串流可中止並換局，候選與地盤只對應新局面",
   async () => {
     const engine = new Analyzer(resolve("engines"), process.cwd());
@@ -189,7 +190,7 @@ function deadCornerEndgame() {
   });
   return end;
 }
-test.runIf(process.platform === "win32")(
+test.runIf(hasEngines)(
   "常駐引擎下形勢判斷與終局點目可正確回傳地盤並判定死子",
   async () => {
     const engine = new Analyzer(resolve("engines"), process.cwd());
@@ -216,7 +217,7 @@ test.runIf(process.platform === "win32")(
   40000,
 );
 test.runIf(
-  process.platform === "win32" &&
+  hasEngines &&
     (!process.env.CI || process.env.IGO_TEST_PERF === "1"),
 )(
   "本機常駐引擎下形勢判斷與終局點目於 1 秒內完成",

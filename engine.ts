@@ -5,7 +5,16 @@ import { createInterface } from "node:readline";
 import type { Query, Settings } from "./src/ai.js";
 
 export type Paths = { model?: string; executable?: string };
-type Backend = "CPU" | "OpenCL" | "自訂";
+type Backend = "CPU" | "OpenCL" | "Metal" | "自訂";
+// macOS 使用 Metal 引擎，無需像 OpenCL 先調校
+export const gpuBackend = process.platform === "darwin" ? "Metal" : "OpenCL";
+export function engineFile(root: string, type: "cpu" | "gpu") {
+  return join(
+    root,
+    type === "cpu" ? "eigen" : gpuBackend.toLowerCase(),
+    process.platform === "win32" ? "katago.exe" : "katago",
+  );
+}
 type Pending = {
   resolve: (v: string) => void;
   reject: (e: Error) => void;
@@ -168,7 +177,7 @@ export class KataGo {
   }
   private prepare(settings: Settings, paths: Paths) {
     const args = argsFor(this.root, settings, paths);
-    // 自動與 GPU 共用同一個 OpenCL 程序，只有等待策略不同。
+    // 自動與 GPU 共用同一個 GPU 程序，只有等待策略不同。
     const key = JSON.stringify([
       args,
       settings.backend === "gpu" ? "auto" : settings.backend,
@@ -187,16 +196,12 @@ export class KataGo {
         const exe =
           backend === "自訂"
             ? paths.executable
-            : join(
-                this.root,
-                backend === "CPU" ? "eigen" : "opencl",
-                "katago.exe",
-              );
+            : engineFile(this.root, backend === "CPU" ? "cpu" : "gpu");
         if (!exe || !existsSync(exe))
           throw Error("找不到 " + backend + " 引擎，請檢查設定");
         client = new Client(exe, args, this.cwd, backend);
         this.clients.set(backend, client);
-        if (backend === "OpenCL") {
+        if (backend === gpuBackend) {
           this.onGpu?.("init");
           const current = client;
           current.ready.then(
@@ -221,7 +226,7 @@ export class KataGo {
     try {
       const { get } = this.prepare(settings, paths);
       this.failed = "";
-      get("OpenCL");
+      get(gpuBackend);
     } catch (error) {
       this.failed = (error as Error).message;
       this.onGpu?.("failed");
@@ -248,7 +253,7 @@ export class KataGo {
       if (settings.backend === "custom") return await run(get("自訂"));
       if (settings.backend !== "cpu" && !this.failed) {
         try {
-          const gpu = get("OpenCL");
+          const gpu = get(gpuBackend);
           if (settings.backend === "gpu" || gpu.initialized) {
             const result = await run(gpu);
             this.clients.get("CPU")?.close();

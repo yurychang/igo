@@ -1,9 +1,10 @@
 import { test, expect } from "vitest";
-import { KataGo } from "../engine";
+import { KataGo, engineFile, gpuBackend } from "../engine";
 import { start, play } from "./game";
 import { requestFor, reply, defaultAI } from "./ai";
-import { resolve } from "node:path";
-test.runIf(process.platform === "win32")(
+import { dirname, resolve } from "node:path";
+const hasEngines = ["win32", "darwin"].includes(process.platform);
+test.runIf(hasEngines)(
   "實際 CPU 進程可切換棋盤、處理讓子，並拒絕失效模型",
   async () => {
     const engine = new KataGo(resolve("engines"), process.cwd());
@@ -33,7 +34,7 @@ test.runIf(process.platform === "win32")(
   },
   40000,
 );
-test.runIf(process.platform === "win32")(
+test.runIf(hasEngines)(
   "取消舊請求後可以在同一局面重新啟動人類棋風對弈",
   async () => {
     const engine = new KataGo(resolve("engines"), process.cwd());
@@ -59,7 +60,7 @@ test.runIf(process.platform === "win32")(
 import { Analyzer } from "../analyzer";
 import { queryFor } from "./analysis";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
-test.runIf(process.platform === "win32")(
+test.runIf(hasEngines)(
   "開局沿用已預熱的對弈程序，重複預熱和換色不會重新載入",
   async () => {
     // 用內建 CPU 執行檔驗證 GTP 程序生命週期，讓無 GPU 的 CI 也能執行。
@@ -67,7 +68,7 @@ test.runIf(process.platform === "win32")(
     const notices: string[] = [];
     const engine = new KataGo(dir, dir, (state) => notices.push(state));
     try {
-      cpSync(resolve("engines/eigen"), resolve(dir, "opencl"), {
+      cpSync(resolve("engines/eigen"), dirname(engineFile(dir, "gpu")), {
         recursive: true,
       });
       cpSync(resolve("engines/igo.cfg"), resolve(dir, "igo.cfg"));
@@ -81,7 +82,7 @@ test.runIf(process.platform === "win32")(
         { ...settings, color: 1 },
         paths,
       );
-      expect(result.backend).toBe("OpenCL");
+      expect(result.backend).toBe(gpuBackend);
       expect(notices).toEqual(["init", "ready"]);
     } finally {
       engine.stop();
@@ -90,8 +91,8 @@ test.runIf(process.platform === "win32")(
   },
   40000,
 );
-test.runIf(process.platform === "win32").each(["auto", "gpu"] as const)(
-  "%s在缺少 OpenCL 時改用 CPU 完成應手及分析",
+test.runIf(hasEngines).each(["auto", "gpu"] as const)(
+  "%s在缺少 GPU 引擎時改用 CPU 完成應手及分析",
   async (backend) => {
     const dir = mkdtempSync(resolve("test-results-gtp-"));
     const engine = new KataGo(dir, dir);

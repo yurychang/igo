@@ -5,6 +5,7 @@ import { defaultAI, requestFor, reply, type Settings, type Query } from "./ai";
 import type { Paths, KataGo } from "../engine";
 import { useMatch, type Config } from "./store";
 import { forgetAnalysis } from "./useAnalysis";
+import { gpuName, mac } from "./platform";
 
 declare global {
   interface Window {
@@ -170,12 +171,12 @@ export function EngineOptions({
           }
         >
           <option value="auto">自動 · 優先 GPU</option>
-          <option value="gpu">GPU · OpenCL</option>
+          <option value="gpu">GPU · {gpuName}</option>
           <option value="cpu">CPU</option>
           <option value="custom">自訂引擎</option>
         </select>
       </label>
-      {ai.backend === "gpu" && <p>首次 OpenCL 調校可能需要數分鐘。</p>}
+      {ai.backend === "gpu" && !mac && <p>首次 OpenCL 調校可能需要數分鐘。</p>}
       <details open={ai.backend === "custom" || !!paths.model}>
         <summary>自訂檔案 · 立即套用</summary>
         {(["executable", "model"] as const).map((key) => (
@@ -269,7 +270,7 @@ export function OpponentStatus({
     ai = config.ai!;
   const backend =
     state.status ||
-    { auto: "自動", cpu: "CPU", gpu: "OpenCL", custom: "自訂" }[ai.backend];
+    { auto: "自動", cpu: "CPU", gpu: gpuName, custom: "自訂" }[ai.backend];
   return (
     <section className="bot">
       <div>
@@ -286,7 +287,7 @@ export function OpponentStatus({
           思考中…
           {!state.status &&
             ai.backend !== "cpu" &&
-            " 首次 GPU 調校可能需要數分鐘。"}
+            (mac ? " GPU 初始化中。" : " 首次 GPU 調校可能需要數分鐘。")}
         </p>
       ) : (
         state.note && <p>{state.note}</p>

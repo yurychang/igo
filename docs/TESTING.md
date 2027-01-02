@@ -2,12 +2,12 @@
 
 ## 選擇檢查
 
-先依 [README](../README.md) 準備 Windows x64、相依套件與引擎。在專案根目錄執行。
+先依 [README](../README.md) 準備 Windows x64 或 Apple 晶片的 Mac、相依套件與引擎。在專案根目錄執行。
 
 | 變更 | 指令與通過條件 |
 | --- | --- |
 | 文字與追蹤文件 | 核對相對連結、任務索引與欄位、版本和證據。執行 `git diff --check`，提交前再檢查暫存區。 |
-| 棋規、SGF、時鐘、SQLite、AI | `pnpm test`。檢查 Windows 限定的真實引擎案例有執行且通過。 |
+| 棋規、SGF、時鐘、SQLite、AI | `pnpm test`。檢查真實引擎案例 (Windows 與 macOS) 有執行且通過。 |
 | React、Electron、IPC | `pnpm build` 檢查型別與建置，再以 `pnpm test:e2e` 操作隔離的桌面設定檔。 |
 | Windows 發行內容 | 依[發布流程](RELEASE.md)重建後，用該版本執行下列測試。 |
 
@@ -30,6 +30,15 @@ pnpm exec playwright test
 ```
 
 有相符的本機 GPU 調校資料時，確認 `.tools/opencltuning` 可用，再於同一視窗設定 `$env:IGO_TEST_GPU = '1'` 並重跑。檢查復盤、停止後恢復分析及死子判定顯示 OpenCL。結束後關閉測試用 PowerShell，避免後續開發測試沿用舊程式。
+
+macOS 以 `pnpm package:mac` 打包後執行:
+
+```sh
+version=$(node -p "require('./package.json').version")
+IGO_EXE="$PWD/release/mac/$version/mac-arm64/iGo 圍棋.app/Contents/MacOS/iGo 圍棋" pnpm exec playwright test
+```
+
+加上 `IGO_TEST_GPU=1` 會改以 Metal 驗證復盤與死子判定，不需要調校資料。
 
 ## 更新驗證
 

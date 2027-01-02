@@ -9,6 +9,7 @@ release/
 # Downloaded KataGo assets (see engines/SOURCES.md)
 /engines/eigen/
 /engines/opencl/
+/engines/metal/
 /engines/*.bin.gz
 /opencltuning/
 *.sqlite

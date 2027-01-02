@@ -3,9 +3,11 @@ import { createReadStream, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.argv[2] ?? "engines";
+const mac = process.platform === "darwin";
 for (const file of [
-  "eigen/katago.exe",
-  "opencl/katago.exe",
+  ...(mac
+    ? ["eigen/katago", "metal/katago"]
+    : ["eigen/katago.exe", "opencl/katago.exe"]),
   "analysis.cfg",
   "igo.cfg",
   "LICENSE.txt",

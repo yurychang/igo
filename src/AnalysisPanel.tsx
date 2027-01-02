@@ -13,6 +13,7 @@ import type { Game } from "./game";
 import type { Candidate } from "./analysis";
 import type { Research } from "./useResearch";
 import { useRightDrag } from "./useRightDrag";
+import { gpuName } from "./platform";
 import "./analysis.css";
 import { ReviewSection, ReviewSettings, type Review } from "./ReviewPanel";
 
@@ -410,7 +411,7 @@ export function AnalysisSettings({
           >
             <option value="auto">自動運算</option>
             <option value="cpu">CPU</option>
-            <option value="gpu">GPU · OpenCL</option>
+            <option value="gpu">GPU · {gpuName}</option>
             <option value="custom">自訂引擎</option>
           </select>
         </label>

@@ -22,6 +22,7 @@ import {
   formatSha256File,
   installerNameFor,
   parseEngineSources,
+  parseMacEngineSources,
   validateVersionAndTag,
   verifyPublishedRelease,
 } from "../scripts/release-lib.mjs";
@@ -87,6 +88,22 @@ describe("release-lib", () => {
       kind: "file",
       url: "https://github.com/lightvector/KataGo/releases/download/v1.15.0/b18c384nbt-humanv0.bin.gz",
     });
+  });
+
+  test("解析 macOS 建置來源，且與 Windows 使用相同的 KataGo 版本", () => {
+    const markdown = readFileSync(
+      resolve(REPO_ROOT, "engines", "SOURCES.md"),
+      "utf8",
+    );
+    const sources = parseMacEngineSources(markdown);
+    const windows = parseEngineSources(markdown).find(
+      (i) => i.path === "eigen",
+    )!;
+    const version = windows.url.match(/download\/(v[\d.]+)\//)![1];
+    expect(sources.katago.url).toContain(`/tags/${version}.tar.gz`);
+    expect(() =>
+      parseMacEngineSources(markdown.replace("| protobuf |", "| other |")),
+    ).toThrow(/protobuf/);
   });
 
   test("從實際 CHANGELOG.md 擷取當前版本變更紀錄", () => {

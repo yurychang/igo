@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
-import type { Paths } from "./engine.js";
+import { engineFile, gpuBackend, type Paths } from "./engine.js";
 import type { AnalysisQuery, Packet } from "./src/analysis.js";
 export type Job = {
   id: string;
@@ -31,8 +31,12 @@ type Worker = {
 };
 export type GpuNotice = "init" | "ready" | "failed";
 function overrideFor(label: string) {
+  // Metal 首次遇到每種批次大小都要編譯，限制上限可避免剛啟動時停頓
   if (label === "gpu")
-    return "numSearchThreadsPerAnalysisThread=16,nnMaxBatchSize=32";
+    return (
+      "numSearchThreadsPerAnalysisThread=16,nnMaxBatchSize=" +
+      (gpuBackend === "Metal" ? 8 : 32)
+    );
   if (label === "cpu") {
     const threads = Math.max(2, Math.min(12, availableParallelism()));
     return `numSearchThreadsPerAnalysisThread=${threads},numEigenThreadsPerModel=${threads},nnMaxBatchSize=${threads}`;
@@ -142,7 +146,7 @@ export class Analyzer {
     const exe =
       label === "custom"
         ? this.paths.executable
-        : join(this.root, label === "gpu" ? "opencl" : "eigen", "katago.exe");
+        : engineFile(this.root, label === "gpu" ? "gpu" : "cpu");
     if (!exe) throw Error("尚未指定自訂引擎");
     const args = [
       "analysis",
@@ -182,13 +186,17 @@ export class Analyzer {
       this.close();
     this.paths = paths;
   }
+  private tuned() {
+    return (
+      gpuBackend === "Metal" || existsSync(join(this.cwd, "opencltuning"))
+    );
+  }
   warm(backend: "auto" | "cpu" | "gpu", paths: Paths) {
     this.syncPaths(paths);
-    const tuned = existsSync(join(this.cwd, "opencltuning"));
     const target =
       backend === "cpu"
         ? "cpu"
-        : !this.gpuError && tuned
+        : !this.gpuError && this.tuned()
           ? "gpu"
           : backend === "auto"
             ? "cpu"
@@ -225,7 +233,7 @@ export class Analyzer {
     a.worker = w;
     const status =
       label === "gpu"
-        ? "OpenCL"
+        ? gpuBackend
         : label === "custom"
           ? "自訂"
           : job.backend !== "cpu"
@@ -309,7 +317,7 @@ export class Analyzer {
     const warming = gpu?.ready === false && !!cpu;
     if (warming) return this.submit("cpu");
     if (job.maxTime !== undefined && cpu?.ready) {
-      if (!gpu && existsSync(join(this.cwd, "opencltuning"))) {
+      if (!gpu && this.tuned()) {
         try {
           this.launch("gpu", true);
         } catch {

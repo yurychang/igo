@@ -39,6 +39,9 @@ export function validateVersionAndTag(
   version: string,
   tag?: string,
 ): { version: string; tag: string };
+export function parseMacEngineSources(
+  markdown: string,
+): Record<string, { url: string; sha256: string }>;
 export function parseEngineSources(markdown: string): EngineSourceItem[];
 export function extractChangelogSection(
   markdown: string,

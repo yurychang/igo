@@ -2,6 +2,10 @@
 
 版本依交付紀錄整理。Git 從 v0.5.1 開始。
 
+## 未發布
+
+- 可在 Apple 晶片的 Mac (macOS 13 以上) 建置與執行。KataGo 使用 Metal 或 CPU，介面採用系統視窗按鈕、選單與 ⌘ 快速鍵。尚無正式安裝檔與自動更新。
+
 ## [v0.12.2](https://github.com/yurychang/igo/releases/tag/v0.12.2) · Windows x64 正式發布
 
 - 安裝精靈完成頁新增預設勾選的啟動選項，手動安裝或免安裝版更新後可直接開啟 iGo。

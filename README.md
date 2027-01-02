@@ -15,6 +15,23 @@ iGo v0.12.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 ![Windows 對局畫面](docs/desktop-preview.png)
 
+## macOS (Apple 晶片)
+
+目前沒有發布 macOS 安裝檔，需在 Apple 晶片的 Mac (macOS 13 以上) 自行建置。先安裝 Node.js 24、pnpm 12 與 Xcode Command Line Tools (`xcode-select --install`)，再於專案目錄執行:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm engines:fetch
+pnpm package:mac
+```
+
+`pnpm engines:fetch` 會下載模型，並從原始碼編譯 KataGo 的 CPU 與 Metal (GPU) 引擎，只需執行一次。完成後開啟 `release/mac/<版本>/iGo-<版本>-arm64.dmg`，把 iGo 拖進「應用程式」。只想直接執行可用 `pnpm start`。
+
+- GPU 使用 Metal，不需要 Windows 版的 OpenCL 調校。下文提到 OpenCL 之處，macOS 為 Metal。
+- 快速鍵的 Ctrl 改為 ⌘。關閉視窗後程式仍在 Dock，按 ⌘Q 結束。
+- 不支援自動更新。程式只有臨時簽章，未經 Apple 公證，傳到其他 Mac 會被 Gatekeeper 阻擋。
+- 棋譜庫位於 `~/Library/Application Support/igo-desktop/igo.sqlite`。
+
 ## 自動更新
 
 舊版請先手動安裝 v0.6.2。Windows x64 打包版預設於啟動 15 秒後、之後每 6 小時向 [GitHub Releases](https://github.com/yurychang/igo/releases) 檢查最新正式版。程式直接以 HTTPS 查詢，無需安裝 Git、GitHub CLI 或登入 GitHub。
@@ -106,15 +123,16 @@ iGo v0.12.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 首次從 Git 複製專案後，可執行 `pnpm engines:fetch` 自動依 [KataGo 資源清單](engines/SOURCES.md) 下載、核對 SHA-256 並解壓至 `engines/eigen/`、`engines/opencl/`、`engines/model.bin.gz` 與 `engines/human.bin.gz` (亦可手動下載並核對後放置於相同路徑)。
 
-於 Windows x64 使用 Node.js 24、pnpm 12 (版本固定於 `package.json` 的 `packageManager`，全域為 pnpm 9.15 以上時會在專案內自動切換)。執行 `pnpm install --frozen-lockfile` 後，使用以下指令。
+於 Windows x64 或 Apple 晶片的 Mac 使用 Node.js 24、pnpm 12 (版本固定於 `package.json` 的 `packageManager`，全域為 pnpm 9.15 以上時會在專案內自動切換)。執行 `pnpm install --frozen-lockfile` 後，使用以下指令。
 
 | 指令 | 用途 |
 | --- | --- |
-| `pnpm engines:fetch` | 依 [SOURCES.md](engines/SOURCES.md) 自動下載並驗證 KataGo 引擎與模型 |
+| `pnpm engines:fetch` | 依 [SOURCES.md](engines/SOURCES.md) 自動下載並驗證 KataGo 引擎與模型，macOS 則從原始碼編譯引擎 |
 | `pnpm start` | 建置並啟動桌面版 |
 | `pnpm test` | 以 Vitest 檢查對局核心、SQLite 與 KataGo 備援 |
 | `pnpm test:e2e` | 建置並用 Playwright 操作獨立設定檔的 Electron 視窗 |
 | `pnpm package:win` | 驗證引擎與模型、建置前端與主程序，以 electron-builder 產生 NSIS 安裝程式和免安裝資料夾。首次打包需下載工具，未設定簽章憑證時產生未簽章版本。 |
+| `pnpm package:mac` | 在 Apple 晶片的 Mac 驗證資源、建置並產生 DMG 與 `iGo 圍棋.app` |
 | `pnpm release:win` | 本機執行完整發布前驗證 (下載檢查、單元測試、打包、引擎複驗、產生校驗與第三方聲明、打包版 E2E) |
 | `pnpm preview:win` | 在 Windows 產生本機預覽資料夾，重建前先關閉預覽版 |
 

@@ -59,7 +59,31 @@ export function replaceVersion(text, from, to) {
   return text.replace(new RegExp(`(?<![\\d.])${escaped}(?!\\.?\\d)`, "g"), to);
 }
 
+const MAC_SOURCES_HEADING = /^## macOS arm64 建置來源[ \t]*\r?$/m;
+
+export function parseMacEngineSources(markdown) {
+  const section = markdown.split(MAC_SOURCES_HEADING)[1];
+  if (!section) throw Error("engines/SOURCES.md 缺少 macOS 建置來源");
+  const sources = {};
+  for (const [, name, url, sha256] of section.matchAll(
+    /^\| (\S+) \| (https:\/\/\S+) \| ([a-f0-9]{64}) \|/gm,
+  ))
+    sources[name] = { url, sha256 };
+  for (const name of [
+    "katago",
+    "eigen",
+    "abseil",
+    "protobuf",
+    "pkgconf",
+    "cmake",
+    "ninja",
+  ])
+    if (!sources[name]) throw Error(`engines/SOURCES.md 缺少必要項目: ${name}`);
+  return sources;
+}
+
 export function parseEngineSources(markdown) {
+  markdown = markdown.split(MAC_SOURCES_HEADING)[0];
   const engineReleaseMatch = markdown.match(
     /https:\/\/github\.com\/([^/\s)]+)\/([^/\s)]+)\/releases\/tag\/([^\s)]+)/,
   );

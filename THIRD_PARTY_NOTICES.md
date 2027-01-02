@@ -14,6 +14,15 @@
 | KataGo | 1.19.0 | 見[上游授權及例外](engines/LICENSE.txt)與[兩個 Windows 發行包來源](engines/SOURCES.md) |
 | 一般與人類棋風模型 | g170e b20、b18c384nbt-humanv0 | [下載版本與校驗值](engines/SOURCES.md)，各模型分發條款待確認 |
 
+macOS 引擎由 iGo 從原始碼編譯，靜態連結下列元件，授權文字隨附於 App 內 `engines/eigen/licenses` 與 `engines/metal/licenses`。
+
+| 元件 | 版本 | 授權 |
+| --- | --- | --- |
+| Eigen | 5.0.1 | MPL-2.0 (CPU 引擎) |
+| Abseil | 20260817.0 | Apache-2.0 (Metal 引擎) |
+| Protocol Buffers | 37.1 | BSD-3-Clause (Metal 引擎) |
+| katagocoreml | 隨 KataGo 1.19.0 | 見隨附 LICENSE 與 NOTICE (Metal 引擎) |
+
 ## 建置與測試
 
 Vite 7.3.8、electron-builder 26.18.0 與 Vitest 4.1.12 的套件宣告為 MIT。TypeScript 5.9.3 與 Playwright Test 1.66.1 的套件宣告為 Apache-2.0。完整開發依賴見 [package.json](package.json)。

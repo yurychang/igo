@@ -2,7 +2,7 @@ import type { Settings } from "./ai";
 import type { Game } from "./game";
 
 export type Runtime = {
-  backend: "CPU" | "OpenCL" | "自訂";
+  backend: "CPU" | "OpenCL" | "Metal" | "自訂";
   version: string;
   model: string;
 };
@@ -61,7 +61,7 @@ export function readHistory(raw?: string): Segment[] {
           (n) => Number.isFinite(n) && n > 0,
         ) &&
         (!r ||
-          (["CPU", "OpenCL", "自訂"].includes(r.backend) &&
+          (["CPU", "OpenCL", "Metal", "自訂"].includes(r.backend) &&
             typeof r.version === "string" &&
             typeof r.model === "string")),
     )

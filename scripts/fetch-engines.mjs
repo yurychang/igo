@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import { buildMacEngines } from "./build-engines-mac.mjs";
 import { parseEngineSources, sha256File } from "./release-lib.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,7 +34,7 @@ function parseArgs(argv) {
   return { root, force };
 }
 
-async function downloadWithHash(url, destPath, expectedSha256) {
+export async function downloadWithHash(url, destPath, expectedSha256) {
   const maxAttempts = 3;
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -121,7 +122,10 @@ export async function fetchEngines({
   force = false,
 } = {}) {
   const sourcesPath = join(root, "SOURCES.md");
-  const items = parseEngineSources(readFileSync(sourcesPath, "utf8"));
+  const mac = process.platform === "darwin";
+  const items = parseEngineSources(readFileSync(sourcesPath, "utf8")).filter(
+    (item) => !mac || item.kind === "file",
+  );
   const workDir = await mkdtemp(join(tmpdir(), "igo-downloads-"));
 
   try {
@@ -156,6 +160,7 @@ export async function fetchEngines({
   } finally {
     await rm(workDir, { recursive: true, force: true });
   }
+  if (mac) await buildMacEngines({ root, force });
 }
 
 if (

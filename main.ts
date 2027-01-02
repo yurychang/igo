@@ -6,6 +6,7 @@ import {
   type BrowserWindowConstructorOptions,
 } from "electron";
 import { fileURLToPath } from "node:url";
+const mac = process.platform === "darwin";
 function page() {
   return fileURLToPath(new URL("../dist/index.html", import.meta.url));
 }
@@ -36,7 +37,10 @@ function openWindow() {
     height: 870,
     minWidth: 920,
     minHeight: 680,
-    frame: false,
+    // macOS 保留系統的紅黃綠按鈕，其他平台由介面自繪
+    ...(mac
+      ? { titleBarStyle: "hidden", trafficLightPosition: { x: 12, y: 12 } }
+      : { frame: false }),
   });
   const winIpc = window.webContents.ipc;
   winIpc.on("window:minimize", () => window.minimize());
@@ -69,8 +73,48 @@ function openWindow() {
   winIpc.handle("foxwq:get", (_, id) => fetchGame(fetch, id));
   void window.loadFile(page());
 }
+// macOS 的剪貼簿、結束與視窗快速鍵都由應用程式選單提供
+function macMenu() {
+  return Menu.buildFromTemplate([
+    {
+      label: "iGo 圍棋",
+      submenu: [
+        { role: "about", label: "關於 iGo 圍棋" },
+        { type: "separator" },
+        { role: "hide", label: "隱藏 iGo 圍棋" },
+        { role: "hideOthers", label: "隱藏其他" },
+        { role: "unhide", label: "全部顯示" },
+        { type: "separator" },
+        { role: "quit", label: "結束 iGo 圍棋" },
+      ],
+    },
+    {
+      label: "編輯",
+      submenu: [
+        { role: "undo", label: "還原" },
+        { role: "redo", label: "重做" },
+        { type: "separator" },
+        { role: "cut", label: "剪下" },
+        { role: "copy", label: "拷貝" },
+        { role: "paste", label: "貼上" },
+        { role: "selectAll", label: "全選" },
+      ],
+    },
+    {
+      label: "視窗",
+      role: "window",
+      submenu: [
+        { role: "minimize", label: "縮到最小" },
+        { role: "zoom", label: "縮放" },
+        { role: "togglefullscreen", label: "切換全螢幕" },
+        { type: "separator" },
+        { role: "close", label: "關閉視窗" },
+      ],
+    },
+  ]);
+}
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(mac ? macMenu() : null);
   if (process.platform === "win32")
     app.setAppUserModelId(
       app.isPackaged ? "org.igo.desktop" : "org.igo.desktop.dev",
@@ -81,7 +125,7 @@ app.whenReady().then(() => {
   });
 });
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (!mac) app.quit();
 });
 import { dialog, ipcMain } from "electron";
 import { readFile, writeFile, stat, rename, unlink } from "node:fs/promises";

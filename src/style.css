@@ -78,6 +78,10 @@ header.titlebar {
   border-bottom: 1px solid var(--line);
   -webkit-app-region: drag;
 }
+/* 避開 macOS 視窗左上角的系統按鈕 */
+.mac header.titlebar {
+  padding: 0 12px 0 78px;
+}
 .titlebar-brand {
   display: flex;
   align-items: center;

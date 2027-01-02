@@ -8,7 +8,7 @@
 
 ## 開發環境
 
-需要 Windows x64、Node.js 24 和 pnpm 12。KataGo 引擎與模型不在版本庫中，請依[資源清單](engines/SOURCES.md)下載核對，放置方式見 [README 的開發章節](README.md#開發)。
+需要 Windows x64 或 Apple 晶片的 Mac、Node.js 24 和 pnpm 12。macOS 另需 Xcode Command Line Tools。KataGo 引擎與模型不在版本庫中，請依[資源清單](engines/SOURCES.md)下載核對，放置方式見 [README 的開發章節](README.md#開發)。
 
 ```powershell
 pnpm install --frozen-lockfile

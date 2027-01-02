@@ -229,8 +229,8 @@ function SettingsDetails({
         <div>
           <dt>實際運算</dt>
           <dd>
-            {runtime?.backend === "OpenCL"
-              ? "GPU（OpenCL）"
+            {runtime?.backend === "OpenCL" || runtime?.backend === "Metal"
+              ? `GPU（${runtime.backend}）`
               : runtime?.backend || "未記錄"}
           </dd>
         </div>

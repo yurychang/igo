@@ -35,3 +35,4 @@
 - [0002 實戰與研究分開保存](adr/0002-local-match-history.md)
 - [0003 運算偏好與資源管理](adr/0003-compute-preferences.md)
 - [0004 原生引擎與應用程式分開封裝](adr/0004-engine-packaging.md)
+- [0005 macOS 引擎從原始碼編譯](adr/0005-macos-engines.md)
