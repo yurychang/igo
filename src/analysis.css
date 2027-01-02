@@ -387,11 +387,6 @@ footer:has(.estimate) {
   align-items: center;
   gap: 4px;
 }
-.trend-legend .stone {
-  width: 12px;
-  height: 12px;
-  box-shadow: 0 0 0 1px var(--muted);
-}
 .trend-legend .c2 {
   margin-left: 8px;
 }

@@ -154,7 +154,8 @@ button.cols.side-2 {
   gap: 6px;
   font-weight: 600;
 }
-.move-cell .stone {
+.move-cell .stone,
+.trend-legend .stone {
   width: 13px;
   height: 13px;
   flex: none;
