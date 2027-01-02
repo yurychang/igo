@@ -1,3 +1,7 @@
+# pnpm 9 需要 packages 才能讀取此檔，並依 .npmrc 切換到 packageManager 的版本
+packages:
+  - .
+
 overrides:
   "minimatch@>=7 <11.0.8": 11.0.23
   "semver@>=7 <7.8.6": 7.8.6

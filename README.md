@@ -106,7 +106,7 @@ iGo v0.12.1 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 首次從 Git 複製專案後，可執行 `pnpm engines:fetch` 自動依 [KataGo 資源清單](engines/SOURCES.md) 下載、核對 SHA-256 並解壓至 `engines/eigen/`、`engines/opencl/`、`engines/model.bin.gz` 與 `engines/human.bin.gz` (亦可手動下載並核對後放置於相同路徑)。
 
-於 Windows x64 使用 Node.js 24、pnpm 12 (版本固定於 `package.json` 的 `packageManager`)。執行 `pnpm install --frozen-lockfile` 後，使用以下指令。
+於 Windows x64 使用 Node.js 24、pnpm 12 (版本固定於 `package.json` 的 `packageManager`，全域為 pnpm 9.15 以上時會在專案內自動切換)。執行 `pnpm install --frozen-lockfile` 後，使用以下指令。
 
 | 指令 | 用途 |
 | --- | --- |
