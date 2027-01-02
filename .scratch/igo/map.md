@@ -44,3 +44,4 @@
 | 36 | v0.12.1 | [野狐棋譜匯入與棋譜來源篩選](issues/36-foxwq-import.md#answer) | resolved | 35 |
 | 37 | v0.12.1 | [滾輪換手方向設定](issues/37-wheel-direction.md#answer) | resolved | 36 |
 | 38 | 未發布 | [勝率曲線黑白配色與左右留白](issues/38-winrate-chart.md#answer) | resolved | 37 |
+| 39 | 未發布 | [升級 pnpm 12](issues/39-pnpm-12.md#answer) | resolved | 38 |

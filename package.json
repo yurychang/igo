@@ -5,6 +5,7 @@
   "author": "iGo",
   "license": "MIT",
   "private": true,
+  "packageManager": "pnpm@12.31.0",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -24,13 +25,6 @@
     "react": "^19",
     "react-dom": "^19",
     "zustand": "^5"
-  },
-  "pnpm": {
-    "overrides": {
-      "minimatch@>=7 <11.0.8": "11.0.23",
-      "semver@>=7 <7.8.6": "7.8.6",
-      "tar@<8.0.2": "8.2.1"
-    }
   },
   "devDependencies": {
     "@playwright/test": "^1.58",
