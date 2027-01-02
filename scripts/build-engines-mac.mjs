@@ -10,7 +10,6 @@ import {
 import { availableParallelism } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { downloadWithHash } from "./fetch-engines.mjs";
 import { parseMacEngineSources, sha256File } from "./release-lib.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,6 +30,23 @@ function engineWorks(exe) {
   }
 }
 
+// Node 的 fetch 固定送出 Sec-Fetch-Mode: cors，GitLab 會以 406 拒絕，因此改用 curl
+async function download(url, dest, expected) {
+  const partial = `${dest}.part`;
+  run("/usr/bin/curl", [
+    ...["--fail", "--location", "--silent", "--show-error"],
+    ...["--proto", "=https", "--retry", "3"],
+    ...["--connect-timeout", "30", "--max-time", "600"],
+    ...["--output", partial, url],
+  ]);
+  const actual = await sha256File(partial);
+  if (actual !== expected) {
+    rmSync(partial);
+    throw Error(`SHA-256 不符 (${url}): 預期 ${expected}，實際 ${actual}`);
+  }
+  renameSync(partial, dest);
+}
+
 // 原始碼依雜湊分目錄，更新 SOURCES.md 後不會沿用舊的建置結果
 async function unpack(name, { url, sha256 }) {
   const dir = join(WORK_DIR, `${name}-${sha256.slice(0, 12)}`);
@@ -40,7 +56,7 @@ async function unpack(name, { url, sha256 }) {
   const archive = join(dir, basename(url));
   if (!existsSync(archive) || (await sha256File(archive)) !== sha256) {
     console.log(`下載 ${name} <- ${url}`);
-    await downloadWithHash(url, archive, sha256);
+    await download(url, archive, sha256);
   }
   const partial = join(dir, "src.part");
   rmSync(partial, { recursive: true, force: true });
