@@ -6,8 +6,35 @@ export const VERSION_PATTERN =
   /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 export const MAX_INSTALLER_BYTES = 1024 ** 3;
 
-export function installerNameFor(version) {
-  return `iGo-Setup-${version}-x64.exe`;
+// 鍵值為 process.platform，dir 與 unpacked 對應 electron-builder 的輸出位置
+export const PLATFORMS = {
+  win32: {
+    label: "Windows x64",
+    dir: "windows",
+    installerName: (version) => `iGo-Setup-${version}-x64.exe`,
+    script: "package:win",
+    exe: "win-unpacked/iGo.exe",
+    licenses: "win-unpacked",
+    engines: "win-unpacked/resources/engines",
+    warning:
+      "Windows 安裝檔未加數位簽章，SmartScreen 可能顯示未知發行者提示；安裝前請核對 SHA-256 校驗值。",
+  },
+  darwin: {
+    label: "macOS arm64",
+    dir: "mac",
+    installerName: (version) => `iGo-${version}-arm64.dmg`,
+    script: "package:mac",
+    app: "mac-arm64/iGo 圍棋.app",
+    exe: "mac-arm64/iGo 圍棋.app/Contents/MacOS/iGo 圍棋",
+    licenses: "mac-arm64/iGo 圍棋.app/Contents/Resources",
+    engines: "mac-arm64/iGo 圍棋.app/Contents/Resources/engines",
+    warning:
+      "macOS 版適用 Apple 晶片與 macOS 13 以上，未經 Apple 公證。首次開啟若被阻擋，請到「系統設定 → 隱私權與安全性」按「強制打開」。",
+  },
+};
+
+export function installerNameFor(version, platform = "win32") {
+  return PLATFORMS[platform].installerName(version);
 }
 
 export function validateVersionAndTag(version, tag) {
@@ -45,7 +72,10 @@ export function releaseChangelog(markdown, version, published) {
   if (!heading.test(markdown)) {
     throw Error("CHANGELOG.md 找不到「## 未發布」區段，無法升版");
   }
-  const suffix = published ? "Windows x64 正式發布" : "Windows x64";
+  const targets = Object.values(PLATFORMS)
+    .map((p) => p.label)
+    .join("、");
+  const suffix = published ? `${targets} 正式發布` : targets;
   const updated = markdown.replace(
     heading,
     `## [v${version}](https://github.com/yurychang/igo/releases/tag/v${version}) · ${suffix}`,
@@ -211,39 +241,40 @@ export function buildThirdPartyNotices(rootDir) {
   sections.push(`=== KataGo ===\n${katagoText}`);
   return (
     sections.join("\n\n") +
-    "\nSee also LICENSE.electron.txt and LICENSES.chromium.html in the installation directory.\n"
+    "\nSee also LICENSE.electron.txt and LICENSES.chromium.html in the installation directory (macOS: Contents/Resources inside the app bundle).\n" +
+    "Licenses of libraries linked into the macOS engines are in Contents/Resources/engines/eigen/licenses and Contents/Resources/engines/metal/licenses.\n"
   );
 }
 
-export function buildReleaseNotes({
-  version,
-  changelogSection,
-  installerName,
-  installerSize,
-  sha256Hex,
-}) {
-  const sizeMb = (installerSize / (1024 * 1024)).toFixed(1);
+// installers: [{ name, size, sha256 }]
+export function buildReleaseNotes({ version, changelogSection, installers }) {
+  const platforms = Object.values(PLATFORMS).flatMap((platform) => {
+    const installer = installers.find(
+      (i) => i.name === platform.installerName(version),
+    );
+    return installer ? [{ ...platform, installer }] : [];
+  });
   return [
-    `## iGo v${version} (Windows x64)`,
+    `## iGo v${version} (${platforms.map((p) => p.label).join("、")})`,
     "",
     changelogSection.trim(),
     "",
     "### 下載與校驗",
     "",
-    `- 安裝檔: \`${installerName}\` (${installerSize.toLocaleString("en-US")} 位元組，約 ${sizeMb} MiB)`,
-    `- SHA-256: \`${sha256Hex.toUpperCase()}\``,
-    `- 隨附附件: \`${installerName}.sha256\`、\`THIRD-PARTY-NOTICES.txt\``,
+    ...platforms.flatMap(({ label, installer: { name, size, sha256 } }) => [
+      `- ${label}: \`${name}\` (${size.toLocaleString("en-US")} 位元組，約 ${(size / 1024 ** 2).toFixed(1)} MiB)`,
+      `  - SHA-256: \`${sha256.toUpperCase()}\``,
+    ]),
+    "- 隨附附件: 各安裝檔的 `.sha256`、`THIRD-PARTY-NOTICES.txt`",
     "",
-    "> 此安裝檔未加數位簽章，Windows SmartScreen 可能顯示未知發行者提示；安裝前請核對 SHA-256 校驗值。",
-    "",
+    ...platforms.flatMap((p) => [`> ${p.warning}`, ""]),
   ].join("\n");
 }
 
 export function verifyPublishedRelease({
   release,
   version,
-  expectedSize,
-  expectedSha256,
+  installers,
   expectDraft = false,
 }) {
   const expectedTag = `v${version}`;
@@ -263,37 +294,39 @@ export function verifyPublishedRelease({
     throw Error("Release 不可標記為 prerelease，否則內建更新器會略過");
   }
 
-  const installerName = installerNameFor(version);
+  const assets = Array.isArray(release.assets) ? release.assets : [];
   const requiredNames = [
-    installerName,
-    `${installerName}.sha256`,
+    ...installers.flatMap(({ name }) => [name, `${name}.sha256`]),
     "THIRD-PARTY-NOTICES.txt",
   ];
-  const assets = Array.isArray(release.assets) ? release.assets : [];
   for (const name of requiredNames) {
     if (!assets.some((a) => a.name === name)) {
       throw Error(`GitHub Release 缺少必要附件: ${name}`);
     }
   }
 
-  const installer = assets.find((a) => a.name === installerName);
-  if (installer.state && installer.state !== "uploaded") {
-    throw Error(`遠端安裝檔狀態異常: ${installer.state}`);
-  }
-  if (installer.size !== expectedSize) {
-    throw Error(`安裝檔大小不符: 預期 ${expectedSize}，遠端 ${installer.size}`);
-  }
-  if (installer.size < 1 || installer.size > MAX_INSTALLER_BYTES) {
-    throw Error(`安裝檔大小超出內建更新器上限 (1 GiB): ${installer.size}`);
-  }
-  const expectedDigest = `sha256:${expectedSha256.toLowerCase()}`;
-  if (installer.digest) {
-    if (installer.digest.toLowerCase() !== expectedDigest) {
+  for (const { name, size, sha256 } of installers) {
+    const asset = assets.find((a) => a.name === name);
+    if (asset.state && asset.state !== "uploaded") {
+      throw Error(`遠端安裝檔狀態異常 (${name}): ${asset.state}`);
+    }
+    if (asset.size !== size) {
+      throw Error(`安裝檔大小不符 (${name}): 預期 ${size}，遠端 ${asset.size}`);
+    }
+    if (asset.size < 1 || asset.size > MAX_INSTALLER_BYTES) {
       throw Error(
-        `遠端安裝檔 digest 不符: 預期 ${expectedDigest}，實際 ${installer.digest}`,
+        `安裝檔大小超出內建更新器上限 (1 GiB) (${name}): ${asset.size}`,
       );
     }
-  } else if (!expectDraft) {
-    throw Error("遠端安裝檔缺少 sha256 digest，內建更新器將無法驗證");
+    const expectedDigest = `sha256:${sha256.toLowerCase()}`;
+    if (asset.digest) {
+      if (asset.digest.toLowerCase() !== expectedDigest) {
+        throw Error(
+          `遠端安裝檔 digest 不符 (${name}): 預期 ${expectedDigest}，實際 ${asset.digest}`,
+        );
+      }
+    } else if (!expectDraft) {
+      throw Error(`遠端安裝檔缺少 sha256 digest，無法驗證: ${name}`);
+    }
   }
 }

@@ -1,4 +1,4 @@
-name: Release Windows
+name: Release
 
 on:
   push:
@@ -16,17 +16,37 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  # 手動執行於分支時為空字串
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  release-windows:
-    name: Build, verify, and publish Windows x64
-    runs-on: windows-latest
-    timeout-minutes: 45
+  build:
+    name: Build and verify ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            id: win-x64
+            os: windows-latest
+            package: package:win
+          - name: macOS arm64
+            id: mac-arm64
+            os: macos-latest
+            package: package:mac
 
     steps:
       - name: Checkout repository
@@ -53,36 +73,26 @@ jobs:
           path: |
             engines/eigen
             engines/opencl
+            engines/metal
             engines/model.bin.gz
             engines/human.bin.gz
-          key: katago-win-x64-${{ hashFiles('engines/SOURCES.md') }}
+          key: katago-${{ matrix.id }}-${{ hashFiles('engines/SOURCES.md', 'scripts/build-engines-mac.mjs') }}
 
+      # Windows 下載官方執行檔，macOS 從原始碼編譯
       - name: Fetch and verify KataGo assets
         run: node scripts/fetch-engines.mjs
 
       - name: Prepare and validate version & changelog
-        shell: pwsh
-        run: |
-          if ($env:GITHUB_REF_TYPE -eq "tag") {
-            node scripts/release.mjs prepare --tag $env:GITHUB_REF_NAME
-          } else {
-            node scripts/release.mjs prepare
-          }
+        run: node scripts/release.mjs prepare ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
 
       - name: Run unit and integration tests
         run: pnpm test
 
-      - name: Package Windows x64 installer
-        run: pnpm package:win
+      - name: Package installer
+        run: pnpm ${{ matrix.package }}
 
       - name: Verify artifacts and generate checksums & notices
-        shell: pwsh
-        run: |
-          if ($env:GITHUB_REF_TYPE -eq "tag") {
-            node scripts/release.mjs verify --tag $env:GITHUB_REF_NAME
-          } else {
-            node scripts/release.mjs verify
-          }
+        run: node scripts/release.mjs verify ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
 
       - name: Run packaged Playwright E2E tests (CPU mode)
         run: node scripts/release.mjs e2e
@@ -91,32 +101,61 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-test-results
+          name: e2e-test-results-${{ matrix.id }}
           path: test-results
           if-no-files-found: ignore
 
+      # 保留 release/ 之下的目錄結構，供發布工作還原到相同位置
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.id }}
+          path: |
+            release/*/*/*.exe
+            release/*/*/*.dmg
+            release/*/*/*.sha256
+            release/*/*/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: release
+          merge-multiple: true
+
       - name: Publish GitHub Release and verify assets
-        if: ${{ inputs.skip_publish != true }}
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DRAFT: ${{ inputs.draft }}
+          SKIP_PUBLISH: ${{ inputs.skip_publish }}
         run: |
-          # 本機 release:win --publish 建立標籤時也會觸發本流程，已是正式版就只做驗證
-          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v" + (Get-Content package.json -Raw | ConvertFrom-Json).version }
-          $isDraft = gh release view $tag --json isDraft --jq .isDraft 2>$null
-          if ($isDraft -eq "false") {
-            Write-Host "$tag 已是正式版，略過發布"
-            exit 0
-          }
-
-          $argsList = @("scripts/release.mjs", "publish")
-          if ($env:GITHUB_REF_TYPE -eq "tag") {
-            $argsList += @("--tag", $env:GITHUB_REF_NAME)
-          } else {
-            $argsList += @("--target", $env:GITHUB_SHA)
-          }
-          if ("${{ inputs.draft }}" -eq "true") {
-            $argsList += "--draft"
-          }
-          node @argsList
+          args=(publish)
+          if [ -n "$RELEASE_TAG" ]; then
+            args+=(--tag "$RELEASE_TAG")
+          else
+            args+=(--target "$GITHUB_SHA")
+          fi
+          if [ "$DRAFT" = "true" ]; then args+=(--draft); fi
+          if [ "$SKIP_PUBLISH" = "true" ]; then args+=(--dry-run); fi
+          node scripts/release.mjs "${args[@]}"

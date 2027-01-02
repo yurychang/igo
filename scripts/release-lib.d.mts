@@ -26,6 +26,28 @@ export interface PublishedRelease {
   assets?: PublishedAsset[];
 }
 
+export interface Installer {
+  name: string;
+  size: number;
+  sha256: string;
+}
+
+export type ReleasePlatform = "win32" | "darwin";
+export const PLATFORMS: Record<
+  ReleasePlatform,
+  {
+    label: string;
+    dir: string;
+    installerName: (version: string) => string;
+    script: string;
+    app?: string;
+    exe: string;
+    licenses: string;
+    engines: string;
+    warning: string;
+  }
+>;
+
 export const BUMP_LEVELS: string[];
 export function bumpVersion(version: string, level: string): string;
 export function releaseChangelog(
@@ -34,7 +56,10 @@ export function releaseChangelog(
   published: boolean,
 ): string;
 export function replaceVersion(text: string, from: string, to: string): string;
-export function installerNameFor(version: string): string;
+export function installerNameFor(
+  version: string,
+  platform?: ReleasePlatform,
+): string;
 export function validateVersionAndTag(
   version: string,
   tag?: string,
@@ -53,14 +78,11 @@ export function buildThirdPartyNotices(rootDir: string): string;
 export function buildReleaseNotes(options: {
   version: string;
   changelogSection: string;
-  installerName: string;
-  installerSize: number;
-  sha256Hex: string;
+  installers: Installer[];
 }): string;
 export function verifyPublishedRelease(options: {
   release: PublishedRelease;
   version: string;
-  expectedSize: number;
-  expectedSha256: string;
+  installers: Installer[];
   expectDraft?: boolean;
 }): void;

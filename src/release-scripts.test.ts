@@ -53,7 +53,7 @@ describe("release-lib", () => {
   test("升版時改寫未發布區段與版號", () => {
     const markdown = "# 紀錄\n\n## 未發布\n\n- 修正\n";
     expect(releaseChangelog(markdown, "0.9.2", true)).toContain(
-      "## [v0.9.2](https://github.com/yurychang/igo/releases/tag/v0.9.2) · Windows x64 正式發布\n",
+      "## [v0.9.2](https://github.com/yurychang/igo/releases/tag/v0.9.2) · Windows x64、macOS arm64 正式發布\n",
     );
     expect(() => releaseChangelog("## 未發布\n", "0.9.2", true)).toThrow(
       /為空/,
@@ -144,12 +144,11 @@ describe("release-lib", () => {
     const hash = "b".repeat(64);
     const size = 307_865_813;
     const installerName = installerNameFor("0.7.0");
+    const installers = [{ name: installerName, size, sha256: hash }];
     const notes = buildReleaseNotes({
       version: "0.7.0",
       changelogSection: "- 新增自動化發布流程",
-      installerName,
-      installerSize: size,
-      sha256Hex: hash,
+      installers,
     });
     expect(notes).toContain("## iGo v0.7.0 (Windows x64)");
     expect(notes).toContain(hash.toUpperCase());
@@ -173,8 +172,7 @@ describe("release-lib", () => {
       verifyPublishedRelease({
         release: validRelease,
         version: "0.7.0",
-        expectedSize: size,
-        expectedSha256: hash,
+        installers,
         expectDraft: false,
       }),
     ).not.toThrow();
@@ -186,8 +184,7 @@ describe("release-lib", () => {
           assets: validRelease.assets.slice(0, 2),
         },
         version: "0.7.0",
-        expectedSize: size,
-        expectedSha256: hash,
+        installers,
       }),
     ).toThrow(/THIRD-PARTY-NOTICES\.txt/);
 
@@ -204,8 +201,7 @@ describe("release-lib", () => {
           ],
         },
         version: "0.7.0",
-        expectedSize: size,
-        expectedSha256: hash,
+        installers,
       }),
     ).toThrow(/digest 不符/);
 
@@ -222,10 +218,62 @@ describe("release-lib", () => {
           ],
         },
         version: "0.7.0",
-        expectedSize: MAX_INSTALLER_BYTES + 1,
-        expectedSha256: hash,
+        installers: [{ ...installers[0], size: MAX_INSTALLER_BYTES + 1 }],
       }),
     ).toThrow(/1 GiB/);
+  });
+
+  test("Windows 與 macOS 安裝檔一起列入發布說明並逐一核對", () => {
+    const version = "1.2.3";
+    const installers = (["win32", "darwin"] as const).map((platform, i) => ({
+      name: installerNameFor(version, platform),
+      size: 1000 + i,
+      sha256: String(i).repeat(64),
+    }));
+    expect(installers[1].name).toBe("iGo-1.2.3-arm64.dmg");
+    const notes = buildReleaseNotes({
+      version,
+      changelogSection: "- 變更",
+      installers,
+    });
+    expect(notes).toContain("## iGo v1.2.3 (Windows x64、macOS arm64)");
+    for (const { name, sha256 } of installers) {
+      expect(notes).toContain(name);
+      expect(notes).toContain(sha256);
+    }
+    expect(notes).toContain("強制打開");
+    expect(
+      buildReleaseNotes({
+        version,
+        changelogSection: "- 變更",
+        installers: installers.slice(0, 1),
+      }),
+    ).not.toContain("macOS");
+
+    const assets = [
+      ...installers.flatMap(({ name, size, sha256 }) => [
+        { name, size, digest: `sha256:${sha256}` },
+        { name: `${name}.sha256`, size: 90 },
+      ]),
+      { name: "THIRD-PARTY-NOTICES.txt", size: 9000 },
+    ];
+    const verify = (remote: typeof assets) =>
+      verifyPublishedRelease({
+        release: { tag_name: "v1.2.3", assets: remote },
+        version,
+        installers,
+      });
+    expect(() => verify(assets)).not.toThrow();
+    expect(() =>
+      verify(assets.filter((a) => a.name !== installers[1].name)),
+    ).toThrow(/缺少必要附件: iGo-1\.2\.3-arm64\.dmg/);
+    expect(() =>
+      verify(
+        assets.map((a) =>
+          a.name === installers[1].name ? { ...a, size: 1 } : a,
+        ),
+      ),
+    ).toThrow(/arm64\.dmg.*預期 1001/);
   });
 
   test.runIf(process.platform === "win32")(
