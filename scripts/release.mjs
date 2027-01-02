@@ -347,91 +347,88 @@ async function stageVerifyPublished(opts) {
   });
 }
 
-// 本機 release:win --publish 只發布 Windows 版，標籤觸發的 CI 再補上其他平台。
-// 已發布的安裝檔一律保留，只上傳缺少的。
-function appendToPublished({ version, tag, changelogSection, builds }) {
-  const remote = fetchPublishedRelease(tag).assets;
-  const installers = [];
-  const files = [];
-  for (const { paths, installer } of builds) {
-    const asset = remote.find((a) => a.name === installer.name);
-    if (asset) {
-      if (!/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? "")) {
-        throw Error(`遠端安裝檔缺少 sha256 digest: ${asset.name}`);
-      }
-      installers.push({
-        name: asset.name,
-        size: asset.size,
-        sha256: asset.digest.slice(7),
-      });
-    } else {
-      installers.push(installer);
-      files.push(paths.installerPath, paths.sha256Path);
-    }
+// 更新器要求最新正式版必須有 Windows 安裝檔，所以 macOS 只能補進已發布的版本
+function ensureCanAddMac(tag) {
+  let release;
+  try {
+    release = fetchPublishedRelease(tag);
+  } catch {
+    throw Error(`找不到 ${tag} 正式版，請先發布 Windows 版再補上 macOS 安裝檔`);
   }
-  if (!files.length) {
-    console.log(`${tag} 已是正式版且安裝檔齊全，略過發布`);
-    return;
+  const version = tag.slice(1);
+  const names = release.assets.map((a) => a.name);
+  if (!names.includes(PLATFORMS.win32.installerName(version))) {
+    throw Error(`${tag} 缺少 Windows 安裝檔，請先完成 Windows 版發布`);
   }
-  console.log(`${tag} 已是正式版，補上缺少的安裝檔...`);
-  const { notesPath } = builds[0].paths;
+  if (names.includes(PLATFORMS.darwin.installerName(version))) {
+    throw Error(`${tag} 已有 macOS 安裝檔，禁止覆蓋；請遞增版本號後重新發布`);
+  }
+  const released = runGh(
+    ["api", `repos/{owner}/{repo}/commits/${tag}`, "--jq", ".sha"],
+    true,
+  ).trim();
+  if (released !== runGit(["rev-parse", "HEAD"]).trim()) {
+    throw Error(
+      `目前的提交與 ${tag} 不同，請先執行 git switch --detach ${tag}`,
+    );
+  }
+  return release;
+}
+
+function addMacToRelease({ version, tag, changelogSection, paths, installer }) {
+  const installers = [
+    ...ensureCanAddMac(tag)
+      .assets.filter((a) => a.name === PLATFORMS.win32.installerName(version))
+      .map(({ name, size, digest }) => {
+        if (!/^sha256:[a-f0-9]{64}$/.test(digest ?? "")) {
+          throw Error(`遠端安裝檔缺少 sha256 digest: ${name}`);
+        }
+        return { name, size, sha256: digest.slice(7) };
+      }),
+    installer,
+  ];
   writeFileSync(
-    notesPath,
+    paths.notesPath,
     buildReleaseNotes({ version, changelogSection, installers }),
     "utf8",
   );
-  runGh(["release", "upload", tag, ...files]);
-  runGh(["release", "edit", tag, "--notes-file", notesPath]);
+  console.log(`將 ${installer.name} 補進 ${tag}...`);
+  runGh(["release", "upload", tag, paths.installerPath, paths.sha256Path]);
+  runGh(["release", "edit", tag, "--notes-file", paths.notesPath]);
   checkRemoteRelease({ version, tag, installers, draft: false });
 }
 
-// 使用 verify 階段產生的檔案，不需要打包版資料夾，可在任何平台執行
-async function stagePublish(opts, platforms) {
+// 使用 verify 階段產生的檔案
+async function stagePublish(opts) {
   const { version, tag, changelogSection } = stagePrepare(opts);
-  const builds = [];
-  for (const platform of platforms) {
-    const paths = artifactPaths(version, platform);
-    const installer = await readInstaller(paths);
-    if (
-      readFileSync(paths.sha256Path, "ascii") !==
-      formatSha256File(installer.sha256, installer.name)
-    ) {
-      throw Error(`安裝檔與校驗檔不符: ${installer.name}`);
-    }
-    console.log(`已核對 ${installer.name} (${installer.size} 位元組)`);
-    builds.push({ paths, installer });
+  const paths = artifactPaths(version, currentPlatform());
+  const installer = await readInstaller(paths);
+  if (
+    readFileSync(paths.sha256Path, "ascii") !==
+    formatSha256File(installer.sha256, installer.name)
+  ) {
+    throw Error(`安裝檔與校驗檔不符: ${installer.name}`);
   }
-  const installers = builds.map((b) => b.installer);
-  const { notesPath, noticesPath } = builds[0].paths;
-  if (!existsSync(noticesPath)) throw Error(`找不到 ${noticesPath}`);
-  const notes = buildReleaseNotes({ version, changelogSection, installers });
-  writeFileSync(notesPath, notes, "utf8");
+  console.log(`已核對 ${installer.name} (${installer.size} 位元組)`);
 
   if (opts.dryRun) {
+    const notes = readFileSync(paths.notesPath, "utf8");
     console.log(`演練完成，未發布 ${tag}。發布說明如下:\n\n${notes}`);
+    return;
+  }
+  if (process.platform === "darwin") {
+    addMacToRelease({ version, tag, changelogSection, paths, installer });
     return;
   }
 
   const existing = getExistingRelease(tag);
   if (existing && !existing.isDraft) {
-    if (opts.stage !== "publish") {
-      throw Error(
-        `GitHub Release ${tag} 已是正式版，禁止覆蓋既有正式版本；請遞增版本號後重新發布`,
-      );
-    }
-    // 沒有標籤時目前的原始碼可能比正式版新，不可補進去
-    if (opts.tag) {
-      appendToPublished({ version, tag, changelogSection, builds });
-    } else {
-      console.log(`${tag} 已是正式版，略過發布`);
-    }
-    return;
+    throw Error(
+      `GitHub Release ${tag} 已是正式版，禁止覆蓋既有正式版本；請遞增版本號後重新發布`,
+    );
   }
 
-  const assets = [
-    ...builds.flatMap(({ paths }) => [paths.installerPath, paths.sha256Path]),
-    noticesPath,
-  ];
+  const assets = [paths.installerPath, paths.sha256Path, paths.noticesPath];
   const title = `iGo ${tag}`;
   if (existing) {
     console.log(`更新既有草稿 Release ${tag}...`);
@@ -443,7 +440,7 @@ async function stagePublish(opts, platforms) {
       "--title",
       title,
       "--notes-file",
-      notesPath,
+      paths.notesPath,
     ];
     if (!opts.draft) {
       editArgs.push("--draft=false", "--latest");
@@ -461,7 +458,7 @@ async function stagePublish(opts, platforms) {
       "--title",
       title,
       "--notes-file",
-      notesPath,
+      paths.notesPath,
     ];
     const targetSha =
       opts.target ??
@@ -480,7 +477,12 @@ async function stagePublish(opts, platforms) {
     runGh(createArgs);
   }
 
-  checkRemoteRelease({ version, tag, installers, draft: opts.draft });
+  checkRemoteRelease({
+    version,
+    tag,
+    installers: [installer],
+    draft: opts.draft,
+  });
 }
 
 async function main() {
@@ -498,17 +500,15 @@ async function main() {
       break;
     }
     case "publish":
-      await stagePublish(opts, Object.values(PLATFORMS));
+      await stagePublish(opts);
       break;
     case "verify-published":
       await stageVerifyPublished(opts);
       break;
     case "all": {
-      // 更新器要求最新正式版必須有 Windows 安裝檔，不可只發布 Mac 版
-      if (opts.publish && process.platform !== "win32") {
-        throw Error(
-          "只能在 Windows 本機發布，其他平台請推送標籤由 GitHub Actions 發布",
-        );
+      const addingMac = opts.publish && process.platform === "darwin";
+      if (addingMac && (opts.bump !== undefined || opts.draft)) {
+        throw Error("macOS 的 --publish 不可搭配 --bump 或 --draft");
       }
       if (opts.publish || opts.bump !== undefined) {
         ensureCleanWorktree(opts.allowDirty);
@@ -516,6 +516,8 @@ async function main() {
       let bump;
       if (opts.bump !== undefined) {
         bump = applyBump(opts);
+      } else if (addingMac) {
+        ensureCanAddMac(`v${readPackageVersion()}`);
       } else if (opts.publish) {
         ensureNotReleased(`v${readPackageVersion()}`);
       }
@@ -529,7 +531,7 @@ async function main() {
       bump?.commit();
       if (opts.publish) {
         console.log("=== 發布至 GitHub Releases ===");
-        await stagePublish(opts, [currentPlatform()]);
+        await stagePublish(opts);
       } else {
         console.log(
           `本機發布打包與驗證完成 (release/${currentPlatform().dir}/${version}/)。若要發布請加上 --publish，或推送 v${version} tag 觸發 GitHub Actions。`,

@@ -17,9 +17,17 @@ Blocked by: none
 
 驗證 (2027-01-03，Apple M4，macOS 27.3.1，Node.js 26): 單元與整合測試 60 項通過 (略過 1 項 Windows 限定)，打包版桌面測試 17 項通過，另以 Metal 重跑復盤與死子判定通過。Metal 與 CPU 對同一局面的勝率差 0.0002、地盤差最大 0.0013。19 路 b20 模型暖機後，Metal 約 160–190 次/秒，CPU 約 30–50 次/秒。DMG 掛載後模型雜湊與簽章核對通過。
 
-待驗證: 系統視窗按鈕的實際外觀、其他 Mac 與較舊的 macOS、從「應用程式」資料夾長期使用。
+系統視窗按鈕已截圖核對，位置正常，未與圖示或標題重疊。
 
-未包含: Intel Mac、Apple 開發者簽章與公證、自動更新、CI 發布。
+待驗證: 其他使用者的 Mac 與較舊的 macOS、下載後首次開啟的放行步驟、從「應用程式」資料夾長期使用。
+
+發布流程 (2027-01-03 依使用者要求補上):
+
+- 依使用者決定不使用 GitHub Actions 的 Mac 主機。Windows 版照舊由 CI 發布，macOS 版在本機以 `pnpm release:mac --publish` 測試、打包並補進同一個 Release，見[發布文件](../../../docs/RELEASE.md#補上-macos-安裝檔)。
+- App 補上 Electron 與 Chromium 授權檔，Windows 由打包工具自動附上，macOS 原本缺少。
+- 引擎原始碼改以 `curl` 下載。Node 的 `fetch` 會帶 `Sec-Fetch-Mode: cors`，GitLab 在 CDN 沒有快取時以 406 拒絕。
+
+未包含: Intel Mac、Apple 開發者簽章與公證、自動更新。
 
 ## Comments
 

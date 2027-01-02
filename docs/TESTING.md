@@ -9,7 +9,7 @@
 | 文字與追蹤文件 | 核對相對連結、任務索引與欄位、版本和證據。執行 `git diff --check`，提交前再檢查暫存區。 |
 | 棋規、SGF、時鐘、SQLite、AI | `pnpm test`。檢查真實引擎案例 (Windows 與 macOS) 有執行且通過。 |
 | React、Electron、IPC | `pnpm build` 檢查型別與建置，再以 `pnpm test:e2e` 操作隔離的桌面設定檔。 |
-| Windows 發行內容 | 依[發布流程](RELEASE.md)重建後，用該版本執行下列測試。 |
+| 發行內容 | 依[發布流程](RELEASE.md)重建後，用該版本執行下列測試。 |
 
 ## CI 與本機測試分界
 

@@ -6,7 +6,7 @@
 
 | 元件 | 本機版本 | 宣告與查核位置 |
 | --- | --- | --- |
-| Electron | 42.11.18 | MIT。免安裝版根目錄有 LICENSE.electron.txt 和 LICENSES.chromium.html |
+| Electron | 42.11.18 | MIT。免安裝版根目錄與 macOS App 的 `Contents/Resources` 有 LICENSE.electron.txt 和 LICENSES.chromium.html |
 | React、React DOM | 19.3.1 | MIT。各套件 LICENSE |
 | Zustand | 5.1.1 | MIT。套件 LICENSE |
 | Lucide React | 0.560.0 | ISC。套件 LICENSE 另列 Feather 部分的 MIT 聲明 |

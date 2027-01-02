@@ -17,7 +17,12 @@ iGo v0.12.2 支援 Windows x64 本機雙人與離線 KataGo 對弈、SGF 研究�
 
 ## macOS (Apple 晶片)
 
-目前沒有發布 macOS 安裝檔，需在 Apple 晶片的 Mac (macOS 13 以上) 自行建置。先安裝 Node.js 24、pnpm 12 與 Xcode Command Line Tools (`xcode-select --install`)，再於專案目錄執行:
+需要 Apple 晶片與 macOS 13 以上。
+
+1. 從[最新正式版](https://github.com/yurychang/igo/releases/latest)下載 `iGo-<版本>-arm64.dmg`，開啟後把 iGo 拖進「應用程式」。該頁沒有此檔案時，請依下方步驟自行建置。
+2. 程式只有臨時簽章，未經 Apple 公證，首次開啟會被阻擋。請先確認檔案來源，再到「系統設定 → 隱私權與安全性」，在 iGo 的訊息旁按「強制打開」。
+
+自行建置需要 Node.js 24、pnpm 12 與 Xcode Command Line Tools (`xcode-select --install`)。在專案目錄執行:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -29,7 +34,7 @@ pnpm package:mac
 
 - GPU 使用 Metal，不需要 Windows 版的 OpenCL 調校。下文提到 OpenCL 之處，macOS 為 Metal。
 - 快速鍵的 Ctrl 改為 ⌘。關閉視窗後程式仍在 Dock，按 ⌘Q 結束。
-- 不支援自動更新。程式只有臨時簽章，未經 Apple 公證，傳到其他 Mac 會被 Gatekeeper 阻擋。
+- 不支援自動更新。請下載新版 DMG，結束 iGo 後取代「應用程式」內的舊版。
 - 棋譜庫位於 `~/Library/Application Support/igo-desktop/igo.sqlite`。
 
 ## 自動更新
@@ -133,7 +138,7 @@ pnpm package:mac
 | `pnpm test:e2e` | 建置並用 Playwright 操作獨立設定檔的 Electron 視窗 |
 | `pnpm package:win` | 驗證引擎與模型、建置前端與主程序，以 electron-builder 產生 NSIS 安裝程式和免安裝資料夾。首次打包需下載工具，未設定簽章憑證時產生未簽章版本。 |
 | `pnpm package:mac` | 在 Apple 晶片的 Mac 驗證資源、建置並產生 DMG 與 `iGo 圍棋.app` |
-| `pnpm release:win` | 本機執行完整發布前驗證 (下載檢查、單元測試、打包、引擎複驗、產生校驗與第三方聲明、打包版 E2E) |
+| `pnpm release:win`、`pnpm release:mac` | 在對應系統的本機執行完整發布前驗證 (下載檢查、單元測試、打包、引擎複驗、產生校驗與第三方聲明、打包版 E2E) |
 | `pnpm preview:win` | 在 Windows 產生本機預覽資料夾，重建前先關閉預覽版 |
 
 打包後可在 PowerShell 設定 `$env:IGO_EXE=(Resolve-Path release/windows/0.7.0/win-unpacked/iGo.exe).Path`，執行 `pnpm exec playwright test` 測試打包版。使用 `node verify-engines.mjs release/windows/0.7.0/win-unpacked/resources/engines` 可再次驗證部署的模型。

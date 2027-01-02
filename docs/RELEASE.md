@@ -1,8 +1,8 @@
-# Windows 發布流程
+# 發布流程
 
 ## 自動化發布 (GitHub Actions)
 
-[.github/workflows/release.yml](../.github/workflows/release.yml) 在 `windows-latest` 上執行完整的建置、驗證與發布流程，與本機腳本共用同一套邏輯 ([scripts/release.mjs](../scripts/release.mjs))。
+[.github/workflows/release.yml](../.github/workflows/release.yml) 在 `windows-latest` 上執行完整的 Windows 建置、驗證與發布流程，與本機腳本共用同一套邏輯 ([scripts/release.mjs](../scripts/release.mjs))。
 
 ### 觸發方式
 
@@ -10,7 +10,7 @@
 2. 推送格式為 `vX.Y.Z` 的標籤 (例如 `git tag v0.7.1 && git push origin v0.7.1`)，或至 GitHub Actions 手動執行 **Release Windows** (`workflow_dispatch`)。
 3. 手動觸發提供兩個可選演練開關 (預設皆為關閉):
    - `draft`: 建立為草稿而不設為 Latest。
-   - `skip_publish`: 僅執行建置、測試與校驗，不上傳 GitHub Release。
+   - `skip_publish`: 僅執行建置、測試與校驗，不上傳 GitHub Release。仍會核對安裝檔並印出發布說明。
 
 ### 自動執行關卡
 
@@ -20,9 +20,23 @@
 2. 核對標籤與 `package.json` 版本一致，確認 `CHANGELOG.md` 存在該版本區段。
 3. 執行單元與整合測試 (`pnpm test`)。
 4. 執行 `pnpm package:win` (驗證引擎與模型 SHA-256、TypeScript/Vite 建置、electron-builder 產生 NSIS 與 `win-unpacked`)。
-5. 執行 `pnpm release:verify` (複驗免安裝版引擎、核對安裝檔大小不超過 1 GiB、產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md`)。
+5. 執行 `pnpm release:verify` (複驗打包版引擎與授權檔、核對安裝檔大小不超過 1 GiB、產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md`)。
 6. 以打包版 `win-unpacked/iGo.exe` 執行 Playwright E2E 測試 (CPU 模式；失敗時自動上傳 `test-results` 供排查)。
 7. 驗證全數通過後發布至 GitHub Releases 為 **Latest 正式版** (若同標籤已有正式版會直接拒絕覆蓋，修正問題須遞增版本號)，並透過 GitHub REST API 複驗 `releases/tags/v<版本>`、`releases/latest` 與安裝檔 SHA-256 digest。
+
+## 補上 macOS 安裝檔
+
+macOS 版不使用 GitHub Actions，在 Apple 晶片的 Mac 本機建置。Windows 正式版發布後，於該標籤的提交執行:
+
+```sh
+git fetch --tags
+git switch --detach v<版本>
+pnpm release:mac --publish
+```
+
+腳本依序執行單元測試、打包、引擎與簽章校驗、打包版 E2E，通過後把 DMG 與 `.sha256` 補進同一個 Release，並更新發布說明。以下情況會在建置前中止: 工作目錄有未提交變更、該版本尚無 Windows 正式版、已有 macOS 安裝檔，或目前提交與標籤不同。
+
+更新程式要求最新正式版必須附有 Windows 安裝檔，因此一律先發布 Windows 版。macOS 的 `--publish` 不可搭配 `--bump` 或 `--draft`。
 
 ## 本機建置與共用腳本
 
@@ -33,10 +47,11 @@
 | `pnpm engines:fetch` | 依 [engines/SOURCES.md](../engines/SOURCES.md) 自動補齊並校驗 KataGo 執行檔與模型 |
 | `pnpm release:prepare` | 核對 `package.json` 版本格式與 `CHANGELOG.md` 區段 |
 | `pnpm package:win` | 驗證資源、建置並打包 NSIS 安裝檔與 `win-unpacked` (`--publish never`) |
-| `pnpm release:verify` | 複驗免安裝版引擎，並產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md` |
-| `pnpm release:win` | 本機依序執行上述完整建置、單元測試、校驗與打包版 E2E (預設不上傳) |
+| `pnpm package:mac` | 在 Apple 晶片的 Mac 驗證資源、建置並打包 DMG 與 `iGo 圍棋.app` (`--publish never`) |
+| `pnpm release:verify` | 複驗目前平台的打包版引擎、授權檔與簽章，並產生 `.sha256`、`THIRD-PARTY-NOTICES.txt` 與 `RELEASE-NOTES.md` |
+| `pnpm release:win`、`pnpm release:mac` | 在對應系統的本機依序執行上述完整建置、單元測試、校驗與打包版 E2E (預設不上傳) |
 
-若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
+Windows 若要在驗證通過後直接由本機透過 `gh` CLI 發布，可執行 `pnpm release:win --publish` (加上 `--draft` 則建立草稿)。本機發布會檢查 Git 工作目錄是否乾淨，並核對遠端 Release 附件與 SHA-256 digest。依[測試指南](TESTING.md)保留安裝版與 GPU OpenCL 實測紀錄。
 
 ### 自動升版
 

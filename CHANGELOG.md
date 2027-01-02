@@ -4,7 +4,7 @@
 
 ## 未發布
 
-- 可在 Apple 晶片的 Mac (macOS 13 以上) 建置與執行。KataGo 使用 Metal 或 CPU，介面採用系統視窗按鈕、選單與 ⌘ 快速鍵。尚無正式安裝檔與自動更新。
+- 可在 Apple 晶片的 Mac (macOS 13 以上) 建置與執行。KataGo 使用 Metal 或 CPU，介面採用系統視窗按鈕、選單與 ⌘ 快速鍵。正式版隨附 DMG 安裝檔，首次開啟需手動放行，尚無自動更新。
 
 ## [v0.12.2](https://github.com/yurychang/igo/releases/tag/v0.12.2) · Windows x64 正式發布
 
